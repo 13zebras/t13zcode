@@ -3,6 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./fork/identity": {
+      "types": "./src/fork/identity.ts",
+      "import": "./src/fork/identity.ts"
+    },
+    "./fork/policy": {
+      "types": "./src/fork/policy.ts",
+      "import": "./src/fork/policy.ts"
+    },
     "./png": {
       "types": "./src/png.ts",
       "import": "./src/png.ts"
