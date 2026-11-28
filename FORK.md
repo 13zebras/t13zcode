@@ -156,7 +156,7 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!FORK.md' ':!
 
 This prepares the fork's GitHub repository, `13zebras/t13zcode`, for the nightly build. There are two jobs: delete the git tags copied from upstream, and disable the workflows copied from upstream. Both are done on GitHub, never by editing files, so nothing here can conflict in a merge.
 
-Do them in this order: tags, then workflows, then the nightly build (13Z-864). Deleting tags while Actions is still off starts nothing.
+Do them in this order: tags, then workflows, then the nightly build (13Z-867). Deleting tags while Actions is still off starts nothing.
 
 The commands are for bash or zsh. If your terminal runs fish, type `bash` first. Run them from the main checkout, `~/coding/t13zcode`.
 
@@ -169,41 +169,41 @@ If left on, an inherited workflow would do one of these on the fork:
 - **Wait for ever.** Most jobs need Blacksmith runners (`runs-on: blacksmith-…`), which the fork does not have. A job waits for a runner that never comes, until GitHub gives up after about a day.
 - **Skip itself.** Some check `if: github.repository == 'pingdotgg/t3code'`. They still start on every trigger and show as skipped.
 - **Act on the fork's issues and pull requests.** These run on GitHub's own runners, so they really run. `issue-vouch.yml` closes new issues from people on upstream's denounced list. `stale-needs-more-info.yml` closes issues labelled "needs more info" after 7 days. `issue-labels.yml`, `pr-size.yml`, `pr-vouch.yml`, `mobile-fingerprint-label.yml` and `thread-transfer-report.yml` create labels, set labels or post comments. `pr-limits.yml` closes pull requests only when the repository variable `PR_LIMITS_ENFORCE` is `true`; otherwise it only logs.
-- **Publish.** `release.yml` makes releases and tags and publishes to npm. `desktop-macos-preview-publish.yml` makes a `desktop-preview` release, and with it a tag. The reusable mobile builds push `mobile-*` tags through `.github/actions/record-build-tag`. Today each is blocked by a repository check, a Blacksmith runner or a missing secret, but a tag on the fork would break updates (see the tag rules below).
+- **Publish.** `release.yml` makes releases and tags and publishes to npm. `desktop-macos-preview-publish.yml` makes a `desktop-preview` release, and with it a tag. `mobile-android-apk.yml` makes `android-beta-<n>` releases from Google Play. The reusable mobile builds push `mobile-*` tags through `.github/actions/record-build-tag`. Today each is blocked by a repository check, a Blacksmith runner or a missing secret, but a tag on the fork would break updates (see the tag rules below).
 
 The decision is to disable every inherited workflow. None is worth keeping: the fork builds with its own `fork-*.yml` workflows.
 
-| Workflow                            | What it does upstream                                                     | Why it is disabled on the fork                                        |
-| ----------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `agent-context-budget.yml`          | Fails a pull request whose agent instructions grew                        | Upstream review rule; runs to no purpose                              |
-| `ci.yml`                            | Lint, typecheck, tests and builds on each push to `main` and pull request | Blacksmith runners: every merge pushed to `main` would wait for ever  |
-| `deploy-relay.yml`                  | Deploys the T3 Connect relay on each push to `main`                       | Skips itself outside upstream; needs upstream's Cloudflare secrets    |
-| `desktop-macos-preview-publish.yml` | Publishes a pull request's Mac preview; cleans up when it closes          | Its cleanup runs on every closed pull request; publishing makes a tag |
-| `desktop-macos-preview.yml`         | Builds a Mac preview for a pull request labelled `preview:mac`            | Blacksmith runner                                                     |
-| `issue-labels.yml`                  | Creates and edits issue labels when the issue templates change            | Would change the fork's labels after a merge                          |
-| `issue-vouch.yml`                   | Labels issues by upstream's trust list; closes some new issues            | Harmful: closes and labels the fork's issues by upstream's list       |
-| `mobile-android-apk.yml`            | Every hour, mirrors the Android app from Google Play                      | Skips itself outside upstream; Blacksmith runner                      |
-| `mobile-dev-client.yml`             | Builds mobile dev clients on pushes to `main`                             | Skips itself outside upstream; Blacksmith runner                      |
-| `mobile-eas-preview-build.yml`      | Reusable: builds a mobile preview and pushes a build tag                  | Only called by other mobile workflows; Expo secrets; pushes tags      |
-| `mobile-eas-preview-fork.yml`       | Mobile preview for contributors' pull requests                            | Blacksmith runner; Expo secrets                                       |
-| `mobile-eas-preview.yml`            | Mobile preview for labelled pull requests                                 | Blacksmith runner; Expo secrets                                       |
-| `mobile-eas-production-build.yml`   | Reusable: store builds that push a build tag                              | Only called by `mobile-eas-production.yml`; pushes tags               |
-| `mobile-eas-production.yml`         | App store builds and over-the-air updates                                 | Skips itself outside upstream; Expo secrets                           |
-| `mobile-fingerprint-check.yml`      | Checks a pull request's native mobile fingerprint                         | Blacksmith runner                                                     |
-| `mobile-fingerprint-label.yml`      | Labels the pull request after that check                                  | Writes labels on the fork's pull requests                             |
-| `mobile-showcase-screenshots.yml`   | Run by hand: store screenshots                                            | Blacksmith runners                                                    |
-| `pr-limits.yml`                     | Closes pull requests over a limit; daily sweep                            | Daily run to no purpose; closes pull requests if the variable is set  |
-| `pr-size.yml`                       | Labels and comments on a pull request's size                              | Writes labels and comments on the fork's pull requests                |
-| `pr-vouch.yml`                      | Labels pull requests by upstream's trust list                             | Writes labels on the fork's pull requests                             |
-| `publish-aur.yml`                   | Publishes the Arch Linux package                                          | Skips itself outside upstream; needs upstream's AUR key               |
-| `relay-preview-cleanup.yml`         | Tears down relay previews; daily sweep                                    | Daily sweep on Blacksmith runners would wait for ever                 |
-| `relay-preview.yml`                 | Deploys a relay preview for a labelled pull request                       | Blacksmith runner; Cloudflare secrets                                 |
-| `release-desktop.yml`               | Reusable: desktop builds for `release.yml`                                | Only called by `release.yml`                                          |
-| `release.yml`                       | Upstream's nightly, preview and stable releases, twice an hour            | Skips itself outside upstream; replaced by the fork's nightly         |
-| `stale-needs-more-info.yml`         | Every day, closes issues labelled "needs more info" after 7 days          | Harmful: closes the fork's issues                                     |
-| `thread-transfer-report.yml`        | Posts a performance report on a pull request after CI                     | Writes comments; CI never runs on the fork                            |
-| `web-preview.yml`                   | Vercel preview for a labelled pull request                                | Blacksmith runner; Vercel secrets                                     |
-| `windows-tests.yml`                 | Run by hand: Windows tests                                                | Blacksmith Windows runner                                             |
+| Workflow                            | What it does upstream                                                              | Why it is disabled on the fork                                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `agent-context-budget.yml`          | Fails a pull request whose agent instructions grew                                 | Upstream review rule; runs to no purpose                                  |
+| `ci.yml`                            | Lint, typecheck, tests and builds on each push to `main` and pull request          | Blacksmith runners: every merge pushed to `main` would wait for ever      |
+| `deploy-relay.yml`                  | Deploys the T3 Connect relay on each push to `main`                                | Skips itself outside upstream; needs upstream's Cloudflare secrets        |
+| `desktop-macos-preview-publish.yml` | Publishes a pull request's Mac preview; cleans up when it closes                   | Its cleanup runs on every closed pull request; publishing makes a tag     |
+| `desktop-macos-preview.yml`         | Builds a Mac preview for a pull request labelled `preview:mac`                     | Blacksmith runner                                                         |
+| `issue-labels.yml`                  | Creates and edits issue labels when the issue templates change                     | Would change the fork's labels after a merge                              |
+| `issue-vouch.yml`                   | Labels issues by upstream's trust list; closes some new issues                     | Harmful: closes and labels the fork's issues by upstream's list           |
+| `mobile-android-apk.yml`            | Every hour, mirrors the Android beta from Google Play into `android-beta` releases | Skips itself outside upstream; Blacksmith runner; makes releases and tags |
+| `mobile-dev-client.yml`             | Builds mobile dev clients on pushes to `main`                                      | Skips itself outside upstream; Blacksmith runner                          |
+| `mobile-eas-preview-build.yml`      | Reusable: builds a mobile preview and pushes a build tag                           | Only called by other mobile workflows; Expo secrets; pushes tags          |
+| `mobile-eas-preview-fork.yml`       | Mobile preview for contributors' pull requests                                     | Blacksmith runner; Expo secrets                                           |
+| `mobile-eas-preview.yml`            | Mobile preview for labelled pull requests                                          | Blacksmith runner; Expo secrets                                           |
+| `mobile-eas-production-build.yml`   | Reusable: store builds that push a build tag                                       | Only called by `mobile-eas-production.yml`; pushes tags                   |
+| `mobile-eas-production.yml`         | App store builds and over-the-air updates                                          | Skips itself outside upstream; Expo secrets                               |
+| `mobile-fingerprint-check.yml`      | Checks a pull request's native mobile fingerprint                                  | Blacksmith runner                                                         |
+| `mobile-fingerprint-label.yml`      | Labels the pull request after that check                                           | Writes labels on the fork's pull requests                                 |
+| `mobile-showcase-screenshots.yml`   | Run by hand: store screenshots                                                     | Blacksmith runners                                                        |
+| `pr-limits.yml`                     | Closes pull requests over a limit; daily sweep                                     | Daily run to no purpose; closes pull requests if the variable is set      |
+| `pr-size.yml`                       | Labels and comments on a pull request's size                                       | Writes labels and comments on the fork's pull requests                    |
+| `pr-vouch.yml`                      | Labels pull requests by upstream's trust list                                      | Writes labels on the fork's pull requests                                 |
+| `publish-aur.yml`                   | Publishes the Arch Linux package                                                   | Skips itself outside upstream; needs upstream's AUR key                   |
+| `relay-preview-cleanup.yml`         | Tears down relay previews; daily sweep                                             | Daily sweep on Blacksmith runners would wait for ever                     |
+| `relay-preview.yml`                 | Deploys a relay preview for a labelled pull request                                | Blacksmith runner; Cloudflare secrets                                     |
+| `release-desktop.yml`               | Reusable: desktop builds for `release.yml`                                         | Only called by `release.yml` and `desktop-macos-preview-publish.yml`      |
+| `release.yml`                       | Upstream's nightly, preview and stable releases, twice an hour                     | Skips itself outside upstream; replaced by the fork's nightly             |
+| `stale-needs-more-info.yml`         | Every day, closes issues labelled "needs more info" after 7 days                   | Harmful: closes the fork's issues                                         |
+| `thread-transfer-report.yml`        | Posts a performance report on a pull request after CI                              | Writes comments; CI never finishes on the fork                            |
+| `web-preview.yml`                   | Vercel preview for a labelled pull request                                         | Blacksmith runner; Vercel secrets                                         |
+| `windows-tests.yml`                 | Run by hand: Windows tests                                                         | Blacksmith Windows runner                                                 |
 
 **After each merge from upstream**, before pushing it to GitHub, check for a workflow that is not in the table. This prints nothing when every inherited workflow is listed:
 
@@ -213,22 +213,24 @@ git ls-files .github/workflows | grep -v '^.github/workflows/fork-' | while read
 
 For each file it prints, read the workflow, add a row to the table, and run the disable commands below again once the merge is on GitHub. A new workflow with a push trigger may already start on that push; cancel the run from the Actions tab if it does.
 
-**To disable the workflows**, run this. It disables every workflow file that is not a `fork-*.yml` file. It is safe to run again: one that is already disabled is skipped with a message.
+**To disable the workflows**, run this. It disables every workflow file that is not a `fork-*.yml` file. It is safe to run again. A workflow that is already disabled prints an error and a "Could not disable" line; so does any other failure, which is why the last command checks the result.
 
 ```sh
-git ls-files .github/workflows | grep -v '^.github/workflows/fork-' | while read -r f; do gh workflow disable "${f##*/}" --repo 13zebras/t13zcode < /dev/null || echo "Skipped ${f##*/}: already disabled, or GitHub does not list it"; done
-gh workflow list --repo 13zebras/t13zcode --all
+git ls-files .github/workflows | grep -v '^.github/workflows/fork-' | while read -r f; do gh workflow disable "${f##*/}" --repo 13zebras/t13zcode < /dev/null || echo "Could not disable ${f##*/}: read the error above"; done
+gh workflow list --repo 13zebras/t13zcode --all --json path,state --jq '.[] | select(.state != "disabled_manually") | "\(.state)  \(.path)"'
 ```
 
-The list at the end shows each workflow's state. Every inherited one should read `disabled_manually`. If `gh` says Actions is disabled for the repository, turn Actions on from the Actions tab and run the commands straight away, before pushing anything. The Actions tab can do the same by hand: pick a workflow, open the `…` menu, and choose "Disable workflow".
+The last command prints only the workflows that are not disabled. It must print only `fork-*.yml` workflows (none yet). Any other line means that workflow's disable failed, so read the error above it. If your `gh` refuses `--json` on this command, run `gh workflow list --repo 13zebras/t13zcode --all` instead and check that every inherited workflow reads `disabled_manually`. If `gh` says Actions is disabled for the repository, turn Actions on from the Actions tab and run the commands straight away, before pushing anything. The Actions tab can do the same by hand: pick a workflow, open the `…` menu, and choose "Disable workflow".
 
-Once the fork's nightly workflow exists (13Z-864), check that it shows `active`. If it does not, run `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode`.
+Not checked yet, because it needs GitHub: whether `gh workflow disable` works, or even lists the workflows, while Actions is still off on the fork, and whether scheduled workflows stay off in a fork after Actions is turned on. Check these first. This section assumes scheduled workflows do run, which is the safe assumption.
+
+Once the fork's nightly workflow exists (13Z-867), check that it shows `active`. If it does not, run `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode`.
 
 ### Tag rules
 
-**Why the inherited tags must go.** The installed app looks for updates by reading the fork's `releases.atom` feed first. That feed lists the newest git tags of any kind, and the updater takes the highest version it finds there. It also reads the `update-feed` release, but the newer of the two answers wins (`patches/electron-updater@6.8.9.patch`). The fork carries about 1,050 tags copied from upstream. If one of upstream's nightly tags is higher than the fork's newest release, the updater picks it, finds no release files for it on the fork, and the update fails. So the fork on GitHub must hold only the tags its own nightly makes: `v<version>-nightly.<date>.<run>` and `update-feed`.
+**Why the inherited tags must go.** The installed app looks for updates by reading the fork's `releases.atom` feed first. That feed lists the 10 newest git tags of any kind, and the updater takes the first nightly tag in it. It also reads the `update-feed` release, and uses that release's answer only when its version is higher (`patches/electron-updater@6.8.9.patch`). The fork carries about 1,050 tags copied from upstream. If an inherited upstream nightly tag shows in the feed with a higher version than the fork's newest release, the updater picks it, finds no release files for it on the fork, and the update fails. So the fork on GitHub must hold only the tags its own nightly makes: `v<version>-nightly.<date>.<run>` and `update-feed`.
 
-**What is there.** The local checkout had 1,054 tags on 2026-11-27: 750 `v<version>-nightly.<date>.<run>`, 62 `v<version>-preview.<date>.<run>`, 55 `v<version>`, 23 `v<version>-alpha.<n>`, 5 `nightly-v…`, 150 `mobile-…-build/…`, 6 `android-beta-<n>`, and `android-beta`, `android-nightly`, `desktop-preview` and `update-feed`. Local tags are not a copy of what is on GitHub, so the commands below read the tag list from GitHub.
+**What is there.** The local checkout had 1,054 tags on 2026-11-27: 750 `v<version>-nightly.<date>.<run>`, 62 `v<version>-preview.<date>.<run>`, 55 `v<version>`, 23 `v<version>-alpha.<n>`, 5 `nightly-v…`, 150 `mobile-…-build/…`, 5 `android-beta-<n>`, and `android-beta`, `android-nightly`, `desktop-preview` and `update-feed`. Local tags are not a copy of what is on GitHub, so the commands below read the tag list from GitHub.
 
 **How to tell a tag came from upstream.** A tag came from upstream when upstream has a tag with the same name pointing at the same object. "The tag's commit is on `upstream/main`" is not enough: 117 of the local tags (previews and mobile builds) point at commits upstream never merged into `main`. The name-and-object test catches any tag the fork made itself, because the fork's tags point at the fork's own commits.
 
@@ -241,28 +243,36 @@ gh release list --repo 13zebras/t13zcode --limit 5
 **1. Save both tag lists**, as `<object> refs/tags/<name>` lines:
 
 ```sh
-git ls-remote --tags --refs origin | LC_ALL=C sort > "$TMPDIR/origin-tags.txt"
-git ls-remote --tags --refs upstream | LC_ALL=C sort > "$TMPDIR/upstream-tags.txt"
-wc -l "$TMPDIR/origin-tags.txt" "$TMPDIR/upstream-tags.txt"
+git ls-remote --tags --refs origin | LC_ALL=C sort > "${TMPDIR:-/tmp}/origin-tags.txt"
+git ls-remote --tags --refs upstream | LC_ALL=C sort > "${TMPDIR:-/tmp}/upstream-tags.txt"
+wc -l "${TMPDIR:-/tmp}/origin-tags.txt" "${TMPDIR:-/tmp}/upstream-tags.txt"
 ```
 
-**2. Confirm they all came from upstream.** This prints the fork's tags that upstream does not have with the same name and object. It must print nothing. If it prints anything, stop: those tags are the fork's own, or upstream has since deleted or moved them. Look at each one before deleting it by hand.
+**2. Confirm they all came from upstream.** This prints the fork's tags that upstream does not have with the same name and object:
 
 ```sh
-LC_ALL=C comm -23 "$TMPDIR/origin-tags.txt" "$TMPDIR/upstream-tags.txt"
+LC_ALL=C comm -23 "${TMPDIR:-/tmp}/origin-tags.txt" "${TMPDIR:-/tmp}/upstream-tags.txt"
 ```
+
+It will probably print some lines. Upstream moves its `mobile-…-build/…` tags when it rebuilds, and it may have moved or deleted `android-beta`, `android-nightly` or `desktop-preview`. Until the fork's nightly has run once, the fork has made no tags of its own, so every line printed here is an inherited tag that upstream has since moved or deleted. Check that none of them is a release that `gh release list` showed, then delete them too:
+
+```sh
+LC_ALL=C comm -23 "${TMPDIR:-/tmp}/origin-tags.txt" "${TMPDIR:-/tmp}/upstream-tags.txt" | cut -f2 | xargs -n 100 git push origin --delete
+```
+
+After the fork's first nightly, never do this: those lines would include the fork's own tags.
 
 **3. Build the delete list** from the tags both repositories share, and count it:
 
 ```sh
-LC_ALL=C comm -12 "$TMPDIR/origin-tags.txt" "$TMPDIR/upstream-tags.txt" | cut -f2 > "$TMPDIR/delete-tags.txt"
-wc -l < "$TMPDIR/delete-tags.txt"
+LC_ALL=C comm -12 "${TMPDIR:-/tmp}/origin-tags.txt" "${TMPDIR:-/tmp}/upstream-tags.txt" | cut -f2 > "${TMPDIR:-/tmp}/delete-tags.txt"
+wc -l < "${TMPDIR:-/tmp}/delete-tags.txt"
 ```
 
 **4. Delete them from GitHub**, 100 at a time. If a batch is refused with a rule message, the repository has a tag rule; remove it under Settings, Rules, and run this step again.
 
 ```sh
-xargs -n 100 git push origin --delete < "$TMPDIR/delete-tags.txt"
+xargs -n 100 git push origin --delete < "${TMPDIR:-/tmp}/delete-tags.txt"
 ```
 
 **5. Verify.** This must print nothing:
@@ -277,13 +287,13 @@ git ls-remote --tags origin
 git tag -l | xargs -n 100 git tag -d
 ```
 
-**Never run the delete again with an old list.** The list from step 3 includes upstream's `update-feed` tag, and the fork's nightly makes its own `update-feed` tag. Deleting that would break updates. After the first nightly release, always rebuild the list with steps 1 to 3 and read it before deleting anything.
+**Never run the delete again with an old list.** The list from step 3 includes upstream's `update-feed` tag, and the fork's nightly makes its own `update-feed` tag. Deleting that would break updates. After the first nightly release, always rebuild the list with steps 1 to 3 and read it before deleting anything. On such a later run, step 2 lists the fork's own tags. That is expected: leave them, and step 3 leaves them alone too.
 
 **Keeping upstream's tags out for good.**
 
 - The `upstream` remote is fetched without tags. `git config --get remote.upstream.tagOpt` prints `--no-tags` in the main checkout. Never fetch it with `--tags`.
 - Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name, and push the nightly's tags one by one from its workflow.
-- In this repository, only upstream workflows push tags or make releases: `release.yml`, `desktop-macos-preview-publish.yml`, and the mobile builds through `.github/actions/record-build-tag`. No script under `scripts/` and no package script pushes tags or uses `--mirror`. With the inherited workflows disabled, none of them can run.
+- In this repository, only upstream workflows push tags or make releases: `release.yml`, `desktop-macos-preview-publish.yml`, `mobile-android-apk.yml` (through `.github/scripts/mirror-play-apk.cjs`), and the mobile builds through `.github/actions/record-build-tag`. No script under `scripts/` and no package script pushes tags or uses `--mirror`. With the inherited workflows disabled, none of them can run.
 
 **If deleting tags turns out to be a problem**, publish the fork's releases from a separate, empty repository instead, for example `13zebras/t13zcode-releases`. Set `T3CODE_DESKTOP_UPDATE_REPOSITORY` to that repository in the nightly build, which both the desktop build and the web build read, and set `updateRepository` in `packages/shared/src/fork/identity.ts` to match. The nightly then needs a token that can write to that repository.
 
