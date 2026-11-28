@@ -106,7 +106,7 @@ import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { useTheme } from "~/hooks/useTheme";
 import { useDeviceState } from "~/state/device";
-import { forkShowsRightPanelKind } from "~/fork/featureGates";
+import { forkShowsSurfaceAction } from "~/fork/rightPanelActions";
 import type { PreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
 import {
   newestPullRequestSummary,
@@ -447,9 +447,7 @@ function RightPanelEmptyState(props: {
         ]
       : []),
   ] as const;
-  const actions = upstreamActions.filter(
-    (action) => action.icon !== Smartphone || forkShowsRightPanelKind("device"),
-  );
+  const actions = upstreamActions.filter(forkShowsSurfaceAction);
 
   type SurfaceAction = (typeof actions)[number];
 
@@ -1343,9 +1341,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         ]
       : []),
   ] as const;
-  const addSurfaceActions = upstreamAddSurfaceActions.filter(
-    (action) => action.icon !== Smartphone || forkShowsRightPanelKind("device"),
-  );
+  const addSurfaceActions = upstreamAddSurfaceActions.filter(forkShowsSurfaceAction);
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
   if ((props.open === false || !canAddSurface) && addSurfaceMenuOpen) setAddSurfaceMenuOpen(false);

@@ -15,7 +15,7 @@ const BROWSER_SURFACE: RightPanelSurface = {
   resourceId: "tab-1",
 };
 
-it("offers the browser preview in the right panel, and a device only while devices are on", async () => {
+it("offers the browser preview in the right panel, and a device or pull request tab only while its switch is on", async () => {
   const noop = () => {};
   await using screen = await render(
     <RightPanelTabs
@@ -70,4 +70,9 @@ it("offers the browser preview in the right panel, and a device only while devic
   expect(page.getByRole("menuitem", { name: /^Device/ }).elements()).toHaveLength(
     forkPolicy.devices ? 1 : 0,
   );
+  for (const name of [/^Pull request/, /^Linked items/]) {
+    expect(page.getByRole("menuitem", { name }).elements()).toHaveLength(
+      forkPolicy.pullRequestPages ? 1 : 0,
+    );
+  }
 });
