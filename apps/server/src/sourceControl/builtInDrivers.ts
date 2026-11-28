@@ -4,6 +4,7 @@ import type {
 } from "@t3tools/source-control-core/server/driver";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+import { forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -31,7 +32,7 @@ const make = Effect.gen(function* () {
   const flags = yield* FeatureFlags.FeatureFlags;
   const drivers = BUILT_IN_SOURCE_CONTROL_DRIVER_LIST.filter((driver) => {
     const flag = FLAGGED_DRIVERS[driver.kind];
-    return flag === undefined || flags[flag];
+    return (flag === undefined || flags[flag]) && forkKeepsSourceControlHost(driver.kind);
   });
   return yield* Effect.forEach(drivers, (driver) =>
     driver.make.pipe(Effect.map((instance) => ({ driver, instance }))),

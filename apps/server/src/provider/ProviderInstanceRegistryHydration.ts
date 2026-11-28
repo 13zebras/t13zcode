@@ -19,6 +19,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
+import * as ForkProviders from "../fork/providers.ts";
 import * as ManagedProviders from "../policy/managedProviders.ts";
 import * as Settings from "../serverSettings.ts";
 import * as SecretResolver from "../secrets/SecretResolver.ts";
@@ -202,8 +203,10 @@ export const layer: Layer.Layer<
     const layerMutable = ProviderInstanceRegistry.layer({
       drivers: BUILT_IN_DRIVERS,
       configMap: initialConfigMap,
-      blockedReason: (driver) =>
-        ManagedProviders.disallowedDriverReason(serverSettings.managedPolicy, driver),
+      blockedReason: ForkProviders.forkBlockedProviderReason(
+        ForkProviders.isForkDevServer(yield* ServerConfig.ServerConfig),
+        (driver) => ManagedProviders.disallowedDriverReason(serverSettings.managedPolicy, driver),
+      ),
     }).pipe(
       Layer.provide(ProviderOrchestrationAdapterInfrastructure.layer),
       Layer.provide(AcpRegistrySupport.layerFromHost),

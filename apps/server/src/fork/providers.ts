@@ -1,0 +1,51 @@
+import type { ProviderDriverKind } from "@t3tools/contracts";
+import {
+  AcpRegistryError,
+  type AcpRegistryCatalog,
+} from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
+import { forkKeepsProvider, forkProviderOffReason } from "@t3tools/shared/fork/features";
+import * as Effect from "effect/Effect";
+
+import { knownDriverLabels } from "../policy/managedProviders.ts";
+
+const ACP_REGISTRY_DRIVER = "acpRegistry";
+
+/** A server run from source with `vp run dev`, which seeds the Replay (dev) provider. */
+export const isForkDevServer = (config: { readonly devUrl: URL | undefined }) =>
+  config.devUrl !== undefined;
+
+const labelFor = (driver: string) =>
+  knownDriverLabels().find((known) => known.driver === driver)?.label ?? driver;
+
+/**
+ * Why the provider registry does not run `driver`: the fork hides it, or the managed policy's
+ * allow-list leaves it out. A driver runs only when both allow it. Its instances stay listed as
+ * unavailable, so threads that used it still open and say why.
+ */
+export const forkBlockedProviderReason =
+  (devServer: boolean, managedReason: (driver: ProviderDriverKind) => string | undefined) =>
+  (driver: ProviderDriverKind) =>
+    forkProviderOffReason(driver, labelFor(driver), devServer) ?? managedReason(driver);
+
+/** The managed allow-list narrowed to the providers the fork keeps. */
+export const withForkDriverCheck =
+  (isDriverAllowed: (driver: ProviderDriverKind) => boolean) => (driver: ProviderDriverKind) =>
+    forkKeepsProvider(driver) && isDriverAllowed(driver);
+
+/**
+ * The ACP registry catalog as the browser's RPC methods see it. While the fork hides the ACP
+ * registry, searching it and installing from it refuse, so nothing fetches its index.
+ */
+export function withForkAcpRegistryRefusals(
+  catalog: AcpRegistryCatalog["Service"],
+  devServer: boolean,
+): AcpRegistryCatalog["Service"] {
+  const detail = forkProviderOffReason(
+    ACP_REGISTRY_DRIVER,
+    labelFor(ACP_REGISTRY_DRIVER),
+    devServer,
+  );
+  if (detail === undefined) return catalog;
+  const off = Effect.fail(new AcpRegistryError({ reason: "registry_unavailable", detail }));
+  return { ...catalog, search: () => off, prepare: () => off, refreshIndex: () => off };
+}

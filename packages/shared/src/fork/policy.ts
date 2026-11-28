@@ -58,3 +58,23 @@ export const forkPolicy = {
   /** Durable workflows from the workflows folder, with their page and webhook triggers. */
   workflows: false,
 } satisfies Readonly<Record<string, boolean>>;
+
+/**
+ * The provider drivers the fork shows, by driver kind. Any other driver (Cursor, Grok, Kiro, Muse
+ * Code, fx, the ACP registry) is hidden: never started or checked, and missing from settings and
+ * pickers. Its stored instances and threads stay; threads say the provider is turned off. Dev
+ * builds also keep the ACP registry, which runs the Replay (dev) provider.
+ */
+export const forkProviderDrivers: ReadonlyArray<string> = [
+  "codex",
+  "claudeAgent",
+  "antigravity",
+  "opencode",
+  "pi",
+];
+
+/**
+ * The source-control hosts the fork shows, by host kind. Any other host is never contacted and
+ * is missing from settings and project pickers; its stored settings and sign-ins stay on disk.
+ */
+export const forkSourceControlHosts: ReadonlyArray<string> = ["github", "gitlab"];
