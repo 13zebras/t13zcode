@@ -436,10 +436,10 @@ If no nightly is left, remove the pointer instead: `gh release delete-asset upda
 
 ### Update path: known limits
 
-Untested until the first nightlies exist (13Z-868): none of the update path has run yet. In particular:
+The update from one nightly to the next works: on 2026-11-28 an app installed from the `0.1.14-nightly.20261128.3` DMG offered `.4`, downloaded it, installed it and restarted on it (13Z-868). What that test did not cover:
 
 - **First install.** The first signed build is installed by hand: download its DMG from the release page. An app installed from a local build can probably not update to a signed one (see [Signed builds](#signed-builds)).
-- **The update itself is untested.** Once two nightlies exist: install nightly N from its DMG, publish N+1 (wait for the next night, or start a run with `-f force=true` after a new commit), then check that the app offers N+1, downloads it, installs it and restarts on N+1. Check also that `https://github.com/13zebras/t13zcode/releases/download/update-feed/nightly.json` names N+1.
+- **To test the update again:** install nightly N from its DMG, publish N+1 (wait for the next night, or start a run with `-f force=true`), then check that the app offers N+1, downloads it, installs it and restarts on N+1, and that `https://github.com/13zebras/t13zcode/releases/download/update-feed/nightly.json` names N+1.
 - **Only Apple Silicon Macs.** The workflow builds macOS arm64 only. Intel Macs, Windows and Linux get no builds and no updates.
 - **Stay on the Nightly update track.** A nightly build starts on it by itself. The fork publishes no stable releases, so switching to Stable in the app's settings most likely ends in an update error rather than a quiet "no update". Not tested.
 - **No `t3` CLI releases.** The nightly publishes no CLI archives, so `t3 update`, installing `t3` on an SSH remote, installing the background service and a server update started from a client still have no release source and end with an error (see [App identity](#app-identity)).
