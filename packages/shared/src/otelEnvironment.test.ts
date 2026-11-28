@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as OtlpResource from "effect/observability/OtlpResource";
 
+import { forkPolicy } from "./fork/policy.ts";
 import * as OtelEnvironment from "./otelEnvironment.ts";
 
 const load = (env: Record<string, string>) =>
@@ -408,18 +409,25 @@ describe("isRelayTracingEnabled", () => {
         T3CODE_TELEMETRY_ENABLED: "1",
       }),
     );
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }));
+    assert.strictEqual(
+      OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }),
+      forkPolicy.relayTracing,
+    );
+    assert.strictEqual(
+      OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }),
+      forkPolicy.relayTracing,
+    );
   });
 
   it("defaults on and respects the T3CODE SDK override of the standard kill switch", () => {
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}));
+    assert.strictEqual(OtelEnvironment.isRelayTracingEnabled({}), forkPolicy.relayTracing);
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }));
-    assert.isTrue(
+    assert.strictEqual(
       OtelEnvironment.isRelayTracingEnabled({
         OTEL_SDK_DISABLED: "true",
         T3CODE_OTEL_SDK_DISABLED: "false",
       }),
+      forkPolicy.relayTracing,
     );
     assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({
@@ -432,8 +440,9 @@ describe("isRelayTracingEnabled", () => {
   it("is off on a CI runner unless T3CODE_TELEMETRY_ENABLED turns it on", () => {
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ CI: "true" }));
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ JENKINS_URL: "https://ci.example" }));
-    assert.isTrue(
+    assert.strictEqual(
       OtelEnvironment.isRelayTracingEnabled({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }),
+      forkPolicy.relayTracing,
     );
     assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({ CI: "true", T3CODE_TELEMETRY_ENABLED: "false" }),

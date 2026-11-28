@@ -6,6 +6,7 @@ import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { hashTelemetryId } from "@t3tools/shared/telemetryId";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
@@ -149,6 +150,7 @@ export const getTelemetryIdentity = upsertAnonymousId.pipe(
  * account. Clients add `connect` and `device` owners when they connect.
  */
 export const getServerOwners = Effect.gen(function* () {
+  if (!forkPolicy.productAnalytics) return [];
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const connectUser = yield* secrets.get(CLOUD_LINKED_USER_ID).pipe(
     Effect.map(Option.map((bytes) => new TextDecoder().decode(bytes))),

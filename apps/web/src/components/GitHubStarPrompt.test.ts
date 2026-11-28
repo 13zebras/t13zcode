@@ -15,6 +15,10 @@ const { add, update, openExternal, commands, starred, page } = vi.hoisted(() => 
     events: new EventTarget(),
   },
 }));
+// Fork: these tests cover the prompt switched back on; apps/web/src/fork covers it off.
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, githubStarPrompt: true },
+}));
 vi.mock("./ui/toast", () => ({ toastManager: { add, update, close: vi.fn() } }));
 vi.mock("../localApi", () => ({ readLocalApi: () => ({ shell: { openExternal } }) }));
 vi.mock("../rpc/atomRegistry", () => ({ appAtomRegistry: {} }));

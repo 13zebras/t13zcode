@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ManagedPolicyLimits } from "@t3tools/contracts";
 import { EDITORS, REMOTE_CAPABLE_EDITOR_IDS } from "@t3tools/contracts";
 import { resolveEditorCommand } from "@t3tools/shared/editor";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makePathDirectoryListings, PathDirectoryListings } from "@t3tools/shared/shell";
 import { ManagedPolicyFileError } from "@t3tools/shared/managedPolicyFile";
@@ -314,12 +315,12 @@ describe("installRelayTelemetryEnabled", () => {
       });
       // Undecided until the login shell is read, so the renderer asks again instead of opting out.
       assert.deepEqual(yield* relayTelemetryEnabled({}), {
-        beforeDiscovery: null,
-        afterDiscovery: true,
+        beforeDiscovery: forkPolicy.relayTracing ? null : false,
+        afterDiscovery: forkPolicy.relayTracing,
       });
       assert.deepEqual(
         yield* relayTelemetryEnabled({}, undefined, { T3CODE_TELEMETRY_ENABLED: "false" }),
-        { beforeDiscovery: null, afterDiscovery: false },
+        { beforeDiscovery: forkPolicy.relayTracing ? null : false, afterDiscovery: false },
       );
     }),
   );
@@ -335,7 +336,10 @@ describe("installRelayTelemetryEnabled", () => {
         return (yield* relayTelemetryEnabled(...args)).afterDiscovery;
       };
       assert.isFalse(yield* after({}, policy({ telemetry: false })));
-      assert.isTrue(yield* after({}, policy({ webhookTasks: false })));
+      assert.strictEqual(
+        yield* after({}, policy({ webhookTasks: false })),
+        forkPolicy.relayTracing,
+      );
       // A policy that cannot be read fails closed.
       assert.isFalse(
         yield* after({}, new ManagedPolicyFileError({ path: "/test", reason: "bad JSON" })),

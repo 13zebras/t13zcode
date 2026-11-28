@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
+import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
 
 describe("fork scaffolds", () => {
   it("resolve through the package's subpath exports", () => {
@@ -17,5 +18,16 @@ describe("fork scaffolds", () => {
     }
     expect(forkIdentity.devLinkScheme).not.toBe(forkIdentity.linkScheme);
     expect(forkIdentity.devUserDataDirName).not.toBe(forkIdentity.userDataDirName);
+  });
+});
+
+describe("privacy", () => {
+  it("keeps relay tracing off even when the environment asks for it", () => {
+    expect(
+      isRelayTracingEnabled({
+        T3CODE_TELEMETRY_ENABLED: "true",
+        T3CODE_OTEL_SDK_DISABLED: "false",
+      }),
+    ).toBe(false);
   });
 });

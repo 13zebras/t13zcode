@@ -11,6 +11,7 @@ import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as References from "effect/References";
 
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
@@ -150,9 +151,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("telemetry identi
 
       yield* secrets.set(CLOUD_LINKED_USER_ID, new TextEncoder().encode("user_connect"));
 
-      assert.deepEqual(yield* Identify.getServerOwners, [
-        { source: "connect", ownerId: yield* sha256("user_connect") },
-      ]);
+      assert.deepEqual(
+        yield* Identify.getServerOwners,
+        forkPolicy.productAnalytics
+          ? [{ source: "connect", ownerId: yield* sha256("user_connect") }]
+          : [],
+      );
     }).pipe(Effect.provide(layerIdentity("t3-telemetry-identify-owners-"))),
   );
 });
