@@ -16,15 +16,6 @@ const REMOVED = [
   "list_thread_issues",
   "write_pull_request_guides",
   "read_pull_request_guide",
-  "pull_request_read",
-  "pull_request_list",
-  "pull_request_create",
-  "pull_request_update",
-  "pull_request_respond",
-  "pull_request_review",
-  "pull_request_merge",
-  "ci_logs",
-  "ci_rerun",
   "device_list",
   "device_open",
   "device_screenshot",
@@ -47,6 +38,15 @@ const KEPT = [
   "list_thread_pull_requests",
   "watch_pull_request",
   "unwatch_pull_request",
+  "pull_request_read",
+  "pull_request_list",
+  "pull_request_create",
+  "pull_request_update",
+  "pull_request_respond",
+  "pull_request_review",
+  "pull_request_merge",
+  "ci_logs",
+  "ci_rerun",
   "preview_status",
   "preview_open",
   "preview_snapshot",
@@ -86,7 +86,7 @@ it.effect("describes no removed tool in tool descriptions or injected instructio
     ];
     for (const text of texts) {
       expect(REMOVED.filter((tool) => mentions(text, tool))).toEqual([]);
-      expect(text).not.toMatch(/device_\*|pull_request_\*|environment links|Linked environments/);
+      expect(text).not.toMatch(/device_\*|environment links|Linked environments/);
     }
   }),
 );

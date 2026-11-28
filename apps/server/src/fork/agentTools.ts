@@ -3,23 +3,9 @@ import * as Effect from "effect/Effect";
 // oxlint-disable-next-line t3code/no-raw-mcp-registration -- it only skips registrations McpHttpServer makes and adds none.
 import { McpServer } from "effect/ai";
 
-// Pull request tools that act on the forge rather than feed the pages. Parked with the owner:
-// delete their entry below to keep them while the pages stay off.
-const FORGE_PULL_REQUEST_TOOLS = [
-  "pull_request_read",
-  "pull_request_list",
-  "pull_request_create",
-  "pull_request_update",
-  "pull_request_respond",
-  "pull_request_review",
-  "pull_request_merge",
-  "ci_logs",
-  "ci_rerun",
-];
-
 /**
- * Agent MCP tools of features a switch turns off. Scheduled tasks, the badge's pull request
- * tools (link, unlink, watch, `list_thread_pull_requests`), the browser preview and the rest stay.
+ * Agent MCP tools of features a switch turns off. Scheduled tasks, every pull request and CI tool
+ * except the review guides (the owner kept them), the browser preview and the rest stay.
  */
 const SWITCHED_AGENT_TOOLS: ReadonlyArray<
   readonly [keyof typeof forkPolicy, ReadonlyArray<string>]
@@ -38,7 +24,6 @@ const SWITCHED_AGENT_TOOLS: ReadonlyArray<
     ],
   ],
   ["pullRequestPages", ["write_pull_request_guides", "read_pull_request_guide"]],
-  ["pullRequestPages", FORGE_PULL_REQUEST_TOOLS],
   ["devices", ["device_list", "device_open", "device_screenshot", "device_close"]],
   ["remoteEnvironments", ["t3_environment_links", "t3_environment_link", "t3_environment_unlink"]],
   ["workflows", ["t3_workflow"]],

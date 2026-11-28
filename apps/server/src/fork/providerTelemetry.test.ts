@@ -30,7 +30,6 @@ afterEach(() => {
 });
 
 const claudeOptOuts = {
-  DISABLE_TELEMETRY: "1",
   DISABLE_ERROR_REPORTING: "1",
   CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY: "1",
 };
@@ -60,8 +59,11 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
 
     it.effect("keeps a value the host environment sets, even an empty one", () =>
       Effect.gen(function* () {
-        const environment = yield* merge(undefined, { DISABLE_TELEMETRY: "", PI_TELEMETRY: "1" });
-        expect(environment.DISABLE_TELEMETRY).toBe("");
+        const environment = yield* merge(undefined, {
+          CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY: "",
+          PI_TELEMETRY: "1",
+        });
+        expect(environment.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY).toBe("");
         expect(environment.PI_TELEMETRY).toBe("1");
         expect(environment.DISABLE_ERROR_REPORTING).toBe("1");
       }),
@@ -78,7 +80,8 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
         );
         expect(environment.DISABLE_ERROR_REPORTING).toBe("");
         expect(environment.PI_TELEMETRY).toBe("true");
-        expect(environment.DISABLE_TELEMETRY).toBe("1");
+        expect(environment.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY).toBe("1");
+        expect(environment).not.toHaveProperty("DISABLE_TELEMETRY");
       }),
     );
 
@@ -106,10 +109,13 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
           expect(
             yield* mergeClaudeProcessEnvironment(
               { homePath },
-              [{ name: "DISABLE_TELEMETRY", value: "", sensitive: false }],
+              [{ name: "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY", value: "", sensitive: false }],
               { KEEP: "1" },
             ),
-          ).toMatchObject({ DISABLE_TELEMETRY: "", DISABLE_ERROR_REPORTING: "1" });
+          ).toMatchObject({
+            CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY: "",
+            DISABLE_ERROR_REPORTING: "1",
+          });
 
           telemetry.on = true;
           const environment = yield* mergeClaudeProcessEnvironment({ homePath }, undefined, {

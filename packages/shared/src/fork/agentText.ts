@@ -8,10 +8,6 @@ import { forkPolicy } from "./policy.ts";
 export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
   readonly [keyof typeof forkPolicy, string, string?]
 > = [
-  [
-    "pullRequestPages",
-    " When pull_request_* tools are listed, use them, not gh or cafe, to read, list, open, edit, review, reply on, close, or merge PRs, and ci_logs and ci_rerun for their checks. pull_request_create links for you.",
-  ],
   ["pullRequestPages", "pull requests and guides", "pull requests"],
   [
     "issues",
