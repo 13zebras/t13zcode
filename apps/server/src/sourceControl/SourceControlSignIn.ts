@@ -7,6 +7,7 @@ import {
   type SourceControlSignInResult,
   type SourceControlStarredInput,
 } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -67,11 +68,13 @@ const make = Effect.gen(function* () {
       } satisfies SourceControlAppAccess;
     }),
     starred: Effect.fn("SourceControlSignIn.starred")(function* (input) {
+      if (!forkPolicy.githubStarPrompt) return false;
       const isStarred = drivers.find(({ driver }) => driver.kind === input.provider)?.instance
         .isRepositoryStarred;
       return isStarred === undefined ? false : yield* isStarred(input.host, input.repository);
     }),
     star: Effect.fn("SourceControlSignIn.star")(function* (input) {
+      if (!forkPolicy.githubStarPrompt) return false;
       const star = drivers.find(({ driver }) => driver.kind === input.provider)?.instance
         .starRepository;
       return star === undefined ? false : yield* star(input.host, input.repository);

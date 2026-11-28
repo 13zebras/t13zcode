@@ -3,7 +3,7 @@ import { expect, it, vi } from "vite-plus/test";
 
 const { add, runAtomCommand } = vi.hoisted(() => ({
   add: vi.fn(),
-  runAtomCommand: vi.fn(async () => ({ _tag: "Success", value: true })),
+  runAtomCommand: vi.fn(async () => ({ _tag: "Success", value: false })),
 }));
 vi.mock("../components/ui/toast", () => ({
   toastManager: { add, update: vi.fn(), close: vi.fn() },
@@ -26,9 +26,14 @@ it("never asks the server about a GitHub star or shows the prompt, however many 
   });
   const { recordPromptSent } = await import("../components/GitHubStarPrompt");
 
+  // Upstream shows the toast once the page has been idle for 30 seconds.
+  vi.useFakeTimers();
   for (let sent = 0; sent < 10; sent++) {
-    await recordPromptSent(EnvironmentId.make("environment-1"));
+    const recorded = recordPromptSent(EnvironmentId.make("environment-1"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await recorded;
   }
+  vi.useRealTimers();
 
   expect(runAtomCommand).not.toHaveBeenCalled();
   expect(add).not.toHaveBeenCalled();
