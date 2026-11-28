@@ -1,16 +1,18 @@
 import { assert, expect, it } from "@effect/vitest";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
 import type { AcpRegistryCatalog } from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 
 import { BUILT_IN_DRIVERS } from "../provider/builtInDrivers.ts";
+import { buildUnavailableProviderSnapshot } from "../provider/unavailableProviderSnapshot.ts";
 import { BUILT_IN_SOURCE_CONTROL_DRIVER_LIST } from "../sourceControl/sourceControlDefinitions.ts";
 import { forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import {
   forkBlockedProviderReason,
   withForkAcpRegistryRefusals,
   withForkDriverCheck,
+  withoutForkHiddenProviders,
 } from "./providers.ts";
 
 const driver = ProviderDriverKind.make;
@@ -76,5 +78,30 @@ it.effect("refuses ACP registry searches and installs, so nothing fetches its in
     assert.deepEqual(reached, []);
 
     assert.strictEqual(withForkAcpRegistryRefusals(catalog, true), catalog);
+  }),
+);
+
+it.effect("leaves the providers the fork hides out of what agents see", () =>
+  Effect.gen(function* () {
+    const snapshot = (driverKind: string, available = false) =>
+      buildUnavailableProviderSnapshot({
+        driverKind,
+        instanceId: ProviderInstanceId.make(driverKind),
+        reason: "Not running.",
+        checkedAt: "2026-11-28T00:00:00.000Z",
+      }).pipe(
+        Effect.map((provider) => (available ? { ...provider, availability: undefined } : provider)),
+      );
+    const providers = [
+      yield* snapshot("codex"),
+      yield* snapshot("cursor"),
+      yield* snapshot("acpRegistry", true),
+      yield* snapshot("notInThisBuild"),
+    ];
+    expect(withoutForkHiddenProviders(providers).map((provider) => provider.driver)).toEqual([
+      "codex",
+      "acpRegistry",
+      "notInThisBuild",
+    ]);
   }),
 );

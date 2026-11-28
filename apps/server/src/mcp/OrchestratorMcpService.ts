@@ -120,6 +120,7 @@ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as ForkProviders from "../fork/providers.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -1632,7 +1633,9 @@ const make = Effect.gen(function* () {
     return { parent, target, shell, runCount } as const;
   });
 
-  const loadProviders = providerRegistry.getProviders;
+  const loadProviders = providerRegistry.getProviders.pipe(
+    Effect.map(ForkProviders.withoutForkHiddenProviders),
+  );
 
   /** The folder the composer's model picker scans for this thread. */
   const parentWorkspaceCwd = (parent: Pick<OrchestrationV2ThreadProjection, "thread">) =>

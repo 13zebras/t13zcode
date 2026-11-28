@@ -1,4 +1,8 @@
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import {
+  isProviderAvailable,
+  type ProviderDriverKind,
+  type ServerProvider,
+} from "@t3tools/contracts";
 import {
   AcpRegistryError,
   type AcpRegistryCatalog,
@@ -49,3 +53,16 @@ export function withForkAcpRegistryRefusals(
   const off = Effect.fail(new AcpRegistryError({ reason: "registry_unavailable", detail }));
   return { ...catalog, search: () => off, prepare: () => off, refreshIndex: () => off };
 }
+
+const isForkHiddenDriver = (driver: string) =>
+  !forkKeepsProvider(driver) && knownDriverLabels().some((known) => known.driver === driver);
+
+/**
+ * Providers as agents see them in `orchestrator_capabilities` and delegate targets. One the fork
+ * hides is left out unless it runs, as the ACP registry does on a dev server. Drivers this build
+ * does not know stay listed as unavailable, as upstream lists them.
+ */
+export const withoutForkHiddenProviders = (providers: ReadonlyArray<ServerProvider>) =>
+  providers.filter(
+    (provider) => isProviderAvailable(provider) || !isForkHiddenDriver(provider.driver),
+  );

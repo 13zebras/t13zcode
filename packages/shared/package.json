@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./fork/agentText": {
+      "types": "./src/fork/agentText.ts",
+      "import": "./src/fork/agentText.ts"
+    },
     "./fork/features": {
       "types": "./src/fork/features.ts",
       "import": "./src/fork/features.ts"
