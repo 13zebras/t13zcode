@@ -14,6 +14,9 @@ const selectedIssue = {
 } as const;
 const state = vi.hoisted(() => ({ navigate: vi.fn() }));
 
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 vi.mock(import("@tanstack/react-router"), async (original) => ({
   ...(await original()),
   useNavigate: (() => state.navigate) as never,
