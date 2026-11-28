@@ -89,6 +89,12 @@ const policy = {
    * the app keeps upstream's look; the `--fork-*` variables stay defined but unused.
    */
   streamColors: true,
+  /**
+   * The colour file `t13z-colors.css` in the server's state directory, which the open app
+   * applies within a second of a save (FORK.md, "Stream colours"). Off, the server writes and
+   * watches nothing and the client applies nothing.
+   */
+  colorFile: true,
 } satisfies Record<string, boolean>;
 
 // Typed as plain booleans so code and tests treat each switch as a setting, not a literal.
