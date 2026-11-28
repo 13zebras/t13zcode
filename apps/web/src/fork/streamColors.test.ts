@@ -163,10 +163,12 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "data-fork-exit-code={props.exitCode}",
     "data-fork-work-path",
     "data-fork-todo-status={forkTodoStatus(step.status)}",
+    "<span data-fork-todo-glyph>{todoStepGlyph(step.status)}</span>",
   ],
   "components/chat/FileSearchResults.tsx": ["data-fork-work-path"],
   "index.css": [
     "--color-border:",
+    "--color-foreground:",
     "@utility live-tool-shine",
     "linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label))",
   ],

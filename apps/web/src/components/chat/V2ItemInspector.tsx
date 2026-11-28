@@ -107,8 +107,8 @@ function StructuredValue({
   );
 }
 
-function todoStepLine(step: { readonly status: string; readonly text: string }): string {
-  return `${step.status === "completed" ? "✓" : step.status === "running" ? "◉" : "○"} ${step.text}`;
+function todoStepGlyph(status: string): string {
+  return status === "completed" ? "✓" : status === "running" ? "◉" : "○";
 }
 
 function useFetchedTurnItem(
@@ -463,11 +463,13 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
       {item.type === "system_notice" ? <StructuredValue value={item.message} /> : null}
       {item.type === "error" ? <StructuredValue value={item.failure.message} /> : null}
       {item.type === "todo_list" ? (
-        <StructuredValue value={item.steps.map(todoStepLine).join("\n")}>
+        <StructuredValue
+          value={item.steps.map((step) => `${todoStepGlyph(step.status)} ${step.text}`).join("\n")}
+        >
           {item.steps.map((step, index) => (
             <span key={step.id} data-fork-todo-status={forkTodoStatus(step.status)}>
               {index > 0 ? "\n" : ""}
-              {todoStepLine(step)}
+              <span data-fork-todo-glyph>{todoStepGlyph(step.status)}</span> {step.text}
             </span>
           ))}
         </StructuredValue>

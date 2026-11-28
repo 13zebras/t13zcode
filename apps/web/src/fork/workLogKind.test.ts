@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { toolGroupSummaryIconName } from "../components/chat/TimelineWorkEntryRow.logic";
+import {
+  toolGroupSummaryIconName,
+  workEntryIconName,
+} from "../components/chat/TimelineWorkEntryRow.logic";
+import type { TimelineWorkEntry } from "../components/chat/timelineRowContext";
 import { forkTodoStatus, forkWorkKind, forkWorkStatus } from "./workLogKind";
 
 describe("forkWorkKind", () => {
@@ -34,6 +38,40 @@ describe("forkWorkKind", () => {
     expect(forkWorkKind(undefined)).toBeUndefined();
     expect(forkWorkKind("zap", "system_notice")).toBeUndefined();
     expect(forkWorkKind("terminal", "command_execution")).toBe("run");
+  });
+
+  it("keeps only subagent and command notifications in a kind", () => {
+    expect(forkWorkKind("bot", "notification")).toBe("agent");
+    expect(forkWorkKind("terminal", "notification")).toBe("run");
+    expect(forkWorkKind("eye", "notification")).toBeUndefined();
+    expect(forkWorkKind("zap", "notification")).toBeUndefined();
+    expect(forkWorkKind("t3-code", "notification")).toBeUndefined();
+  });
+
+  it("tells a file read from a command when both are command_execution rows", () => {
+    const base = {
+      createdAt: "2026-01-01T00:00:00Z",
+      tone: "tool",
+      itemType: "command_execution",
+    } as const;
+    // The file-read request kind is what makes a command_execution row a read (presentation.ts).
+    const read = {
+      ...base,
+      id: "read",
+      label: "Read file",
+      requestKind: "file-read",
+      detail: "apps/web/src/index.css",
+    } as TimelineWorkEntry;
+    const run = {
+      ...base,
+      id: "run",
+      label: "Ran command",
+      command: "vp run typecheck",
+    } as TimelineWorkEntry;
+    expect(workEntryIconName(read)).toBe("eye");
+    expect(workEntryIconName(run)).toBe("terminal");
+    expect(forkWorkKind(workEntryIconName(read), read.itemType)).toBe("read");
+    expect(forkWorkKind(workEntryIconName(run), run.itemType)).toBe("run");
   });
 
   it("gives grouped rows the kind of their summary icon", () => {

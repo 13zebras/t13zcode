@@ -44,14 +44,18 @@ const KIND_BY_ICON: Record<WorkEntryIconName, ForkWorkKind | null> = {
 };
 
 /**
- * A row's kind, from the icon the row shows. System notices borrow tool icons but are not tool
- * calls, so they keep the neutral colour.
+ * A row's kind, from the icon the row shows. System notices and notifications borrow icons
+ * without being that action (a monitor notice shows an eye), so they keep the neutral colour;
+ * only a subagent's or a background command's notification keeps its kind.
  */
 export function forkWorkKind(
   iconName: WorkEntryIconName | undefined,
   itemType?: string,
 ): ForkWorkKind | undefined {
   if (iconName === undefined || itemType === "system_notice") return undefined;
+  if (itemType === "notification" && iconName !== "bot" && iconName !== "terminal") {
+    return undefined;
+  }
   return KIND_BY_ICON[iconName] ?? undefined;
 }
 

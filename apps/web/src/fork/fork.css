@@ -620,12 +620,18 @@
   color: var(--fork-path);
 }
 
-/* Todo steps in an expanded Tasks row (V2ItemInspector.tsx), glyph and text. */
-:root[data-fork-colors] :where([data-fork-todo-status="done"]) {
+/* Todo steps in an expanded Tasks row (V2ItemInspector.tsx). Done and active steps colour only
+   their glyph; the active step's text reads as text-foreground/92 does; pending steps are all
+   in the pending colour. */
+:root[data-fork-colors] :where([data-fork-todo-status="done"] [data-fork-todo-glyph]) {
   color: var(--fork-status-done);
 }
 
 :root[data-fork-colors] :where([data-fork-todo-status="active"]) {
+  color: color-mix(in oklab, var(--color-foreground) 92%, transparent);
+}
+
+:root[data-fork-colors] :where([data-fork-todo-status="active"] [data-fork-todo-glyph]) {
   color: var(--fork-status-active);
 }
 
