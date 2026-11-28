@@ -22,6 +22,7 @@ import * as PairingGrantStore from "./PairingGrantStore.ts";
 import * as ServerSecretStore from "./ServerSecretStore.ts";
 import * as SessionStore from "./SessionStore.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 
 const TEST_SERVER_PORT = 13_773;
 
@@ -984,7 +985,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           origin: "https://box.tail1234.ts.net",
           "x-forwarded-host": "box.tail1234.ts.net",
         });
-        yield* upgrade({ origin: "t3code://app" });
+        yield* upgrade({ origin: `${forkIdentity.linkScheme}://app` });
         yield* upgrade({ origin: "http://localhost:5733" });
         yield* upgrade({});
 

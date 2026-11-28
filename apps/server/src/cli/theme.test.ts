@@ -18,6 +18,7 @@ import { vi } from "vite-plus/test";
 import { cli } from "../binCli.ts";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 
 vi.mock("node:fs", { spy: true });
 
@@ -99,7 +100,7 @@ describe("t3 theme", () => {
   it.effect("sets the theme of a dev server running in the default home", () =>
     Effect.gen(function* () {
       const home = makeBaseDir();
-      const devStateDir = NodePath.join(home, ".t3", "dev");
+      const devStateDir = NodePath.join(home, forkIdentity.stateDirName, "dev");
       NodeFS.mkdirSync(devStateDir, { recursive: true });
       NodeFS.writeFileSync(
         NodePath.join(devStateDir, "server-runtime.json"),
@@ -120,7 +121,9 @@ describe("t3 theme", () => {
       );
 
       assert.equal(
-        NodeFS.existsSync(NodePath.join(home, ".t3", "userdata", "settings.json")),
+        NodeFS.existsSync(
+          NodePath.join(home, forkIdentity.stateDirName, "userdata", "settings.json"),
+        ),
         false,
       );
       if (result._tag === "Success") {

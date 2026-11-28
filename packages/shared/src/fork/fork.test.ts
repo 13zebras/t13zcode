@@ -7,6 +7,15 @@ describe("fork scaffolds", () => {
   it("resolve through the package's subpath exports", () => {
     expect(forkIdentity.appName).toBe("T13Z Code");
     expect(forkIdentity.linkScheme).not.toContain(":");
-    expect(Object.values(forkPolicy).every((value) => typeof value === "boolean")).toBe(true);
+    expect(forkPolicy.importLegacyProfiles).toBe(false);
+  });
+
+  it("keep every identity value apart from upstream's", () => {
+    const upstream = ["com.t3tools.t3code", ".t3", "t3code-v2", "t3code-dev", "t3code", "T3Code"];
+    for (const value of Object.values(forkIdentity)) {
+      expect(upstream).not.toContain(value);
+    }
+    expect(forkIdentity.devLinkScheme).not.toBe(forkIdentity.linkScheme);
+    expect(forkIdentity.devUserDataDirName).not.toBe(forkIdentity.userDataDirName);
   });
 });
