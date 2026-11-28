@@ -1,1 +1,135 @@
 /* T13Z Code fork styles: colour variables and typography rules. Imported once from index.css. */
+
+/*
+ * Region text scaling (13Z-881 prototype).
+ *
+ * Each region reads one size and one typeface from <html>:
+ *   --fork-sidebar-projects-size, --fork-sidebar-threads-size, --fork-sidebar-font
+ *   --fork-conversation-size, --fork-conversation-font
+ *   --fork-worklog-size, --fork-worklog-font
+ *   --fork-chrome-size, --fork-chrome-font   (menus, command palette, top bar)
+ * A size means what the Interface size means for the whole app: the region's 1rem, so text-sm
+ * text shows at 0.875 of it. Unset, every value falls back to today's rem value or font stack.
+ *
+ * Tailwind's text-xs..text-2xl read --text-*, and their line heights are unitless ratios, so
+ * redefining --text-* on a region's container rescales both. text-2xs and text-3xs are declared
+ * in `@theme inline` (index.css), which compiles them to literal sizes, so they get class rules.
+ */
+
+:root {
+  /* The app's sans stack, resolved on <html>, where appearanceFonts.ts sets --font-sans. */
+  --fork-root-font-sans: var(--font-sans);
+}
+
+[data-testid="sidebar-project-folder"] {
+  --fork-size: var(--fork-sidebar-projects-size, 1rem);
+  --fork-font: var(--fork-sidebar-font, var(--fork-root-font-sans));
+}
+
+[data-thread-item] {
+  --fork-size: var(--fork-sidebar-threads-size, 1rem);
+  --fork-font: var(--fork-sidebar-font, var(--fork-root-font-sans));
+}
+
+:is(
+  [data-timeline-row-kind="message"],
+  [data-timeline-row-kind="proposed-plan"],
+  [data-timeline-row-kind="sent-message"]
+) {
+  --fork-size: var(--fork-conversation-size, 1rem);
+  --fork-font: var(--fork-conversation-font, var(--fork-root-font-sans));
+}
+
+:is(
+  [data-timeline-row-kind="work"],
+  [data-timeline-row-kind="work-live"],
+  [data-timeline-row-kind="work-toggle"],
+  [data-timeline-row-kind="thinking"]
+) {
+  --fork-size: var(--fork-worklog-size, 1rem);
+  --fork-font: var(--fork-worklog-font, var(--fork-root-font-sans));
+}
+
+/* Menus and the palette render in portals under <body>, so they are their own containers.
+   [data-context-menu] is the web build's app-drawn right-click menu; the desktop app's are native. */
+:is(
+  [data-slot="menu-positioner"],
+  [data-slot="command-dialog-popup"],
+  [data-context-menu],
+  [data-chat-header]
+) {
+  --fork-size: var(--fork-chrome-size, 1rem);
+  --fork-font: var(--fork-chrome-font, var(--fork-root-font-sans));
+}
+
+:is(
+  [data-testid="sidebar-project-folder"],
+  [data-thread-item],
+  [data-timeline-row-kind="message"],
+  [data-timeline-row-kind="proposed-plan"],
+  [data-timeline-row-kind="sent-message"],
+  [data-timeline-row-kind="work"],
+  [data-timeline-row-kind="work-live"],
+  [data-timeline-row-kind="work-toggle"],
+  [data-timeline-row-kind="thinking"],
+  [data-slot="menu-positioner"],
+  [data-slot="command-dialog-popup"],
+  [data-context-menu],
+  [data-chat-header]
+) {
+  --text-xs: calc(var(--fork-size) * 0.75);
+  --text-sm: calc(var(--fork-size) * 0.875);
+  --text-base: var(--fork-size);
+  --text-lg: calc(var(--fork-size) * 1.125);
+  --text-xl: calc(var(--fork-size) * 1.25);
+  --text-2xl: calc(var(--fork-size) * 1.5);
+  /* Code keeps --font-mono; inherited text and font-sans utilities take the region typeface. */
+  --font-sans: var(--fork-font);
+  font-family: var(--font-sans);
+
+  & .text-2xs {
+    font-size: calc(var(--fork-size) * 0.6875);
+  }
+
+  & .text-3xs {
+    font-size: calc(var(--fork-size) * 0.625);
+  }
+}
+
+/* Markdown sizes are fixed rem values in index.css. These mirror them relative to the region. */
+:is(
+  [data-timeline-row-kind="message"],
+  [data-timeline-row-kind="proposed-plan"],
+  [data-timeline-row-kind="sent-message"]
+) {
+  & :is(.chat-markdown, .composer-tiptap) h1 {
+    font-size: calc(var(--fork-size) * 1.25);
+  }
+
+  & :is(.chat-markdown, .composer-tiptap) h2 {
+    font-size: calc(var(--fork-size) * 1.125);
+  }
+
+  & :is(.chat-markdown, .composer-tiptap) h3 {
+    font-size: var(--fork-size);
+  }
+
+  & :is(.chat-markdown, .composer-tiptap) :is(h4, h5, h6),
+  & .chat-markdown table {
+    font-size: calc(var(--fork-size) * 0.875);
+  }
+
+  & .chat-markdown section[data-footnotes] {
+    font-size: calc(var(--fork-size) * 0.75);
+  }
+
+  & .chat-markdown :is(a[data-footnote-ref], a[data-footnote-backref]) {
+    font-size: calc(var(--fork-size) * 0.6875);
+  }
+}
+
+/* The app-drawn right-click menu writes its sizes as inline styles (contextMenuFallback.ts). */
+[data-context-menu] [role^="menuitem"] {
+  font-size: calc(var(--fork-size) * 0.875) !important;
+  line-height: calc(var(--fork-size) * 1.25) !important;
+}
