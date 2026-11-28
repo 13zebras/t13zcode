@@ -50,10 +50,13 @@ export function ExternalMediaGate(props: {
     );
   }
 
-  // The placeholder can sit inside a Markdown link; a click here must not follow it.
-  const reveal = (event: ReactMouseEvent) => {
+  // The placeholder can sit inside a Markdown link; no click on it may follow the link.
+  const stayHere = (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+  };
+  const reveal = (event: ReactMouseEvent) => {
+    stayHere(event);
     flushSync(() => setRevealed(true));
     revealedRef.current?.focus({ preventScroll: true });
   };
@@ -62,7 +65,7 @@ export function ExternalMediaGate(props: {
     void updateClientSettings({ loadExternalMediaAutomatically: true });
   };
 
-  const host = externalMediaHost(props.uri);
+  const host = externalMediaHost(props.uri, document.baseURI);
   const label = [
     props.kind === "audio"
       ? gt("Audio from {host}", { host })
@@ -95,6 +98,7 @@ export function ExternalMediaGate(props: {
           : "inline-flex! flex-wrap items-center gap-1.5 rounded-md bg-muted/40 px-2 py-1 align-middle",
       )}
       style={framed ? props.style : undefined}
+      onClick={stayHere}
     >
       <span className="inline-flex min-w-0 items-center gap-1.5">
         <Icon aria-hidden className="size-3.5 shrink-0" />

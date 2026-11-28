@@ -40,7 +40,15 @@ describe("externalMediaHost", () => {
     ["https://Example.com:8443/a.png", "example.com:8443"],
     ["//cdn.example.com/a.png", "cdn.example.com"],
     ["https://bücher.example/a.png", "xn--bcher-kva.example"],
+    ["https:evil.com/a.png", "evil.com"],
+    ["https:/evil.com/a.png", "evil.com"],
   ])("names the host of %s", (uri, host) => {
-    expect(externalMediaHost(uri)).toBe(host);
+    expect(externalMediaHost(uri, "http://localhost:3773/chat")).toBe(host);
+  });
+
+  it("names the page's own host when the browser would read the source as a path", () => {
+    expect(externalMediaHost("https:evil.com/a.png", "https://app.example/chat")).toBe(
+      "app.example",
+    );
   });
 });

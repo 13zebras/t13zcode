@@ -10,7 +10,7 @@ import {
   type EnvironmentId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, use, useContext, useState, type ReactNode } from "react";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 
 import { useAssetUrlRefresh, useAssetUrlState } from "~/assets/assetUrls";
@@ -20,6 +20,7 @@ import { PULL_REQUESTS_PANEL_REF } from "~/rightPanelStore";
 import ChatMarkdown from "../ChatMarkdown";
 import { markdownImageCopy } from "../chat/ChatMarkdownMedia";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
+import { ExternalMediaAllowedContext, ExternalMediaGate } from "../../fork/ExternalMediaGate";
 import { splitPullRequestBody, type PullRequestBodySegment } from "./pullRequestMarkdown.logic";
 
 export const PullRequestMarkdownContext = createContext<{
@@ -142,6 +143,31 @@ function PullRequestBodySegmentView({
           </div>
         ))}
       </div>
+    );
+  }
+  if (
+    segment.kind === "attachment" &&
+    segment.media !== "image" &&
+    !use(ExternalMediaAllowedContext)
+  ) {
+    return (
+      <ExternalMediaGate
+        key={segment.url}
+        uri={segment.url}
+        kind={segment.media === "video" ? "video" : "image"}
+        alt={segment.label ?? ""}
+        copyMarkdown={markdownImageCopy(segment.label ?? "", segment.url, undefined)}
+        standalone
+      >
+        <PullRequestBodySegmentView
+          segment={segment}
+          cwd={cwd}
+          environmentId={environmentId}
+          threadRef={threadRef}
+          lineBreaks={lineBreaks}
+          onTaskListChange={onTaskListChange}
+        />
+      </ExternalMediaGate>
     );
   }
   const hostMedia =
