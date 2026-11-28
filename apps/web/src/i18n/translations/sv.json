@@ -13057,5 +13057,17 @@
   "95435f0b59cb2193": "Ljudförhandsvisning",
   "4a12506938295127": "Ange {field} först.",
   "5807c08e225c6b3d": "Ladda ned",
-  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen"
+  "0d50b5bfe7151ece": "Det gick inte att ladda ned filen",
+  "59073389651c4d48": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is connected.",
+  "01d21233d6d9fd41": "Reset thread row details to default",
+  "83ef8be858482e49": "Thread row details: {enabled} of {total} on",
+  "5e08262f8d51a7e5": "Show on the second line",
+  "359514fe097dec00": "Provider icon",
+  "29b96b0c6d6746dd": "Worktree folder",
+  "5f08f0994dfe385a": "Machine name",
+  "4002b9e2e1be1dc6": "Terminal activity",
+  "42240571f8280eab": "Pull request and issue badges",
+  "a5dce52d22140d24": "Lines added and removed",
+  "6743fa9087cdc148": "Thread row details",
+  "a76d92100897235a": "sidebar second line two-line row branch model provider icon worktree folder machine name terminal pull request issue badges lines added removed"
 }

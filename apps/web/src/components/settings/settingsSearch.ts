@@ -397,6 +397,16 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "thread-row-details",
+    title: msg("Thread row details"),
+    to: "/settings/appearance",
+    searchTerms: [
+      msg(
+        "sidebar second line two-line row branch model provider icon worktree folder machine name terminal pull request issue badges lines added removed",
+      ),
+    ],
+  },
+  {
     id: "effort-display",
     title: msg("Effort display"),
     to: "/settings/appearance",

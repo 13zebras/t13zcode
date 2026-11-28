@@ -17,7 +17,6 @@ import {
   hasQueuedTurnStart,
   QUEUED_TURN_START_GRACE_MS,
 } from "@t3tools/client-runtime/state/thread-settled";
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import {
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
@@ -92,6 +91,8 @@ import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
+import { ThreadRowDetailsLine, useThreadRowDetailsVisibility } from "~/fork/ThreadRowDetailsLine";
+import { resolveThreadRowDetails } from "~/fork/threadRowDetails";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import {
@@ -765,6 +766,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, messages);
   const terminalProcessCount = runningTerminalIds.length;
   const hasUnsentDraft = useThreadHasUnsentDraft(threadRef) && !props.isRouteThread;
+  const rowDetailsVisibility = useThreadRowDetailsVisibility();
   const handleDiscardDraftClick = (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1284,55 +1286,48 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   ) : null;
 
   const diff = latestRunDiff(thread);
-  // Only the trailing icons would remain, so the row moves them to the title line instead.
-  const metaLineEmpty =
-    props.environmentLabel === null &&
-    prBadge === null &&
-    issueBadge === null &&
-    diff === null &&
-    runningTerminalIds.length === 0;
-  const metaLine = metaLineEmpty ? null : (
-    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
-      {props.environmentLabel !== null ? (
-        <>
-          <EnvironmentMachineIcon
-            aria-hidden
-            kind={props.environmentMachine}
-            className="size-3.5 shrink-0 text-icon-muted"
-          />
-          <span className="min-w-0 flex-1 truncate">{props.environmentLabel}</span>
-        </>
-      ) : (
-        <span className="flex-1" />
-      )}
-      {terminalStatusIcon}
-      {prBadge}
-      {issueBadge}
-      {diff ? (
-        <span className="shrink-0 font-mono">
-          <span className="text-diff-addition-foreground">+{formatDiffCount(diff.insertions)}</span>{" "}
-          <span className="text-diff-deletion-foreground">−{formatDiffCount(diff.deletions)}</span>
-        </span>
-      ) : null}
-      <span
-        aria-hidden
-        className="pointer-events-none ml-auto inline-flex shrink-0 items-center gap-1"
-      >
-        <SidebarProviderStack
-          thread={thread}
-          providerEntryByInstanceId={props.providerEntryByInstanceId}
-        />
-      </span>
-    </div>
+  // The fork's configurable second line: apps/web/src/fork/ThreadRowDetailsLine.tsx.
+  const rowDetails = resolveThreadRowDetails(rowDetailsVisibility, {
+    branch: checkoutThread.branch,
+    worktreePath: checkoutThread.worktreePath,
+    machineLabel: props.environmentLabel,
+    hasTerminalActivity: runningTerminalIds.length > 0,
+    hasBadges: prBadge !== null || issueBadge !== null,
+    hasDiff: diff !== null,
+  });
+  const providerStack = (
+    <SidebarProviderStack
+      thread={thread}
+      providerEntryByInstanceId={props.providerEntryByInstanceId}
+    />
   );
-  const titleLineIcons = metaLineEmpty ? (
-    <span aria-hidden className="inline-flex shrink-0 items-center gap-1">
-      <SidebarProviderStack
-        thread={thread}
-        providerEntryByInstanceId={props.providerEntryByInstanceId}
-      />
-    </span>
-  ) : null;
+  // Only the provider icon would remain, so the row moves it to the title line instead.
+  const metaLineEmpty = rowDetails.empty;
+  const metaLine = metaLineEmpty ? null : (
+    <ThreadRowDetailsLine
+      shown={rowDetails.shown}
+      branch={checkoutThread.branch}
+      modelLabel={modelLabel}
+      providerIcon={providerStack}
+      worktreePath={checkoutThread.worktreePath}
+      machineLabel={props.environmentLabel}
+      machineKind={props.environmentMachine}
+      terminal={terminalStatusIcon}
+      badges={
+        <>
+          {prBadge}
+          {issueBadge}
+        </>
+      }
+      diff={diff}
+    />
+  );
+  const titleLineIcons =
+    metaLineEmpty && rowDetails.shown.providerIcon ? (
+      <span aria-hidden className="inline-flex shrink-0 items-center gap-1">
+        {providerStack}
+      </span>
+    ) : null;
 
   if (variant !== "card") {
     const multiline = variant === "folder-multiline";

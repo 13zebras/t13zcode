@@ -38,6 +38,7 @@ import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
+import { isDefaultThreadRowDetails, RESET_THREAD_ROW_DETAILS_ITEMS } from "~/fork/threadRowDetails";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
 import {
@@ -651,6 +652,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt("Thread title instructions")]
       : []),
     ...getChangedBrowserSettingLabels(settings, messages),
+    ...(isDefaultThreadRowDetails(settings) ? [] : [gt("Thread row details")]),
     ...(settings.enableAgentBrowserAccess !== DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess
       ? [gt("Agent browser access")]
       : []),
@@ -784,6 +786,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       browserAutoShowFloatingPreview: DEFAULT_UNIFIED_SETTINGS.browserAutoShowFloatingPreview,
       pullRequestLinksOpenInApp: DEFAULT_UNIFIED_SETTINGS.pullRequestLinksOpenInApp,
       enableAgentBrowserAccess: DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess,
+      ...RESET_THREAD_ROW_DETAILS_ITEMS,
     });
     onRestored?.();
   };
