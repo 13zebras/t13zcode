@@ -2,7 +2,7 @@
 
 **T13Z Code is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.** "T3 Code" and the T3 names, logos and icons are trademarks of T3 Tools, Inc.; see [TRADEMARK.md](./TRADEMARK.md). The source code is used under the [MIT License](./LICENSE).
 
-T13Z Code is a personal build of [T3 Code](https://github.com/pingdotgg/t3code) for one Mac: the desktop app and the web UI on that machine. The aim is a build that is easier to read, more private and smaller, with the features it does not use switched off. The plan is to rebuild it every night from upstream's latest code and install it through the app's own update button; that nightly build does not exist yet.
+T13Z Code is a personal build of [T3 Code](https://github.com/pingdotgg/t3code) for one Mac: the desktop app and the web UI on that machine. The aim is a build that is easier to read, more private and smaller, with the features it does not use switched off. It is rebuilt every night and installs its updates through the app's own update button; see [Nightly build](#nightly-build).
 
 ## How the fork is organised
 
@@ -76,7 +76,7 @@ With no profile set, the signing library embeds the first distribution `*.provis
 
 The first signed build is installed by hand from the DMG. On macOS the updater checks an update against the installed app's code signature, so an app installed from an unsigned local build probably cannot update to a signed one. That is the expected behaviour, but nobody has tested it yet.
 
-The nightly workflow (13Z-867) must pass the GitHub secrets `CSC_LINK` (the `.p12`'s base64 contents), `CSC_KEY_PASSWORD`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` straight through. The `APPLE_API_KEY` secret holds the `.p8` file's contents, so the workflow must first write it to a private file and pass that file's path, as upstream's `release-desktop.yml` does:
+The nightly workflow, `.github/workflows/fork-nightly.yml`, needs five repository secrets: `CSC_LINK` (the `.p12`'s base64 contents), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (the `.p8` file's contents), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. It stops with the names of any that are empty. It passes four of them straight through, and writes the `APPLE_API_KEY` secret to a private file first, then passes that file's path:
 
 ```sh
 key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
@@ -84,7 +84,7 @@ key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
 export APPLE_API_KEY="$key_path"
 ```
 
-Nothing in the fork's signed build reads the `APPLE_TEAM_ID` repository variable, because notarising with an API key needs no team id. It does no harm, so you can keep it or delete it. Upstream's `release-desktop.yml` stops a signed build when `APPLE_TEAM_ID` or `MACOS_PROVISIONING_PROFILE` is missing; the fork's workflow must not copy that check.
+Nothing in the fork's signed build reads the `APPLE_TEAM_ID` repository variable, because notarising with an API key needs no team id. It does no harm, so you can keep it or delete it. Upstream's `release-desktop.yml` stops a signed build when `APPLE_TEAM_ID` or `MACOS_PROVISIONING_PROFILE` is missing; the fork's workflow does not copy that check.
 
 ## Name and icon
 
@@ -244,7 +244,7 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!FORK.md' ':!
 
 This prepares the fork's GitHub repository, `13zebras/t13zcode`, for the nightly build. There are two jobs: delete the git tags copied from upstream, and disable the workflows copied from upstream. Both are done on GitHub, never by editing files, so nothing here can conflict in a merge.
 
-Do them in this order: tags, then workflows, then the nightly build (13Z-867). Deleting tags while Actions is still off starts nothing.
+Do them in this order: tags, then workflows, then the [nightly build](#nightly-build). Deleting tags while Actions is still off starts nothing.
 
 The commands are for bash or zsh. If your terminal runs fish, type `bash` first. Run them from the main checkout, `~/coding/t13zcode`.
 
@@ -308,11 +308,11 @@ git ls-files .github/workflows | grep -v '^.github/workflows/fork-' | while read
 gh workflow list --repo 13zebras/t13zcode --all --json path,state --jq '.[] | select(.state != "disabled_manually") | "\(.state)  \(.path)"'
 ```
 
-The last command prints only the workflows that are not disabled. It must print only `fork-*.yml` workflows (none yet). Any other line means that workflow's disable failed, so read the error above it. If your `gh` refuses `--json` on this command, run `gh workflow list --repo 13zebras/t13zcode --all` instead and check that every inherited workflow reads `disabled_manually`. If `gh` says Actions is disabled for the repository, turn Actions on from the Actions tab and run the commands straight away, before pushing anything. The Actions tab can do the same by hand: pick a workflow, open the `…` menu, and choose "Disable workflow".
+The last command prints only the workflows that are not disabled. It must print only `fork-*.yml` workflows: today that is `active  .github/workflows/fork-nightly.yml`. Any other line means that workflow's disable failed, so read the error above it. If your `gh` refuses `--json` on this command, run `gh workflow list --repo 13zebras/t13zcode --all` instead and check that every inherited workflow reads `disabled_manually`. If `gh` says Actions is disabled for the repository, turn Actions on from the Actions tab and run the commands straight away, before pushing anything. The Actions tab can do the same by hand: pick a workflow, open the `…` menu, and choose "Disable workflow".
 
 Not checked yet, because it needs GitHub: whether `gh workflow disable` works, or even lists the workflows, while Actions is still off on the fork, and whether scheduled workflows stay off in a fork after Actions is turned on. Check these first. This section assumes scheduled workflows do run, which is the safe assumption.
 
-Once the fork's nightly workflow exists (13Z-867), check that it shows `active`. If it does not, run `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode`.
+In that output `fork-nightly.yml` must show `active`. If it shows anything else, or is missing, run `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode`.
 
 ### Tag rules
 
@@ -380,11 +380,69 @@ git tag -l | xargs -n 100 git tag -d
 **Keeping upstream's tags out for good.**
 
 - The `upstream` remote is fetched without tags. `git config --get remote.upstream.tagOpt` prints `--no-tags` in the main checkout. Never fetch it with `--tags`.
-- Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name, and push the nightly's tags one by one from its workflow.
-- In this repository, only upstream workflows push tags or make releases: `release.yml`, `desktop-macos-preview-publish.yml`, `mobile-android-apk.yml` (through `.github/scripts/mirror-play-apk.cjs`), and the mobile builds through `.github/actions/record-build-tag`. No script under `scripts/` and no package script pushes tags or uses `--mirror`. With the inherited workflows disabled, none of them can run.
+- Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name. The nightly workflow makes its tags by publishing GitHub releases, never by pushing tags.
+- In this repository, apart from the fork's own `fork-nightly.yml`, only upstream workflows push tags or make releases: `release.yml`, `desktop-macos-preview-publish.yml`, `mobile-android-apk.yml` (through `.github/scripts/mirror-play-apk.cjs`), and the mobile builds through `.github/actions/record-build-tag`. No script under `scripts/` and no package script pushes tags or uses `--mirror`. With the inherited workflows disabled, none of them can run.
 
 **If deleting tags turns out to be a problem**, publish the fork's releases from a separate, empty repository instead, for example `13zebras/t13zcode-releases`. Set `T3CODE_DESKTOP_UPDATE_REPOSITORY` to that repository in the nightly build, which both the desktop build and the web build read, and set `updateRepository` in `packages/shared/src/fork/identity.ts` to match. The nightly then needs a token that can write to that repository.
 
 ### Known leftovers
 
 `.github/ISSUE_TEMPLATE/config.yml` and `.github/ISSUE_TEMPLATE/bug_report.yml` send feature requests to upstream's Discussions, and `.github/SECURITY.md` sends security reports to `security@t3.codes`. They are left as upstream has them, so they never conflict in a merge. The simplest remedy is to keep Issues turned off on the fork, which is GitHub's default for forks: Settings, General, Features, Issues.
+
+## Nightly build
+
+`.github/workflows/fork-nightly.yml` builds a signed, notarised T13Z Code for Apple Silicon Macs from `main` and publishes it as a prerelease on `13zebras/t13zcode`. The installed app finds it there and offers the update.
+
+It runs every day at 06:17 UTC, and when started by hand. It builds nothing, and the run counts as passed, when `main` has no commit since the newest published nightly, or when that nightly is less than six hours old. That check is upstream's `.github/scripts/check-nightly-release.cjs`, and it also refuses a run started from any branch but `main`. To build anyway, for example right after a merge:
+
+```sh
+gh workflow run fork-nightly.yml --repo 13zebras/t13zcode -f force=true
+```
+
+Without `-f force=true` (`gh workflow run fork-nightly.yml --repo 13zebras/t13zcode`), a run started by hand checks for new commits just as the nightly does. The Actions tab offers the same choice under "Run workflow".
+
+**What a run does**, in three jobs:
+
+1. **Check** (Ubuntu, read-only): decides whether there is anything to build, and takes the date the run started.
+2. **Build** (GitHub's `macos-26` runner, read-only): stops if a signing secret is empty, installs the pinned Node and pnpm through upstream's `.github/actions/setup-ci-deps`, Rust, and uses the runner's Xcode for the Apple Speech helper. Upstream's `scripts/resolve-nightly-release.ts` makes the version: the desktop app's version with its patch number plus one, then `-nightly.<UTC date>.<run number>`, as in `0.1.14-nightly.20261127.12`, tagged `v0.1.14-nightly.20261127.12`. `scripts/build-desktop-artifact.ts --signed` builds, signs and notarises the app. The build has no `.env` and no Clerk, relay or cloud values. Because it runs in this repository's Actions, the app's updater and the web build's release links point at `13zebras/t13zcode`. The job checks that `nightly-mac.yml` names this version and keeps the files as a run artifact for three days.
+3. **Publish** (Ubuntu, the only job that can write): makes a draft prerelease with the `.dmg`, `.zip`, both `.blockmap` files and `nightly-mac.yml`, and publishes it once every file is attached. A draft has no git tag and the updater cannot see it, so publishing also makes the tag. Only then does it write `nightly.json` (the release's `tag_name`, `name` and `body`, the shape upstream's `update_feed` job writes) to the `update-feed` release, which it makes the first time, and keeps that release public, a prerelease and never "latest".
+
+Runs never overlap: a second run waits for the first.
+
+**Before the first run**, the owner must have done, in this order:
+
+1. Deleted the inherited tags ([Tag rules](#tag-rules)).
+2. Turned Actions on and disabled the inherited workflows ([Inherited workflows](#inherited-workflows)), and checked that `fork-nightly.yml` shows `active`.
+3. Added the five secrets ([Signed builds](#signed-builds)).
+
+**What a failed run leaves behind.** Nothing the app can see, with one exception at the very end.
+
+- A failed check or build publishes nothing. GitHub emails the failure, and the installed app stays on its version.
+- A failed upload deletes its draft release in the run's last step. If that step fails too, a draft remains. Drafts are visible only to people who can write to the repository and have no tag. Delete it from the releases page, or with `gh release delete v<version> --repo 13zebras/t13zcode --yes`.
+- After a failed publish, the run artifact (the signed DMG and zip) stays downloadable from the run's page for three days. Anyone signed in to GitHub can download a public repository's run artifacts. It is never offered as an update.
+- If the release was published but writing `nightly.json` failed, the new release is public and the pointer still names the previous nightly. The updater reads both the pointer and the `releases.atom` feed and takes the newer, so it still finds the new release. The next nightly repairs the pointer. Re-running the failed job does not help, because the release already exists.
+- No run ever makes a stray tag: the only tags it makes are the published release's tag and, once, `update-feed`.
+
+**Removing a bad release**, so the app stops offering it. Delete the release and its tag, then point `nightly.json` at the newest nightly still there, here `v<previous version>`:
+
+```sh
+gh release delete v<bad version> --repo 13zebras/t13zcode --cleanup-tag --yes
+gh api repos/13zebras/t13zcode/releases/tags/v<previous version> --jq '{tag_name, name, body}' > "${TMPDIR:-/tmp}/nightly.json"
+gh release upload update-feed "${TMPDIR:-/tmp}/nightly.json" --repo 13zebras/t13zcode --clobber
+```
+
+If no nightly is left, remove the pointer instead: `gh release delete-asset update-feed nightly.json --repo 13zebras/t13zcode --yes`. Do not leave `nightly.json` naming the deleted release: the updater would take it as the newest and every update check would fail. A Mac that already installed the bad build keeps it, because the updater never goes back to an older version. Fix `main` and start a run with `-f force=true`; the newer nightly replaces it. To go back without waiting, install an older DMG by hand.
+
+### Update path: known limits
+
+Untested until the first nightlies exist (13Z-868): none of the update path has run yet. In particular:
+
+- **First install.** The first signed build is installed by hand: download its DMG from the release page. An app installed from a local build can probably not update to a signed one (see [Signed builds](#signed-builds)).
+- **The update itself is untested.** Once two nightlies exist: install nightly N from its DMG, publish N+1 (wait for the next night, or start a run with `-f force=true` after a new commit), then check that the app offers N+1, downloads it, installs it and restarts on N+1. Check also that `https://github.com/13zebras/t13zcode/releases/download/update-feed/nightly.json` names N+1.
+- **Only Apple Silicon Macs.** The workflow builds macOS arm64 only. Intel Macs, Windows and Linux get no builds and no updates.
+- **Stay on the Nightly update track.** A nightly build starts on it by itself. The fork publishes no stable releases, so switching to Stable in the app's settings finds no update.
+- **No `t3` CLI releases.** The nightly publishes no CLI archives, so `t3 update`, installing `t3` on an SSH remote, installing the background service and a server update started from a client still have no release source and end with an error (see [App identity](#app-identity)).
+- **Local builds have no update feed.** A build made on your Mac outside Actions is told no repository, so it has no updater feed at all, rather than upstream's (`scripts/fork/nightlyRelease.test.ts` checks both cases).
+- **Runner assumptions.** The build needs GitHub's `macos-26` image with Xcode 26 or later as its selected Xcode; the Apple Speech helper fails to build otherwise. If GitHub retires that image, change `runs-on`.
+- **Schedules pause.** GitHub turns off a public repository's scheduled workflows after 60 days without activity. Pushing a merge counts as activity; if it does turn off, `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode` turns it back on.
+- **Release notes** are one line naming the commit. The update dialog shows that line.
