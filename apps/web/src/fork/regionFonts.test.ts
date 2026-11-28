@@ -1,0 +1,66 @@
+// @effect-diagnostics nodeBuiltinImport:off - a plain test that reads a few source files once.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
+import { describe, expect, it } from "vite-plus/test";
+
+const sourceDirectory = NodePath.join(import.meta.dirname, "..");
+const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
+
+// fork.css (region text sizes) selects these strings from upstream markup. If one is gone after
+// an upstream merge, fix the matching fork.css rule (FORK.md, "Region fonts") and then this list.
+const expectations: Record<string, ReadonlyArray<string>> = {
+  "components/sidebar/SidebarThreadRow.tsx": [
+    "data-thread-item=",
+    '"sidebar-row-folder"',
+    '"sidebar-row-slim"',
+    'data-testid="sidebar-row-card"',
+    "flex h-9 items-center",
+    "flex h-6 min-w-0 items-center",
+    "ml-auto flex h-6 min-w-8",
+    "h-[4.875rem]",
+    '"h-auto"',
+    "flex h-5 min-w-0 items-center",
+    "ml-auto flex h-5 min-w-8",
+    "[contain-intrinsic-size:auto_--spacing(9)]",
+    "[contain-intrinsic-size:auto_--spacing(13.5)]",
+    "[contain-intrinsic-size:auto_78px]",
+    "[contain-intrinsic-size:auto_60px]",
+  ],
+  "components/sidebar/SidebarProjectFolderHeader.tsx": [
+    'data-testid="sidebar-project-folder"',
+    "flex h-8 w-full",
+  ],
+  "components/chat/MessagesTimeline.tsx": ["data-timeline-row-kind={row.kind}"],
+  "components/chat/MessagesTimeline.logic.ts": [
+    "message",
+    "assistant-meta",
+    "proposed-plan",
+    "sent-message",
+    "work",
+    "work-live",
+    "work-toggle",
+    "thinking",
+    "turn-fold",
+    "working",
+  ].map((kind) => `kind: "${kind}";`),
+  "components/chat/TimelineWorkGroupRows.tsx": ["flex h-6 min-w-0 items-baseline"],
+  "contextMenuFallback.ts": [
+    'dataset.contextMenu = "true"',
+    '"menuitem"',
+    "font-size:0.875rem;line-height:1.25rem",
+    "font-size:0.75rem",
+  ],
+  "components/ui/menu.tsx": ['data-slot="menu-positioner"'],
+  "components/ui/command.tsx": ['data-slot="command-dialog-popup"'],
+  "components/ChatView.tsx": ["data-chat-header"],
+};
+
+describe("region text sizes rely on upstream markup", () => {
+  for (const [file, strings] of Object.entries(expectations)) {
+    const source = read(file);
+    it.each(strings)(`${file} still contains %s`, (expected) => {
+      expect(source).toContain(expected);
+    });
+  }
+});
