@@ -32,6 +32,7 @@ import {
   managedUpdatesMessage,
 } from "@t3tools/client-runtime/contract-labels";
 import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
@@ -2585,9 +2586,9 @@ export function AboutSettingsPanel() {
         <SettingsRow
           {...setting("privacy-policy")}
           description={
-            telemetryOff === undefined
+            telemetryOff === undefined && forkPolicy.productAnalytics
               ? gt("How we handle your data, including the anonymous usage data T3 Code collects.")
-              : gt("How we handle your data. {telemetryOff}", { telemetryOff })
+              : gt("How we handle your data. {telemetryOff}", { telemetryOff: telemetryOff ?? "" })
           }
           control={
             <Button

@@ -10,7 +10,9 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as TestClock from "effect/testing/TestClock";
 
+import { SourceControlProviderKind } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { fakeSourceControlDriverInstance } from "@t3tools/source-control-testing/fakeSourceControlDriver";
 
 import { resolveRelayClientTracingConfig } from "../cloud/publicConfig.ts";
 import * as ServerConfig from "../config.ts";
@@ -19,6 +21,9 @@ import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import { getServerOwners } from "../telemetry/Identify.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
+import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
+import * as SourceControlSignIn from "../sourceControl/SourceControlSignIn.ts";
+import { BUILT_IN_SOURCE_CONTROL_DRIVER_LIST } from "../sourceControl/sourceControlDefinitions.ts";
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (it) => {
   it.effect("analytics reads no config or identity and starts no queue, timer or request", () =>
@@ -125,4 +130,43 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (
       ),
     );
   });
+
+  it.effect("the server never uses its GitHub login to check or star a repository", () =>
+    Effect.gen(function* () {
+      const calls: Array<string> = [];
+      const github = BUILT_IN_SOURCE_CONTROL_DRIVER_LIST.find(({ kind }) => kind === "github");
+      assert.isDefined(github);
+      const layerDrivers = Layer.succeed(BuiltInDrivers.SourceControlDrivers, [
+        {
+          driver: { kind: github.kind, definition: github.definition },
+          instance: {
+            ...fakeSourceControlDriverInstance(github.kind),
+            isRepositoryStarred: (_host, repository) =>
+              Effect.sync(() => {
+                calls.push(`starred ${repository}`);
+                return true;
+              }),
+            starRepository: (_host, repository) =>
+              Effect.sync(() => {
+                calls.push(`star ${repository}`);
+                return true;
+              }),
+          },
+        },
+      ]);
+      const input = {
+        provider: SourceControlProviderKind.make("github"),
+        host: "github.com",
+        repository: "pingdotgg/t3code",
+      };
+
+      const answers = yield* Effect.gen(function* () {
+        const signIn = yield* SourceControlSignIn.SourceControlSignIn;
+        return [yield* signIn.starred(input), yield* signIn.star(input)];
+      }).pipe(Effect.provide(SourceControlSignIn.layer.pipe(Layer.provide(layerDrivers))));
+
+      assert.deepEqual(answers, [false, false]);
+      assert.deepEqual(calls, []);
+    }),
+  );
 });
