@@ -2772,8 +2772,8 @@
   "78a04e0e625c0990": "更新失败",
   "c24de5eb69373a55": "此 {build} 版本会忽略 {track} 版本。请在设置中检查更新通道以完成切换。",
   "b02ae45a6109c93b": "已是最新版本",
-  "edcda9e8ee4ccad8": "安装更新 {version} 并重启 T3 Code？\n\n正在运行的任务会被中断。请确认已准备好再继续。",
-  "02eba0f7cc90f759": "安装更新并重启 T3 Code？\n\n正在运行的任务会被中断。请确认已准备好再继续。",
+  "c0d222b693c54bbc": "Install update {version} and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "12d24c93b7bd515e": "Install update and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "9ed4d8a1531b9631": "此版本不支持自动更新。",
   "c8c23435e780a60c": "更新不可用",
   "1af5f9767371ffd7": "检查更新",
@@ -6260,7 +6260,14 @@
   "a0fd24f965eb070b": "无法导入会话历史。",
   "a506c135c2183ac3": "{count, plural, other {{count} 个文件夹}}",
   "efc48b9736a534bc": "刚刚",
-  "edf393ff951b533a": "欢迎使用 T3 Code",
+  "ee8d164144fc4b9d": [
+    "Welcome to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "正在设置",
     " ",
@@ -12277,7 +12284,7 @@
   "82583b5a529f0ee4": "{machine}：{failure}",
   "19a7891b5f5274ae": "{minutes} 分钟后仍未恢复",
   "ffaa75d2db1e7cc1": "更新未生效",
-  "626bcbe04dc55f93": "T3 Code 仍为 {current}。请通过更新按钮重新安装 {version}。",
+  "330978713f164987": "{appName} is still on {current}. Install {version} again from the update button.",
   "49214c047fbb1606": "提供方更新已中断",
   "52adbc863aeb5e59": "复制失败",
   "0944728904d886d2": "{label} 饱和度与亮度",

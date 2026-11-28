@@ -2769,8 +2769,8 @@
   "78a04e0e625c0990": "Update fehlgeschlagen",
   "c24de5eb69373a55": "Dieser {build}-Build ignoriert {track}-Releases. Prüfe den Update-Kanal in den Einstellungen, um den Wechsel abzuschließen.",
   "b02ae45a6109c93b": "Auf dem neuesten Stand",
-  "edcda9e8ee4ccad8": "Update {version} installieren und T3 Code neu starten?\n\nLaufende Aufgaben werden unterbrochen. Stelle sicher, dass du bereit bist, bevor du fortfährst.",
-  "02eba0f7cc90f759": "Update installieren und T3 Code neu starten?\n\nLaufende Aufgaben werden unterbrochen. Stelle sicher, dass du bereit bist, bevor du fortfährst.",
+  "c0d222b693c54bbc": "Install update {version} and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "12d24c93b7bd515e": "Install update and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "9ed4d8a1531b9631": "Automatische Updates sind in diesem Build nicht verfügbar.",
   "c8c23435e780a60c": "Updates nicht verfügbar",
   "1af5f9767371ffd7": "Nach Updates suchen",
@@ -6255,7 +6255,14 @@
   "a0fd24f965eb070b": "Thread-Verlauf konnte nicht importiert werden.",
   "a506c135c2183ac3": "{count, plural, one {{count} Ordner} other {{count} Ordner}}",
   "efc48b9736a534bc": "jetzt",
-  "edf393ff951b533a": "Willkommen bei T3 Code",
+  "ee8d164144fc4b9d": [
+    "Welcome to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     {
       "t": "span",
@@ -12254,7 +12261,7 @@
   "82583b5a529f0ee4": "{machine}: {failure}",
   "19a7891b5f5274ae": "Nach {minutes} Minuten nicht zurück",
   "ffaa75d2db1e7cc1": "Update wurde nicht angewendet",
-  "626bcbe04dc55f93": "T3 Code ist noch auf {current}. Installiere {version} erneut über die Update-Schaltfläche.",
+  "330978713f164987": "{appName} is still on {current}. Install {version} again from the update button.",
   "49214c047fbb1606": "Anbieter-Update unterbrochen",
   "52adbc863aeb5e59": "Kopieren fehlgeschlagen",
   "0944728904d886d2": "Sättigung und Helligkeit von {label}",

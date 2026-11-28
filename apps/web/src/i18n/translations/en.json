@@ -2768,8 +2768,8 @@
   "78a04e0e625c0990": "Update failed",
   "c24de5eb69373a55": "This {build} build ignores {track} releases. Review the update track in Settings to finish the switch.",
   "b02ae45a6109c93b": "Up to date",
-  "edcda9e8ee4ccad8": "Install update {version} and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
-  "02eba0f7cc90f759": "Install update and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "c0d222b693c54bbc": "Install update {version} and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "12d24c93b7bd515e": "Install update and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "9ed4d8a1531b9631": "Automatic updates are not available in this build.",
   "c8c23435e780a60c": "Updates unavailable",
   "1af5f9767371ffd7": "Check for updates",
@@ -6256,7 +6256,14 @@
   "a0fd24f965eb070b": "Could not import thread history.",
   "a506c135c2183ac3": "{count, plural, one {{count} folder} other {{count} folders}}",
   "efc48b9736a534bc": "now",
-  "edf393ff951b533a": "Welcome to T3 Code",
+  "ee8d164144fc4b9d": [
+    "Welcome to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Setting up",
     " ",
@@ -12261,7 +12268,7 @@
   "82583b5a529f0ee4": "{machine}: {failure}",
   "19a7891b5f5274ae": "Not back after {minutes} minutes",
   "ffaa75d2db1e7cc1": "Update did not apply",
-  "626bcbe04dc55f93": "T3 Code is still on {current}. Install {version} again from the update button.",
+  "330978713f164987": "{appName} is still on {current}. Install {version} again from the update button.",
   "49214c047fbb1606": "Provider update interrupted",
   "52adbc863aeb5e59": "Failed to copy",
   "0944728904d886d2": "{label} saturation and brightness",

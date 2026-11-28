@@ -2768,8 +2768,8 @@
   "78a04e0e625c0990": "Falló la actualización",
   "c24de5eb69373a55": "Esta compilación {build} ignora las versiones {track}. Revisa el canal de actualizaciones en Ajustes para terminar el cambio.",
   "b02ae45a6109c93b": "Actualizado",
-  "edcda9e8ee4ccad8": "¿Instalar la actualización {version} y reiniciar T3 Code?\n\nSe interrumpirán las tareas en curso. Asegúrate de estar listo antes de continuar.",
-  "02eba0f7cc90f759": "¿Instalar la actualización y reiniciar T3 Code?\n\nSe interrumpirán las tareas en curso. Asegúrate de estar listo antes de continuar.",
+  "c0d222b693c54bbc": "Install update {version} and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "12d24c93b7bd515e": "Install update and restart {appName}?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "9ed4d8a1531b9631": "Las actualizaciones automáticas no están disponibles en esta compilación.",
   "c8c23435e780a60c": "Actualizaciones no disponibles",
   "1af5f9767371ffd7": "Buscar actualizaciones",
@@ -6254,7 +6254,14 @@
   "a0fd24f965eb070b": "No se pudo importar el historial de hilos.",
   "a506c135c2183ac3": "{count, plural, one {{count} carpeta} other {{count} carpetas}}",
   "efc48b9736a534bc": "ahora",
-  "edf393ff951b533a": "Te damos la bienvenida a T3 Code",
+  "ee8d164144fc4b9d": [
+    "Welcome to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Configurando",
     " ",
@@ -12247,7 +12254,7 @@
   "82583b5a529f0ee4": "{machine}: {failure}",
   "19a7891b5f5274ae": "No ha vuelto tras {minutes} minutos",
   "ffaa75d2db1e7cc1": "No se aplicó la actualización",
-  "626bcbe04dc55f93": "T3 Code sigue en {current}. Vuelve a instalar {version} desde el botón de actualizar.",
+  "330978713f164987": "{appName} is still on {current}. Install {version} again from the update button.",
   "49214c047fbb1606": "Actualización del proveedor interrumpida",
   "52adbc863aeb5e59": "No se pudo copiar",
   "0944728904d886d2": "Saturación y brillo de {label}",
