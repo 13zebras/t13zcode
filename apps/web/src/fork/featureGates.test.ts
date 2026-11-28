@@ -8,9 +8,11 @@ import {
   HIDDEN_PALETTE_ITEMS,
   HIDDEN_ROUTES,
   HIDDEN_SETTINGS,
+  forkAllowsKeybindingCommand,
   forkAllowsRoute,
   forkSettingsNavGroups,
   forkShowsPaletteItem,
+  forkShowsRightPanelKind,
   forkShowsSetting,
 } from "./featureGates";
 
@@ -62,5 +64,29 @@ describe("fork feature gates", () => {
       for (const route of routes)
         expect(routeTreeSource).toMatch(new RegExp(`fullPath: '${route}[/']`));
     }
+  });
+
+  it("hides voice, Snap Shot and devices while their switches are off", () => {
+    expect(forkAllowsRoute("/settings/voice")).toBe(forkPolicy.voice);
+    expect(forkAllowsRoute("/settings/snap-shot")).toBe(forkPolicy.snapShot);
+    expect(forkAllowsRoute("/settings/devices")).toBe(forkPolicy.devices);
+    expect(forkShowsSetting("simlock-hosts")).toBe(forkPolicy.devices);
+    expect(forkShowsSetting("keybinding-composer.dictation")).toBe(forkPolicy.voice);
+    expect(forkAllowsKeybindingCommand("composer.dictation")).toBe(forkPolicy.voice);
+    expect(forkShowsRightPanelKind("device")).toBe(forkPolicy.devices);
+  });
+
+  it("keeps the browser preview, which shares the right panel with devices", () => {
+    expect(forkShowsRightPanelKind("preview")).toBe(true);
+    expect(forkAllowsRoute("/settings/browser")).toBe(true);
+    expect(forkShowsSetting("agent-browser-access")).toBe(true);
+    expect(forkAllowsKeybindingCommand("preview.toggle")).toBe(true);
+    expect(forkSettingsNavGroups([{ paths: ["/settings/browser", "/settings/devices"] }])).toEqual([
+      {
+        paths: forkPolicy.devices
+          ? ["/settings/browser", "/settings/devices"]
+          : ["/settings/browser"],
+      },
+    ]);
   });
 });

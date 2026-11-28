@@ -27,6 +27,8 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.previewTunnel, ["preview-tunnel"]],
   [forkPolicy.networkAccess, ["network-access"]],
   [forkPolicy.updateTrackSwitch, ["update-track"]],
+  [forkPolicy.voice, ["keybinding-composer.dictation"]],
+  [forkPolicy.devices, ["simlock-hosts"]],
 ];
 
 /** Command palette item values. */
@@ -41,6 +43,9 @@ export const HIDDEN_ROUTES: ReadonlyArray<readonly [boolean, ReadonlyArray<strin
   [forkPolicy.guestLinks, ["/guest"]],
   [forkPolicy.remoteEnvironments, ["/linked"]],
   [forkPolicy.mcpForOtherApps, ["/connect-agent"]],
+  [forkPolicy.voice, ["/settings/voice"]],
+  [forkPolicy.snapShot, ["/settings/snap-shot"]],
+  [forkPolicy.devices, ["/settings/devices"]],
 ];
 
 const hiddenSet = (lists: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]>) =>
@@ -69,3 +74,22 @@ export function forkSettingsNavGroups<Group extends { readonly paths: ReadonlyAr
     .map((group) => ({ ...group, paths: group.paths.filter(forkAllowsRoute) }))
     .filter((group) => group.paths.length > 0);
 }
+
+/** Keybinding commands, hidden from the Keybindings page and settings search. */
+const HIDDEN_KEYBINDING_COMMANDS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = [
+  [forkPolicy.voice, ["composer.dictation"]],
+];
+
+const hiddenKeybindingCommands = hiddenSet(HIDDEN_KEYBINDING_COMMANDS);
+
+export const forkAllowsKeybindingCommand = (command: string) =>
+  !hiddenKeybindingCommands.has(command);
+
+/** Right panel surface kinds the add menu offers and the panel renders. */
+const HIDDEN_RIGHT_PANEL_KINDS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = [
+  [forkPolicy.devices, ["device"]],
+];
+
+const hiddenRightPanelKinds = hiddenSet(HIDDEN_RIGHT_PANEL_KINDS);
+
+export const forkShowsRightPanelKind = (kind: string) => !hiddenRightPanelKinds.has(kind);

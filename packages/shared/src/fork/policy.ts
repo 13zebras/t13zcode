@@ -42,4 +42,10 @@ export const forkPolicy = {
   mcpForOtherApps: false,
   /** Switching between the Stable and Nightly update tracks; the app keeps its own. */
   updateTrackSwitch: false,
+  /** Voice and dictation: the microphone, Apple Speech and speech model downloads. */
+  voice: false,
+  /** Snap Shot, the desktop's global shortcut that captures a window into the composer. */
+  snapShot: false,
+  /** The Device panel, device settings, device hosts and agent device access. */
+  devices: false,
 } satisfies Readonly<Record<string, boolean>>;
