@@ -15,4 +15,10 @@ export const forkPolicy = {
    * notice. 13Z-869 sets this to false when it stops the server sending analytics.
    */
   productAnalytics: true,
+  /**
+   * Cloud sign-in to T3 Connect, with its passkeys. Off, signed macOS builds need only a
+   * Developer ID certificate: no provisioning profile, Clerk settings or passkey entitlements.
+   * Only the desktop build script reads it so far; 13Z-874 turns the app's sign-in off with it.
+   */
+  cloudSignIn: false,
 } satisfies Readonly<Record<string, boolean>>;
