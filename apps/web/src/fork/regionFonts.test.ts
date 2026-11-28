@@ -85,6 +85,11 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "font-normal text-2xl text-foreground tracking-tight sm:text-3xl",
   ],
   "components/ComposerPromptEditorTiptap.tsx": ["data-composer-placeholder"],
+  // Not markup: the hook that applies the region settings (regionFontVariables.test.ts tests it).
+  "appInit.tsx": [
+    "const applyRegionFonts = createRegionFontApplier(root);",
+    "applyRegionFonts(settings, separateFonts);",
+  ],
 };
 
 describe("region text sizes rely on upstream markup", () => {

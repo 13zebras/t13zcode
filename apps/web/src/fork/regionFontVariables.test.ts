@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { RESET_REGION_FONTS } from "./regionFontSettings";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+
 import {
   applyRegionFontVariables,
-  regionFontsChanged,
+  createRegionFontApplier,
   type RegionFontSettings,
 } from "./regionFontVariables";
 
@@ -11,18 +13,20 @@ import {
 function fakeRoot() {
   const properties = new Map<string, string>();
   const attributes = new Map<string, string>();
+  let writes = 0;
   const root = {
     style: {
-      setProperty: (name: string, value: string) => void properties.set(name, value),
-      removeProperty: (name: string) => void properties.delete(name),
+      setProperty: (name: string, value: string) => void (writes++, properties.set(name, value)),
+      removeProperty: (name: string) => void (writes++, properties.delete(name)),
     },
-    setAttribute: (name: string, value: string) => void attributes.set(name, value),
-    removeAttribute: (name: string) => void attributes.delete(name),
+    setAttribute: (name: string, value: string) => void (writes++, attributes.set(name, value)),
+    removeAttribute: (name: string) => void (writes++, attributes.delete(name)),
   };
   return {
     element: root as unknown as HTMLElement,
     properties: () => Object.fromEntries(properties),
     attributes: () => Object.fromEntries(attributes),
+    writes: () => writes,
   };
 }
 
@@ -110,13 +114,44 @@ describe("applyRegionFontVariables", () => {
   });
 });
 
-describe("regionFontsChanged", () => {
-  it("reports a change in any region setting and none otherwise", () => {
-    expect(regionFontsChanged(null, followAll)).toBe(true);
-    expect(regionFontsChanged(followAll, { ...followAll })).toBe(false);
-    for (const key of Object.keys(followAll) as Array<keyof RegionFontSettings>) {
-      const changed = { ...followAll, [key]: key.startsWith("fontSize") ? 16 : "Inter" };
-      expect(regionFontsChanged(followAll, changed), key).toBe(true);
-    }
+describe("createRegionFontApplier, as appInit.tsx calls it", () => {
+  const settings = { ...DEFAULT_CLIENT_SETTINGS, fontSizeConversation: 20 };
+
+  it("writes a region set while Separate fonts is on", () => {
+    const root = fakeRoot();
+    createRegionFontApplier(root.element)(settings, true);
+    expect(root.properties()).toEqual({ "--fork-conversation-size": "20px" });
+    expect(root.attributes()).toEqual({ "data-fork-conversation-size": "" });
+  });
+
+  it("does not write again when only an unrelated setting changed", () => {
+    const root = fakeRoot();
+    const apply = createRegionFontApplier(root.element);
+    apply(settings, true);
+    const writes = root.writes();
+    // The whole client settings object, as appInit.tsx passes it.
+    const widerChat: ClientSettings = { ...settings, chatWidth: "full" };
+    apply(widerChat, true);
+    apply({ ...settings }, true);
+    expect(root.writes()).toBe(writes);
+  });
+
+  it("writes again when a region setting changes", () => {
+    const root = fakeRoot();
+    const apply = createRegionFontApplier(root.element);
+    apply(settings, true);
+    apply({ ...settings, fontSizeConversation: 22 }, true);
+    expect(root.properties()).toEqual({ "--fork-conversation-size": "22px" });
+  });
+
+  it("removes every region when Separate fonts is turned off, and restores them when on", () => {
+    const root = fakeRoot();
+    const apply = createRegionFontApplier(root.element);
+    apply(settings, true);
+    apply(settings, false);
+    expect(root.properties()).toEqual({});
+    expect(root.attributes()).toEqual({});
+    apply(settings, true);
+    expect(root.attributes()).toEqual({ "data-fork-conversation-size": "" });
   });
 });

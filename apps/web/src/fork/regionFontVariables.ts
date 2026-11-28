@@ -33,11 +33,24 @@ const REGION_FONT_KEYS: ReadonlyArray<RegionFontKey> = [
 // Resolved on <html>, so a family the browser lacks falls back to the Interface typeface.
 const FAMILY_FALLBACK = "var(--font-sans)";
 
-export function regionFontsChanged(
-  previous: RegionFontSettings | null,
-  next: RegionFontSettings,
-): boolean {
-  return previous === null || REGION_FONT_KEYS.some((key) => previous[key] !== next[key]);
+/**
+ * The function appInit.tsx calls on every settings or Separate fonts change. It writes the
+ * region variables only when a region setting or Separate fonts changed since its last write.
+ */
+export function createRegionFontApplier(root: HTMLElement) {
+  let applied: { readonly settings: RegionFontSettings; readonly separateFonts: boolean } | null =
+    null;
+  return (settings: RegionFontSettings, separateFonts: boolean): void => {
+    if (
+      applied !== null &&
+      applied.separateFonts === separateFonts &&
+      REGION_FONT_KEYS.every((key) => applied?.settings[key] === settings[key])
+    ) {
+      return;
+    }
+    applied = { settings, separateFonts };
+    applyRegionFontVariables(root, settings, separateFonts);
+  };
 }
 
 /**
