@@ -50,6 +50,38 @@ The welcome page shows its usage-data notice while `forkPolicy.productAnalytics`
 
 The fork's reworded strings get new catalog keys and show in English until translated. A full `gt generate` reorders whole catalogs, so after a merge apply the fork's key changes by hand, keeping upstream's order, and run `vp run i18n:check`.
 
+## Copying data from T3 Code
+
+`scripts/fork/copyT3Data.ts` copies the official app's threads, projects and settings into T13Z Code once, so T13Z Code does not start with an empty sidebar. You run it by hand; the app never does it by itself. It only reads T3 Code's folders. It copies files (as APFS clones) without opening T3 Code's database, prints the SHA-256 of `statev2.sqlite` and its `-wal` before and after, and throws the copy away if either changed. Everything is assembled in a hidden folder beside the target and put in place only at the end.
+
+Quit both apps, then run from the repository root:
+
+```sh
+node scripts/fork/copyT3Data.ts --dry-run   # prints the plan and writes nothing
+node scripts/fork/copyT3Data.ts
+```
+
+By default it copies `~/.t3/userdata` to `~/.t13z/userdata` and `~/Library/Application Support/t3code-v2` to `~/Library/Application Support/t13zcode`. `--from`, `--to`, `--from-profile` and `--to-profile` point it at other folders. `--help` lists the options.
+
+It refuses to run while either app runs. A running server (the desktop app's backend, the `t3` command or the background service) holds an exclusive lock on `server-owner.sqlite` in its state folder, which a read-only probe sees as busy. An open window leaves Chromium's `SingletonLock` link to `<host>-<pid>` in its profile, which counts as stale once that pid is gone. The script never signals or stops a process. It also refuses when a T13Z Code folder already holds data. `--overwrite` moves that folder aside to `<folder>.before-copy-<time>` and copies anyway.
+
+**Carries over:** `statev2.sqlite` with its `-wal` and `-shm` (threads, projects and history), attachments, `settings.json`, `client-settings.json` (fonts, appearance and other client settings), `keybindings.json`, themes, the window position in `desktop-settings.json`, provider sign-ins under `providers/`, the environment id (so per-environment UI state lines up), stored secrets such as provider API keys and issue tracker tokens, and the Electron profile's `Preferences` (zoom and spellcheck languages).
+
+**Left behind or stripped from the copy:**
+
+- T3 Connect and cloud sign-in: every `cloud-*` secret and the `clerk` folder.
+- Signed-in browsers and devices, access tokens, pairing links, Connect devices, and linked environments with their tokens. The script empties `auth_sessions`, `auth_pairing_links`, `auth_connect_devices` and `peer_environment_links` in the copy with secure delete on, so their tokens do not linger in free pages.
+- The server's signing keys for sessions, MCP sign-in, guest links and asset links. T13Z Code makes its own, so it accepts nothing that T3 Code issued.
+- Saved remote environments (`saved-environments.json`, `connection-catalog.json`).
+- Scheduled tasks and their webhooks, which would otherwise run in both apps.
+- Network exposure, Tailscale Serve and the update track in `desktop-settings.json`.
+- T3 Code's server lock and runtime state, logs, analytics id, legacy `state.sqlite`, preview browser profiles, and the markers of its own install.
+- The rest of the Electron profile: caches, GPU caches, cookies, network state, the single-instance lock and the updater id. Its Local Storage and IndexedDB belong to the origin `t3code://app`, and T13Z Code's window loads `t13zcode://app`, so T13Z Code would never read them. Unsent composer drafts, the prompt stash, panel widths and other browser-side UI state therefore start fresh.
+
+**Keychain:** nothing that carries over is encrypted with the official app's keychain item. The server keeps its secrets as plain files in `secrets/`. Electron safeStorage, whose key is a keychain item named after the app, protects only saved remote environment tokens, the cloud sign-in and Chromium cookies, and all of those stay behind. Nothing needs re-entering for local use. Sign in again to sites in the preview browser. T3 Connect, cloud sign-in and remote environments would need setting up again if the fork ever turns them back on. Secrets referenced from 1Password copy as written, and 1Password may ask you to allow T13Z Code the first time.
+
+**After the copy, the two apps' data diverge.** Nothing done in one reaches the other. Both apps use the same Claude and Codex sign-ins and history files, which live outside T3's data, so never continue the same thread in both apps at once. Worktrees of copied threads stay under `~/.t3/worktrees` and are shared too: removing or cleaning one up in either app removes it for both. If T3 Code quit with work queued or running, the script warns that T13Z Code may resume it on first start. Run the copy with a T13Z Code build at least as new as the official app, so T13Z Code knows every migration in the database.
+
 ## Upstream files touched
 
 | File                                                                         | Reason                                                                                                                                                                                 | Issue            |
