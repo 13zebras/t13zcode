@@ -10,10 +10,12 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import type { PlatformError } from "effect/PlatformError";
+import { badArgument, type PlatformError } from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import { forkFeatureOffMessage } from "@t3tools/shared/fork/features";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
@@ -288,6 +290,13 @@ const make = Effect.gen(function* () {
 
   const download: SpeechModelStore["Service"]["download"] = Effect.fn("SpeechModelStore.download")(
     function* (model, progress = {}) {
+      // Every speech model fetch, the Silero one included, starts here.
+      if (!forkPolicy.voice)
+        return yield* badArgument({
+          module: "SpeechModelStore",
+          method: "download",
+          description: forkFeatureOffMessage("voice and dictation"),
+        });
       yield* Effect.annotateCurrentSpan({ modelId: model.id });
       const finalPath = modelPath(model);
       yield* fs.makeDirectory(directory, { recursive: true });

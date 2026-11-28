@@ -120,22 +120,24 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(getLocalEnvironmentBearerToken);
 
   yield* ipc.handle(startFileDrag);
-  yield* ipc.handle(restartAudioService);
+  if (forkPolicy.voice) yield* ipc.handle(restartAudioService);
   yield* ipc.handle(getClientSettings);
   yield* ipc.handle(setClientSettings);
   yield* ipc.handle(getConnectionCatalog);
-  yield* ipc.handle(getSnapShotState);
-  yield* ipc.handle(setupSnapShot);
-  yield* ipc.handle(previewSnapShotConfig);
-  yield* ipc.handle(applySnapShotConfig);
-  yield* ipc.handle(requestSnapShotPermissions);
-  yield* ipc.handle(checkSnapShotShortcut);
-  yield* ipc.handle(setSnapShotShortcutSuppressed);
-  yield* ipc.handle(listPendingSnapShots);
-  yield* ipc.handle(readSnapShot);
-  yield* ipc.handle(setSnapShotAnimationDestination);
-  yield* ipc.handle(dismissSnapShotAnimation);
-  yield* ipc.handle(acknowledgeSnapShot);
+  if (forkPolicy.snapShot) {
+    yield* ipc.handle(getSnapShotState);
+    yield* ipc.handle(setupSnapShot);
+    yield* ipc.handle(previewSnapShotConfig);
+    yield* ipc.handle(applySnapShotConfig);
+    yield* ipc.handle(requestSnapShotPermissions);
+    yield* ipc.handle(checkSnapShotShortcut);
+    yield* ipc.handle(setSnapShotShortcutSuppressed);
+    yield* ipc.handle(listPendingSnapShots);
+    yield* ipc.handle(readSnapShot);
+    yield* ipc.handle(setSnapShotAnimationDestination);
+    yield* ipc.handle(dismissSnapShotAnimation);
+    yield* ipc.handle(acknowledgeSnapShot);
+  }
   yield* ipc.handle(setConnectionCatalog);
 
   if (forkPolicy.remoteEnvironments) {
@@ -171,9 +173,11 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(cancelProviderAuthCallback);
   yield* ipc.handle(openSystemSettings);
   yield* ipc.handle(checkSystemPermission);
-  yield* ipc.handle(appleSpeechAvailable);
-  yield* ipc.handle(appleSpeechPrepare);
-  yield* ipc.handle(appleSpeechTranscribe);
+  if (forkPolicy.voice) {
+    yield* ipc.handle(appleSpeechAvailable);
+    yield* ipc.handle(appleSpeechPrepare);
+    yield* ipc.handle(appleSpeechTranscribe);
+  }
   yield* ipc.handle(pasteAsText);
   yield* ipc.handle(revealWindow);
   yield* ipc.handle(syncHtmlFullscreen);

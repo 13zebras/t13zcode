@@ -12,6 +12,7 @@ import type {
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
+import { forkShowsRightPanelKind } from "../../fork/featureGates";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
@@ -253,6 +254,7 @@ export function RightPanelSurfaceContent(props: {
         />
       );
     case "device":
+      if (!forkShowsRightPanelKind("device")) return null;
       return (
         <Suspense fallback={null}>
           <DevicePanel

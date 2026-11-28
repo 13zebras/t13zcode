@@ -21,6 +21,7 @@ import {
   type DesktopSnapShotEvent,
   type DesktopSnapShotId,
 } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -1137,6 +1138,7 @@ export const make = Effect.gen(function* () {
     requestedPermissionMessage: string | null,
     forceShortcut = false,
   ) {
+    if (!forkPolicy.snapShot) settings = { ...settings, snapShotEnabled: false };
     const previousSettings = yield* Ref.get(settingsRef);
     yield* Ref.set(settingsRef, settings);
 

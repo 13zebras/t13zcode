@@ -1,9 +1,13 @@
+import { forkIdentity } from "./identity.ts";
 import { forkPolicy } from "./policy.ts";
 
 interface FeatureSettings {
   readonly guestSharingEnabled: boolean;
   readonly linkedEnvironmentsEnabled: boolean;
   readonly enablePreviewTunnel: boolean;
+  readonly enableDeviceSupport: boolean;
+  readonly enableAgentDeviceAccess: boolean;
+  readonly simlockDeviceHostsEnabled: boolean;
 }
 
 /**
@@ -15,6 +19,9 @@ export function withForkFeatureSettings<T extends FeatureSettings>(settings: T):
     guestSharingEnabled: forkPolicy.guestLinks && settings.guestSharingEnabled,
     linkedEnvironmentsEnabled: forkPolicy.remoteEnvironments && settings.linkedEnvironmentsEnabled,
     enablePreviewTunnel: forkPolicy.previewTunnel && settings.enablePreviewTunnel,
+    enableDeviceSupport: forkPolicy.devices && settings.enableDeviceSupport,
+    enableAgentDeviceAccess: forkPolicy.devices && settings.enableAgentDeviceAccess,
+    simlockDeviceHostsEnabled: forkPolicy.devices && settings.simlockDeviceHostsEnabled,
   };
   return Object.entries(clamped).every(
     ([key, value]) => settings[key as keyof FeatureSettings] === value,
@@ -33,3 +40,7 @@ export function withoutForkCloudConfig<T extends Record<string, string | undefin
 }
 
 const CLOUD_KEY = /^(?:VITE_|EXPO_PUBLIC_)?(?:T3CODE_)?(?:CLERK|RELAY)_/u;
+
+/** What a server or desktop refusal says about a feature the fork turns off. */
+export const forkFeatureOffMessage = (feature: string) =>
+  `${forkIdentity.appName} has ${feature} turned off.`;

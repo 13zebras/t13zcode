@@ -2,9 +2,11 @@ import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  forkAllowsKeybindingCommand,
   forkAllowsRoute,
   forkSettingsNavGroups,
   forkShowsPaletteItem,
+  forkShowsRightPanelKind,
   forkShowsSetting,
 } from "./featureGates";
 
@@ -41,5 +43,29 @@ describe("fork feature gates", () => {
   it("keeps settings sidebar groups that hide nothing", () => {
     const groups = [{ paths: ["/settings/general", "/settings/access"] }];
     expect(forkSettingsNavGroups(groups)).toEqual(groups);
+  });
+
+  it("hides voice, Snap Shot and devices while their switches are off", () => {
+    expect(forkAllowsRoute("/settings/voice")).toBe(forkPolicy.voice);
+    expect(forkAllowsRoute("/settings/snap-shot")).toBe(forkPolicy.snapShot);
+    expect(forkAllowsRoute("/settings/devices")).toBe(forkPolicy.devices);
+    expect(forkShowsSetting("simlock-hosts")).toBe(forkPolicy.devices);
+    expect(forkShowsSetting("keybinding-composer.dictation")).toBe(forkPolicy.voice);
+    expect(forkAllowsKeybindingCommand("composer.dictation")).toBe(forkPolicy.voice);
+    expect(forkShowsRightPanelKind("device")).toBe(forkPolicy.devices);
+  });
+
+  it("keeps the browser preview, which shares the right panel with devices", () => {
+    expect(forkShowsRightPanelKind("preview")).toBe(true);
+    expect(forkAllowsRoute("/settings/browser")).toBe(true);
+    expect(forkShowsSetting("agent-browser-access")).toBe(true);
+    expect(forkAllowsKeybindingCommand("preview.toggle")).toBe(true);
+    expect(forkSettingsNavGroups([{ paths: ["/settings/browser", "/settings/devices"] }])).toEqual([
+      {
+        paths: forkPolicy.devices
+          ? ["/settings/browser", "/settings/devices"]
+          : ["/settings/browser"],
+      },
+    ]);
   });
 });

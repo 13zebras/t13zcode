@@ -16,6 +16,7 @@ import type {
   ProjectId,
   SpeechBenchmarkTier,
 } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { chooseSetupSpeechModel } from "@t3tools/shared/speech";
 import { useNavigate } from "@tanstack/react-router";
@@ -524,6 +525,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
             (status?.prepared === prepared && status.value?.supported !== false)));
   return {
     available:
+      (forkPolicy.voice as boolean) &&
       destinationReady &&
       !busyElsewhere &&
       typeof navigator !== "undefined" &&
