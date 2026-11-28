@@ -11553,7 +11553,7 @@
   "7b0ad6e5d8a16b64": "Lange Zeilen in Codeblöcken, Diffs und Dateivorschauen standardmäßig umbrechen.",
   "9f70f4d043be6ca9": "Zeilenumbruch auf Standard zurücksetzen",
   "d7a3cc624e8db58c": "Code, Diffs und Dateivorschauen standardmäßig umbrechen",
-  "6c0b3cac1d55caf1": "Prompt-, Code- und Terminal-Schrift separat festlegen statt einer gemeinsamen Monospace-Schrift.",
+  "692f2e4995b3d7ed": "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
   "bdb7779bb61f13bb": "Separate Schriften",
   "943cd733546655cf": "Monospace-Schrift",
   "b7a67f9e79b7b8cb": "Monospace-Schrift auf Standard zurücksetzen",

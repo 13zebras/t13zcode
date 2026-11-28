@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
+import { applyRegionFontVariables, regionFontsChanged } from "./fork/regionFontVariables";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
 import { startPreviewTitleRecording } from "./browserHistoryStore";
@@ -113,7 +114,8 @@ function startClientAppearance(): void {
       previous.fontSizePrompt !== settings.fontSizePrompt ||
       previous.fontSizeCode !== settings.fontSizeCode ||
       previous.fontSmoothing !== settings.fontSmoothing ||
-      previousSeparateFonts !== separateFonts
+      previousSeparateFonts !== separateFonts ||
+      regionFontsChanged(previous, settings)
     ) {
       applyAppearanceFontVariables(root, {
         sans: settings.fontFamilySans,
@@ -125,6 +127,7 @@ function startClientAppearance(): void {
         smoothing: settings.fontSmoothing,
         separate: separateFonts,
       });
+      applyRegionFontVariables(root, settings, separateFonts);
     }
   };
   subscribeClientSettings(apply);

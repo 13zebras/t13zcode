@@ -243,6 +243,27 @@
   }
 }
 
+/* Unsent drafts above the threads (SidebarDraftBlock.tsx) are cards outside [data-thread-item],
+   so they take the threads size here (13Z-883). They use only text-xs and text-sm. */
+:root[data-fork-sidebar-threads-size] [data-testid="sidebar-draft-row"] {
+  --fork-size: var(--fork-sidebar-threads-size, 1rem);
+  --text-xs: calc(var(--fork-size) * 0.75);
+  --text-sm: calc(var(--fork-size) * 0.875);
+
+  /* Card, h-[4.875rem]: padding, the first line (below), mt-0.5 and a text-sm preview line. */
+  & > .h-\[4\.875rem\] {
+    min-height: calc(
+      var(--sidebar-content-inset) * 2 + var(--spacing) * 1.5 + var(--fork-size) * 2.25
+    );
+  }
+
+  /* First line and its discard slot, h-5: a text-xs line (4 units) and 1 unit of slack. */
+  & > .h-\[4\.875rem\] > .h-5,
+  & > .h-\[4\.875rem\] > .h-5 > .h-5 {
+    min-height: calc(var(--spacing) + var(--fork-size));
+  }
+}
+
 /* "Working for…" line, h-6: one text-sm leading-relaxed line (1.421875x the size). */
 :root[data-fork-worklog-size] [data-timeline-row-kind="working"] > div > .h-6 {
   min-height: calc(var(--fork-size, 1rem) * 1.421875);
@@ -261,6 +282,11 @@
 }
 
 :root[data-fork-sidebar-font] :is([data-testid="sidebar-project-folder"], [data-thread-item]) {
+  --font-sans: var(--fork-sidebar-font, var(--fork-root-font-sans));
+  font-family: var(--font-sans);
+}
+
+:root[data-fork-sidebar-font] [data-testid="sidebar-draft-row"] {
   --font-sans: var(--fork-sidebar-font, var(--fork-root-font-sans));
   font-family: var(--font-sans);
 }
@@ -298,4 +324,21 @@
   ) {
   --font-sans: var(--fork-chrome-font, var(--fork-root-font-sans));
   font-family: var(--font-sans);
+}
+
+/*
+ * Two fixed changes, not tied to a setting (13Z-883). :where() keeps them at zero specificity, so
+ * any theme rule for the same element wins. FORK.md, "Region fonts", says how to undo them.
+ */
+
+/* Message box placeholder at half opacity; typed text keeps its colour. */
+:where([data-composer-placeholder]) {
+  opacity: 0.5;
+}
+
+/* Welcome heading above a new thread's composer: the Interface size plus 6px. The headings and
+   the hidden copy DraftHeroProjectHeading measures use text-2xl and text-3xl. */
+:where([data-draft-hero]) {
+  --text-2xl: calc(1rem + 6px);
+  --text-3xl: calc(1rem + 6px);
 }

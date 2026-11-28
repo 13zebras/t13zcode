@@ -11548,7 +11548,7 @@
   "7b0ad6e5d8a16b64": "Ajusta por defecto las líneas largas en los bloques de código, los diffs y las vistas previas de archivos.",
   "9f70f4d043be6ca9": "Restablecer el ajuste de línea al valor predeterminado",
   "d7a3cc624e8db58c": "Ajustar las líneas del código, los diffs y las vistas previas de archivos por defecto",
-  "6c0b3cac1d55caf1": "Define por separado las fuentes del prompt, el código y la terminal en lugar de una sola fuente monoespaciada.",
+  "692f2e4995b3d7ed": "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
   "bdb7779bb61f13bb": "Fuentes separadas",
   "943cd733546655cf": "Fuente monoespaciada",
   "b7a67f9e79b7b8cb": "Restablecer la fuente monoespaciada al valor predeterminado",

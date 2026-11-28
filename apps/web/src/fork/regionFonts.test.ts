@@ -7,8 +7,9 @@ import { describe, expect, it } from "vite-plus/test";
 const sourceDirectory = NodePath.join(import.meta.dirname, "..");
 const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
 
-// fork.css (region text sizes) selects these strings from upstream markup. If one is gone after
-// an upstream merge, fix the matching fork.css rule (FORK.md, "Region fonts") and then this list.
+// fork.css (region text sizes, placeholder, welcome heading) selects these strings from upstream
+// markup. If one is gone after an upstream merge, fix the matching fork.css rule (FORK.md, "Region
+// fonts") and then this list.
 const expectations: Record<string, ReadonlyArray<string>> = {
   "components/sidebar/SidebarThreadRow.tsx": [
     "data-thread-item=",
@@ -27,6 +28,12 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "[contain-intrinsic-size:auto_--spacing(13.5)]",
     "[contain-intrinsic-size:auto_78px]",
     "[contain-intrinsic-size:auto_60px]",
+  ],
+  "components/sidebar/SidebarDraftBlock.tsx": [
+    'data-testid="sidebar-draft-row"',
+    "relative z-10 h-[4.875rem] px-(--sidebar-row-content-inset)",
+    "flex h-5 min-w-0 items-center gap-1.5",
+    "ml-auto flex h-5 min-w-5",
   ],
   "components/sidebar/SidebarProjectFolderHeader.tsx": [
     'data-testid="sidebar-project-folder"',
@@ -64,7 +71,20 @@ const expectations: Record<string, ReadonlyArray<string>> = {
   ],
   "components/ui/menu.tsx": ['data-slot="menu-positioner"'],
   "components/ui/command.tsx": ['data-slot="command-dialog-popup"'],
-  "components/ChatView.tsx": ["data-chat-header"],
+  "components/ChatView.tsx": ["data-chat-header", "data-draft-hero"],
+  // The welcome heading is resized through --text-2xl and --text-3xl inside [data-draft-hero].
+  "components/chat/DraftHeroHeadline.tsx": [
+    "font-normal text-2xl text-foreground tracking-tight sm:text-3xl",
+  ],
+  "components/chat/DraftHeroProjectHeading.tsx": [
+    "whitespace-nowrap font-normal text-3xl tracking-tight",
+    "font-normal text-2xl text-foreground tracking-tight sm:text-3xl",
+    "lg:group-data-[inline=true]/draft-hero:text-3xl",
+  ],
+  "components/chat/TriageDraftHero.tsx": [
+    "font-normal text-2xl text-foreground tracking-tight sm:text-3xl",
+  ],
+  "components/ComposerPromptEditorTiptap.tsx": ["data-composer-placeholder"],
 };
 
 describe("region text sizes rely on upstream markup", () => {

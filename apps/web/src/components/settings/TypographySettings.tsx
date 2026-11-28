@@ -314,7 +314,7 @@ function SeparateFontsRow({
     <SettingsRow
       {...searchableSetting("separate-fonts")}
       description={gt(
-        "Set the prompt, code, and terminal fonts separately instead of one monospace font.",
+        "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
       )}
       control={
         <Switch

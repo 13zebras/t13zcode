@@ -11561,7 +11561,7 @@
   "7b0ad6e5d8a16b64": "Bryt långa rader i kodblock, diffar och förhandsvisningar av filer som standard.",
   "9f70f4d043be6ca9": "Återställ radbrytning till standard",
   "d7a3cc624e8db58c": "Bryt rader i kod, diffar och förhandsvisningar av filer som standard",
-  "6c0b3cac1d55caf1": "Ange teckensnitt för prompt, kod och terminal separat i stället för ett teckensnitt med fast bredd.",
+  "692f2e4995b3d7ed": "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
   "bdb7779bb61f13bb": "Separata teckensnitt",
   "943cd733546655cf": "Teckensnitt med fast bredd",
   "b7a67f9e79b7b8cb": "Återställ teckensnitt med fast bredd till standard",

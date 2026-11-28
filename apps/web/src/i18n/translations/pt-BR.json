@@ -11553,7 +11553,7 @@
   "7b0ad6e5d8a16b64": "Quebra linhas longas em blocos de código, diffs e pré-visualizações de arquivos por padrão.",
   "9f70f4d043be6ca9": "Redefinir a quebra de linha para o padrão",
   "d7a3cc624e8db58c": "Quebrar linhas no código, nos diffs e nas pré-visualizações de arquivos por padrão",
-  "6c0b3cac1d55caf1": "Define as fontes do prompt, do código e do terminal separadamente em vez de uma única fonte monoespaçada.",
+  "692f2e4995b3d7ed": "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
   "bdb7779bb61f13bb": "Fontes separadas",
   "943cd733546655cf": "Fonte monoespaçada",
   "b7a67f9e79b7b8cb": "Redefinir a fonte monoespaçada para o padrão",

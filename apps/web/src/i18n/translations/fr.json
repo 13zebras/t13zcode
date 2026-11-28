@@ -11553,7 +11553,7 @@
   "7b0ad6e5d8a16b64": "Renvoie à la ligne les lignes longues dans les blocs de code, les diffs et les aperçus de fichiers par défaut.",
   "9f70f4d043be6ca9": "Réinitialiser le retour à la ligne à la valeur par défaut",
   "d7a3cc624e8db58c": "Renvoyer à la ligne le code, les diffs et les aperçus de fichiers par défaut",
-  "6c0b3cac1d55caf1": "Définit séparément les polices du prompt, du code et du terminal au lieu d’une seule police monospace.",
+  "692f2e4995b3d7ed": "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
   "bdb7779bb61f13bb": "Polices séparées",
   "943cd733546655cf": "Police monospace",
   "b7a67f9e79b7b8cb": "Réinitialiser la police à chasse fixe à la valeur par défaut",

@@ -11575,7 +11575,7 @@
   "7b0ad6e5d8a16b64": "默认对代码块、差异和文件预览中的长行自动换行。",
   "9f70f4d043be6ca9": "重置自动换行为默认值",
   "d7a3cc624e8db58c": "默认对代码、差异和文件预览自动换行",
-  "6c0b3cac1d55caf1": "分别设置提示词、代码和终端字体，而非共用一种等宽字体。",
+  "692f2e4995b3d7ed": "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
   "bdb7779bb61f13bb": "分别设置字体",
   "943cd733546655cf": "等宽字体",
   "b7a67f9e79b7b8cb": "重置等宽字体为默认值",
