@@ -15,6 +15,7 @@ import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
 import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
+import { EXTERNAL_MEDIA_SETTINGS_SEARCH_ITEM } from "../../fork/externalMedia";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
@@ -551,6 +552,7 @@ export const SETTINGS_SEARCH_ITEMS = [
       ),
     ],
   },
+  EXTERNAL_MEDIA_SETTINGS_SEARCH_ITEM,
   {
     id: "guest-links",
     title: msg("Guest links"),

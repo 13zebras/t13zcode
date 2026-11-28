@@ -134,6 +134,11 @@ import { downloadLocalUpdate } from "../sidebar/SidebarUpdatePill";
 import { useUpdateEverythingRun } from "../sidebar/updateEverythingRun";
 import { awaitsTrackSwitch, channelSwitchLabel } from "../sidebar/updateEverything.logic";
 import { isHostedByThisApp } from "../sidebar/useUpdateEverything";
+import {
+  changedExternalMediaSettingLabels,
+  EXTERNAL_MEDIA_DEFAULT_SETTINGS,
+} from "../../fork/externalMedia";
+import { ExternalMediaSettingsSection } from "../../fork/ExternalMediaSettings";
 
 const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
   turn: msg("Wait for the full response"),
@@ -652,6 +657,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt("Thread title instructions")]
       : []),
     ...getChangedBrowserSettingLabels(settings, messages),
+    ...changedExternalMediaSettingLabels(settings, messages),
     ...(settings.enableAgentBrowserAccess !== DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess
       ? [gt("Agent browser access")]
       : []),
@@ -716,6 +722,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth,
       effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay,
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
+      ...EXTERNAL_MEDIA_DEFAULT_SETTINGS,
       language: DEFAULT_UNIFIED_SETTINGS.language,
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
@@ -1474,6 +1481,7 @@ export function ChatSettingsPanel() {
       <SettingsSection id="activity" title={gt("Activity")}>
         <ToolCallVisibilityRow />
       </SettingsSection>
+      <ExternalMediaSettingsSection />
 
       <SettingsSection id="screen-reader" title={gt("Screen reader")}>
         <ScreenReaderAnnouncementsRow />

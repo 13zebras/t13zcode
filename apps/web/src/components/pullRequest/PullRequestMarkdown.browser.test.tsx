@@ -3,6 +3,7 @@ import { type AssetResource, EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
+import { ExternalMediaAllowedContext } from "../../fork/ExternalMediaGate";
 import { PullRequestMarkdown, PullRequestMarkdownContext } from "./PullRequestMarkdown";
 
 const requested = vi.hoisted(() => [] as Array<AssetResource | null>);
@@ -29,15 +30,18 @@ async function renderBody(
     threadRef: null,
     repository,
   };
+  // The fork holds remote media back until the user allows it; these tests cover what loads then.
   return render(
-    <PullRequestMarkdownContext value={context}>
-      <PullRequestMarkdown
-        text={text}
-        cwd="/repo"
-        environmentId={EnvironmentId.make("local")}
-        {...props}
-      />
-    </PullRequestMarkdownContext>,
+    <ExternalMediaAllowedContext value>
+      <PullRequestMarkdownContext value={context}>
+        <PullRequestMarkdown
+          text={text}
+          cwd="/repo"
+          environmentId={EnvironmentId.make("local")}
+          {...props}
+        />
+      </PullRequestMarkdownContext>
+    </ExternalMediaAllowedContext>,
   );
 }
 

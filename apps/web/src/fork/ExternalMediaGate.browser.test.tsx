@@ -1,0 +1,138 @@
+import { expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+
+import { render } from "../../test/render";
+import "../index.css";
+
+import iconPath from "../../../../assets/fork/t13z-web-favicon-16x16.png?url";
+import { HostImageUrlContext } from "../components/chat/hostImageUrl";
+
+// Atoms derived from the server config run in the real registry over a missing config.
+vi.mock(import("../state/server"), async (original) => {
+  const actual = await original();
+  const { Atom } = await import("effect/reactivity");
+  const noConfig = Atom.make(null);
+  return {
+    ...actual,
+    serverEnvironment: {
+      ...actual.serverEnvironment,
+      configValueAtom: (() => noConfig) as never,
+    },
+  };
+});
+vi.mock(import("../state/session"), async (original) => {
+  const { AuthStandardClientScopes } = await import("@t3tools/contracts");
+  const granted = new Set<string>(AuthStandardClientScopes);
+  const hasScope = (environmentId: unknown, scope: string) =>
+    environmentId !== null && granted.has(scope);
+  return {
+    ...(await original()),
+    useEnvironmentScope: hasScope as never,
+    readEnvironmentScope: hasScope as never,
+  };
+});
+vi.mock(import("../remoteOpen"), async (original) => ({
+  ...(await original()),
+  useRemoteOpenResolution: () => ({ state: { mode: "local-exec" }, isResolved: true }) as never,
+}));
+
+const settings = vi.hoisted(() => ({
+  overrides: { loadExternalMediaAutomatically: false },
+  update: vi.fn(),
+}));
+vi.mock(import("../hooks/useSettings"), async (original) => {
+  const actual = await original();
+  type Settings = ReturnType<typeof actual.getClientSettings>;
+  function useClientSettings<T = Settings>(select?: (settings: Settings) => T): T {
+    const merged = { ...actual.getClientSettings(), ...settings.overrides };
+    return select ? select(merged) : (merged as T);
+  }
+  return { ...actual, useClientSettings, updateClientSettings: settings.update as never };
+});
+
+import ChatMarkdown from "../components/ChatMarkdown";
+
+// An absolute http(s) URL, so the renderer treats it as another host's image; the test server serves it.
+const remoteImage = new URL(iconPath, window.location.origin).href;
+const pixel =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+function setup(loadExternalMediaAutomatically = false) {
+  settings.overrides.loadExternalMediaAutomatically = loadExternalMediaAutomatically;
+  settings.update.mockReset();
+}
+
+const requestsFor = (url: string) => performance.getEntriesByName(url, "resource").length;
+
+it("shows a placeholder and requests nothing until the image is asked for", async () => {
+  setup();
+  await using screen = await render(
+    <ChatMarkdown cwd={undefined} text={`Before ![shot](${remoteImage}) after`} />,
+  );
+  const placeholder = screen.getByRole("group", { name: /^Image from .+ · shot$/ });
+  await expect.element(placeholder).toBeVisible();
+  expect(screen.container.querySelector("img")).toBeNull();
+  expect(requestsFor(remoteImage)).toBe(0);
+
+  await userEvent.click(screen.getByRole("button", { name: "Load image" }));
+  const image = screen.container.querySelector("img");
+  expect(image?.getAttribute("src")).toBe(remoteImage);
+  expect(image?.getAttribute("referrerpolicy")).toBe("no-referrer");
+  expect(image?.hasAttribute("srcset")).toBe(false);
+  await vi.waitFor(() => expect(image?.naturalWidth).toBeGreaterThan(0));
+  expect(settings.update).not.toHaveBeenCalled();
+});
+
+it("loads from the keyboard and keeps focus where the placeholder was", async () => {
+  setup();
+  await using screen = await render(
+    <ChatMarkdown cwd={undefined} text={`![shot](${remoteImage})`} />,
+  );
+  const load = screen.getByRole("button", { name: "Load image" });
+  await expect.element(load).toBeVisible();
+  (load.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(screen.container.querySelector("img")).not.toBeNull());
+  expect(screen.container.contains(document.activeElement)).toBe(true);
+  expect(document.activeElement?.contains(screen.container.querySelector("img"))).toBe(true);
+});
+
+it("turns the setting on from the placeholder's shortcut", async () => {
+  setup();
+  await using screen = await render(
+    <ChatMarkdown cwd={undefined} text={`![shot](${remoteImage})`} />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Always load external media" }));
+  expect(settings.update).toHaveBeenCalledWith({ loadExternalMediaAutomatically: true });
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("img")?.getAttribute("src")).toBe(remoteImage),
+  );
+});
+
+it("loads a remote image at once while the setting is on", async () => {
+  setup(true);
+  await using screen = await render(
+    <ChatMarkdown cwd={undefined} text={`Before ![shot](${remoteImage}) after`} />,
+  );
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("img")?.getAttribute("src")).toBe(remoteImage),
+  );
+  expect(screen.container.querySelector('[role="group"]')).toBeNull();
+  expect(screen.container.textContent).not.toContain("Load image");
+});
+
+it("loads inline and host images as before", async () => {
+  setup();
+  const hostImageUrl = vi.fn((_path: string) => pixel);
+  await using screen = await render(
+    <HostImageUrlContext value={hostImageUrl}>
+      <ChatMarkdown
+        cwd={undefined}
+        text={`Inline ![dot](${pixel}) and local ![shot](</work/shot.png>)`}
+      />
+    </HostImageUrlContext>,
+  );
+  await vi.waitFor(() => expect(screen.container.querySelectorAll("img")).toHaveLength(2));
+  expect(hostImageUrl).toHaveBeenCalledWith("/work/shot.png");
+  expect(screen.container.textContent).not.toContain("Load image");
+});
