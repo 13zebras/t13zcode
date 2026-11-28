@@ -505,7 +505,10 @@ function SubagentTimelineLink(props: {
       />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="min-w-0 truncate text-xs font-medium text-foreground">
+          <span
+            className="min-w-0 truncate text-xs font-medium text-foreground"
+            data-fork-box-title=""
+          >
             {props.title}
           </span>
           {remote !== undefined ? (
@@ -555,13 +558,19 @@ function SubagentTimelineLink(props: {
         delay={200}
         render={
           open === null ? (
-            <div data-v2-item-type="subagent" aria-description={statusLabel} className={className}>
+            <div
+              data-v2-item-type="subagent"
+              data-fork-box="agent"
+              aria-description={statusLabel}
+              className={className}
+            >
               {content}
             </div>
           ) : (
             <button
               type="button"
               data-v2-item-type="subagent"
+              data-fork-box="agent"
               aria-label={gt("Open {title}", { title: props.title })}
               aria-description={statusLabel}
               {...trigger(open, { panel })}

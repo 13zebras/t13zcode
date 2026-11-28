@@ -40,6 +40,7 @@ import {
   workEntryReadOutput,
 } from "./MessagesTimeline.logic";
 import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
+import { forkReplyPhase } from "~/fork/streamColors";
 
 describe("resolveTimelineMinimapHitStrip", () => {
   it.each([
@@ -1254,6 +1255,141 @@ describe("deriveMessagesTimelineRows", () => {
     expect(
       expandedRows.find((row) => row.kind === "turn-fold" && row.expanded === true),
     ).toBeDefined();
+    // Fork (13Z-885): the fold tells the note from the answer, folded or open.
+    const foldPhases = (rows: typeof expandedRows) =>
+      rows.flatMap((row) => (row.kind === "message" ? [[row.id, row.forkFoldPhase]] : []));
+    expect(foldPhases(collapsedRows)).toEqual([
+      ["user-entry", undefined],
+      ["assistant-final-entry", "final_answer"],
+    ]);
+    expect(foldPhases(expandedRows)).toEqual([
+      ["user-entry", undefined],
+      ["assistant-first-entry", "commentary"],
+      ["assistant-final-entry", "final_answer"],
+    ]);
+  });
+
+  describe("fork (13Z-885): forkFoldPhase", () => {
+    const runId = RunId.make("phase-run");
+    const time = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+    const message = (
+      id: string,
+      second: number,
+      role: "user" | "assistant",
+      extra: { inputIntent?: "turn_start" | "steer"; streaming?: boolean } = {},
+    ): TimelineEntry => ({
+      kind: "message",
+      id,
+      createdAt: time(second),
+      message: {
+        id: MessageId.make(id),
+        role,
+        text: id,
+        runId,
+        ...(extra.inputIntent ? { inputIntent: extra.inputIntent } : {}),
+        createdAt: time(second),
+        updatedAt: time(second),
+        streaming: extra.streaming ?? false,
+      },
+    });
+    const work = (id: string, second: number): TimelineEntry => ({
+      kind: "work",
+      id,
+      createdAt: time(second),
+      entry: { id, createdAt: time(second), runId, label: "Ran command", tone: "tool" },
+    });
+    const phases = (timelineEntries: TimelineEntry[], expandedRunIds = new Set<RunId>()) =>
+      deriveMessagesTimelineRows({
+        timelineEntries,
+        isWorking: false,
+        expandedRunIds,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+      }).flatMap((row) => (row.kind === "message" ? [[row.id, row.forkFoldPhase]] : []));
+
+    it("makes the reply before a steer a note and the reply after it the answer", () => {
+      const entries = [
+        message("prompt", 0, "user", { inputIntent: "turn_start" }),
+        message("note-before-steer", 2, "assistant"),
+        work("work-before-steer", 4),
+        message("steer", 10, "user", { inputIntent: "steer" }),
+        work("work-after-steer", 15),
+        message("answer", 30, "assistant"),
+      ];
+      const expanded = new Set([runId, RunId.make(`${runId}:steer:steer`)]);
+      expect(phases(entries, expanded)).toEqual([
+        ["prompt", undefined],
+        ["note-before-steer", "commentary"],
+        ["steer", undefined],
+        ["answer", "final_answer"],
+      ]);
+    });
+
+    it("gives no phase in a turn that is still streaming or was interrupted", () => {
+      const turn = (last: TimelineEntry, ...more: TimelineEntry[]) => [
+        message("prompt", 0, "user", { inputIntent: "turn_start" }),
+        message("note", 2, "assistant"),
+        work("work", 4),
+        last,
+        ...more,
+      ];
+      const unset = [
+        ["prompt", undefined],
+        ["note", undefined],
+        ["answer", undefined],
+      ];
+      // The same turn, settled, has its phases; streaming or interrupted, it has none.
+      const expanded = new Set([runId]);
+      expect(phases(turn(message("answer", 9, "assistant")), expanded)).toEqual([
+        ["prompt", undefined],
+        ["note", "commentary"],
+        ["answer", "final_answer"],
+      ]);
+      expect(
+        phases(turn(message("answer", 9, "assistant", { streaming: true })), expanded),
+      ).toEqual(unset);
+      expect(
+        phases(
+          turn(message("answer", 9, "assistant"), {
+            kind: "event",
+            id: "interrupt",
+            createdAt: time(10),
+            projectedItem: { item: { type: "run_interrupt_result", runId } } as never,
+          }),
+          expanded,
+        ),
+      ).toEqual(unset);
+    });
+
+    it("never folds away a reply the provider calls the final answer", () => {
+      // Upstream keeps a provider's final answer out of the fold, so the fold and the provider
+      // agree: the earlier reply stays visible, its fold phase is the answer too, and
+      // forkReplyPhase reports "final_answer". Where the two could disagree the provider wins,
+      // since it knows what it sent (fork/streamColors.test.ts).
+      const declared = {
+        ...message("declared-answer", 2, "assistant"),
+        projectedItem: {
+          item: { type: "assistant_message", phase: "final_answer", status: "completed" },
+        },
+      } as never as TimelineEntry;
+      const entries = [
+        message("prompt", 0, "user", { inputIntent: "turn_start" }),
+        declared,
+        work("work", 4),
+        message("answer", 9, "assistant"),
+      ];
+      expect(phases(entries)).toEqual([
+        ["prompt", undefined],
+        ["declared-answer", "final_answer"],
+        ["answer", "final_answer"],
+      ]);
+      expect(
+        forkReplyPhase(
+          (declared as Extract<TimelineEntry, { kind: "message" }>).projectedItem,
+          "commentary",
+        ),
+      ).toBe("final_answer");
+    });
   });
 
   it.each([1, 2, 3])("folds %i completed activities after the terminal response", (count) => {

@@ -120,11 +120,15 @@ function PendingFeedbackRequest(props: {
   return (
     <section
       data-v2-item-type={props.item.type}
+      data-fork-box="request"
       aria-label={m(TITLE)}
       className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-4"
     >
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+        <h3
+          className="flex items-center gap-1.5 text-sm font-medium text-foreground"
+          data-fork-box-title=""
+        >
           <MessageSquareIcon className="size-3.5 shrink-0 text-icon-muted" aria-hidden />
           <T>Send this report to the T3 team?</T>
         </h3>
@@ -166,11 +170,18 @@ function PendingFeedbackRequest(props: {
           size="sm"
           variant="ghost-muted"
           disabled={disabled}
+          data-fork-box-button="second"
           onClick={() => void send("decline")}
         >
           <T>Don't send</T>
         </Button>
-        <Button type="button" size="sm" disabled={disabled} onClick={() => void send("send")}>
+        <Button
+          type="button"
+          size="sm"
+          disabled={disabled}
+          data-fork-box-button="main"
+          onClick={() => void send("send")}
+        >
           <T>Send</T>
         </Button>
       </div>
