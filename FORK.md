@@ -393,7 +393,7 @@ git tag -l | xargs -n 100 git tag -d
 
 `.github/workflows/fork-nightly.yml` builds a signed, notarised T13Z Code for Apple Silicon Macs from `main` and publishes it as a prerelease on `13zebras/t13zcode`. The installed app finds it there and offers the update.
 
-It runs every day at 06:17 UTC, and when started by hand. It builds nothing, and the run counts as passed, when `main` has no commit since the newest published nightly, or when that nightly is less than six hours old. That check is upstream's `.github/scripts/check-nightly-release.cjs`, and it also refuses a run started from any branch but `main`. To build anyway, for example right after a merge:
+It runs every day at 06:17 UTC, and when started by hand. It builds nothing, and the run counts as passed, when `main` has no commit since the newest published nightly, or when that nightly is less than six hours old. That check is upstream's `.github/scripts/check-nightly-release.cjs`, and it also refuses a run started from any branch but `main`. It builds only when `main` is ahead of the newest nightly's tag, so if `main` is ever rewritten (a force-push or rebase), every nightly is skipped without a word and the run still shows as passed, until someone starts a run with `force` set. To build anyway, for example right after a merge:
 
 ```sh
 gh workflow run fork-nightly.yml --repo 13zebras/t13zcode -f force=true
@@ -407,7 +407,7 @@ Without `-f force=true` (`gh workflow run fork-nightly.yml --repo 13zebras/t13zc
 2. **Build** (GitHub's `macos-26` runner, read-only): stops if a signing secret is empty, installs the pinned Node and pnpm through upstream's `.github/actions/setup-ci-deps`, Rust, and uses the runner's Xcode for the Apple Speech helper. Upstream's `scripts/resolve-nightly-release.ts` makes the version: the desktop app's version with its patch number plus one, then `-nightly.<UTC date>.<run number>`, as in `0.1.14-nightly.20261127.12`, tagged `v0.1.14-nightly.20261127.12`. `scripts/build-desktop-artifact.ts --signed` builds, signs and notarises the app. The build has no `.env` and no Clerk, relay or cloud values. Because it runs in this repository's Actions, the app's updater and the web build's release links point at `13zebras/t13zcode`. The job checks that `nightly-mac.yml` names this version and keeps the files as a run artifact for three days.
 3. **Publish** (Ubuntu, the only job that can write): makes a draft prerelease with the `.dmg`, `.zip`, both `.blockmap` files and `nightly-mac.yml`, and publishes it once every file is attached. A draft has no git tag and the updater cannot see it, so publishing also makes the tag. Only then does it write `nightly.json` (the release's `tag_name`, `name` and `body`, the shape upstream's `update_feed` job writes) to the `update-feed` release, which it makes the first time, and keeps that release public, a prerelease and never "latest".
 
-Runs never overlap: a second run waits for the first.
+Runs never overlap. A run started while another is going waits; if several wait, only the newest runs. That does no harm, since each run builds `main`'s head.
 
 **Before the first run**, the owner must have done, in this order:
 
@@ -420,7 +420,7 @@ Runs never overlap: a second run waits for the first.
 - A failed check or build publishes nothing. GitHub emails the failure, and the installed app stays on its version.
 - A failed upload deletes its draft release in the run's last step. If that step fails too, a draft remains. Drafts are visible only to people who can write to the repository and have no tag. Delete it from the releases page, or with `gh release delete v<version> --repo 13zebras/t13zcode --yes`.
 - After a failed publish, the run artifact (the signed DMG and zip) stays downloadable from the run's page for three days. Anyone signed in to GitHub can download a public repository's run artifacts. It is never offered as an update.
-- If the release was published but writing `nightly.json` failed, the new release is public and the pointer still names the previous nightly. The updater reads both the pointer and the `releases.atom` feed and takes the newer, so it still finds the new release. The next nightly repairs the pointer. Re-running the failed job does not help, because the release already exists.
+- If the release was published but writing `nightly.json` failed, the new release is public and the pointer still names the previous nightly. The updater reads both the pointer and the `releases.atom` feed and takes the newer, so the app still finds the new release through the release feed. Re-running the failed job does not help, because the release already exists. The next nightly that gets built repairs the pointer; to repair it by hand, run the `gh api … > nightly.json` and `gh release upload … --clobber` lines under **Removing a bad release** below with the new release's tag.
 - No run ever makes a stray tag: the only tags it makes are the published release's tag and, once, `update-feed`.
 
 **Removing a bad release**, so the app stops offering it. Delete the release and its tag, then point `nightly.json` at the newest nightly still there, here `v<previous version>`:
@@ -440,9 +440,10 @@ Untested until the first nightlies exist (13Z-868): none of the update path has 
 - **First install.** The first signed build is installed by hand: download its DMG from the release page. An app installed from a local build can probably not update to a signed one (see [Signed builds](#signed-builds)).
 - **The update itself is untested.** Once two nightlies exist: install nightly N from its DMG, publish N+1 (wait for the next night, or start a run with `-f force=true` after a new commit), then check that the app offers N+1, downloads it, installs it and restarts on N+1. Check also that `https://github.com/13zebras/t13zcode/releases/download/update-feed/nightly.json` names N+1.
 - **Only Apple Silicon Macs.** The workflow builds macOS arm64 only. Intel Macs, Windows and Linux get no builds and no updates.
-- **Stay on the Nightly update track.** A nightly build starts on it by itself. The fork publishes no stable releases, so switching to Stable in the app's settings finds no update.
+- **Stay on the Nightly update track.** A nightly build starts on it by itself. The fork publishes no stable releases, so switching to Stable in the app's settings most likely ends in an update error rather than a quiet "no update". Not tested.
 - **No `t3` CLI releases.** The nightly publishes no CLI archives, so `t3 update`, installing `t3` on an SSH remote, installing the background service and a server update started from a client still have no release source and end with an error (see [App identity](#app-identity)).
 - **Local builds have no update feed.** A build made on your Mac outside Actions is told no repository, so it has no updater feed at all, rather than upstream's (`scripts/fork/nightlyRelease.test.ts` checks both cases).
 - **Runner assumptions.** The build needs GitHub's `macos-26` image with Xcode 26 or later as its selected Xcode; the Apple Speech helper fails to build otherwise. If GitHub retires that image, change `runs-on`.
 - **Schedules pause.** GitHub turns off a public repository's scheduled workflows after 60 days without activity. Pushing a merge counts as activity; if it does turn off, `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode` turns it back on.
+- **Do not turn on immutable releases.** With GitHub's "immutable releases" repository setting on, every run after the first would probably fail when it replaces `nightly.json` on the `update-feed` release, after the nightly is already public. Not tested.
 - **Release notes** are one line naming the commit. The update dialog shows that line.
