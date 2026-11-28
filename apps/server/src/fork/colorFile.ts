@@ -9,8 +9,10 @@ import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { themeCssLoadsRemoteFiles } from "@t3tools/shared/themeCss";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -111,9 +113,13 @@ export const makeForkColorFile = Effect.fn("ForkColorFile.make")(function* (opti
     }),
   );
 
-  yield* refresh;
+  // The first read waits for the watch, so a save in between is not missed. A missing directory
+  // or a failed watch ends the stream and completes the wait, so start-up never hangs on it.
+  const watchReady = yield* Deferred.make<void>();
+  const markWatchReady = () => Deferred.doneUnsafe(watchReady, Exit.void);
   // A watch on the directory, not the file: editors save by renaming over it.
-  yield* fs.watch(options.stateDir).pipe(
+  yield* fs.watch(options.stateDir, { onReady: markWatchReady }).pipe(
+    Stream.ensuring(Effect.sync(markWatchReady)),
     Stream.filter((event) => path.basename(event.path) === COLOR_FILE_NAME),
     Stream.debounce(SAVE_DEBOUNCE),
     Stream.runForEach(() => refresh),
@@ -126,6 +132,8 @@ export const makeForkColorFile = Effect.fn("ForkColorFile.make")(function* (opti
     ),
     Effect.forkScoped,
   );
+  yield* Deferred.await(watchReady);
+  yield* refresh;
   return { ...service, refresh };
 });
 

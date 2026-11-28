@@ -14,7 +14,7 @@ const COLOR_FILE_HEADER = `/*
 
   Dark themes are under .dark, light themes under :root:not(.dark).
   Any other CSS may go below. It is applied like a theme's custom CSS, after it, so it wins.
-  Remote files are refused: no @import, and no url() other than data:.
+  Remote files are refused: no @import or image-set(), and url() only with data: or #id.
   To start again from the defaults, delete this file and restart the app.
 */`;
 

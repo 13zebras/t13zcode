@@ -10,7 +10,7 @@ import { stripFetches, withoutFetchingShorthands } from "../themeCss";
 import { forkColorSheet } from "./colorFileSheet";
 
 /** The last content received, applied before the first paint so colours do not flash. */
-const COLOR_FILE_CACHE_KEY = "t13z:color-file-css";
+export const COLOR_FILE_CACHE_KEY = "t13z:color-file-css";
 
 const colorFileAtom = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
   label: "fork:color-file",
@@ -38,15 +38,19 @@ export function applyForkColorCss(css: string): void {
   }
 }
 
-function readCachedColorCss(): string {
+/** Applies the content last received, before the server answers. */
+export function applyCachedForkColorCss(): void {
+  let cached = "";
   try {
-    return localStorage.getItem(COLOR_FILE_CACHE_KEY) ?? "";
+    cached = localStorage.getItem(COLOR_FILE_CACHE_KEY) ?? "";
   } catch {
-    return "";
+    // No storage: the defaults show until the server answers.
   }
+  applyForkColorCss(cached);
 }
 
-function receive(css: string): void {
+/** Applies content from the server and caches it for the next start. */
+export function receiveForkColorCss(css: string): void {
   applyForkColorCss(css);
   try {
     if (css === "") localStorage.removeItem(COLOR_FILE_CACHE_KEY);
@@ -62,7 +66,7 @@ function receive(css: string): void {
  */
 export function startForkColorFile(): void {
   if (!forkPolicy.colorFile) return;
-  applyForkColorCss(readCachedColorCss());
+  applyCachedForkColorCss();
   let followed: EnvironmentId | null = null;
   let unfollow = () => {};
   appAtomRegistry.subscribe(
@@ -77,7 +81,9 @@ export function startForkColorFile(): void {
           : appAtomRegistry.subscribe(
               colorFileAtom({ environmentId, input: {} }),
               (result) => {
-                if (AsyncResult.isSuccess(result)) receive(result.value.css);
+                if (AsyncResult.isSuccess(result)) receiveForkColorCss(result.value.css);
+                // Only a server without the stream fails it: dropped connections are retried.
+                else if (AsyncResult.isFailure(result)) receiveForkColorCss("");
               },
               { immediate: true },
             );
