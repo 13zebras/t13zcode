@@ -7,6 +7,10 @@
       "types": "./src/fork/agentText.ts",
       "import": "./src/fork/agentText.ts"
     },
+    "./fork/colorFile": {
+      "types": "./src/fork/colorFile.ts",
+      "import": "./src/fork/colorFile.ts"
+    },
     "./fork/features": {
       "types": "./src/fork/features.ts",
       "import": "./src/fork/features.ts"

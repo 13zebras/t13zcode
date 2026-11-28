@@ -12,6 +12,7 @@ import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
 import { createRegionFontApplier } from "./fork/regionFontVariables";
 import { applyStreamColorsGate } from "./fork/streamColors";
+import { startForkColorFile } from "./fork/colorFile";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
 import { startPreviewTitleRecording } from "./browserHistoryStore";
@@ -280,6 +281,7 @@ export function startAppServices(): AppRouter {
   guardDomAgainstPageTranslation();
 
   startClientAppearance();
+  startForkColorFile();
   startI18n();
   startDocumentTitle(router);
   startHostEnvironmentLookup();

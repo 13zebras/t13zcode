@@ -1,5 +1,7 @@
 import { themeCssValueFetches, themeCssWithoutDeclarations } from "@t3tools/shared/themeCss";
 
+import { keepForkColorSheetLast } from "./fork/colorFileSheet";
+
 // Theme CSS comes from imported files and from agents, so it must not fetch: a
 // url() on an attribute selector can send what is on screen to another host.
 // The browser parses the text first, so the checks see normalized values and
@@ -57,7 +59,7 @@ function pendingShorthandFetches(style: CSSStyleDeclaration, hiddenFetches: bool
  * declaration to hide. The browser parses each candidate alone, as rules and as a block, so
  * escapes resolve as they will.
  */
-function withoutFetchingShorthands(css: string): string {
+export function withoutFetchingShorthands(css: string): string {
   return themeCssWithoutDeclarations(css, (candidate) =>
     [...parsedStyles(candidate), ...parsedStyles(`x{${candidate}}`)].some((style) =>
       pendingShorthandFetches(style, true),
@@ -80,7 +82,7 @@ function stripDeclarations(rule: CSSRule): boolean {
 }
 
 /** Keeps only rule shapes it can check, so a new at-rule that fetches is dropped by default. */
-function stripFetches(parent: RuleParent): void {
+export function stripFetches(parent: RuleParent): void {
   for (let index = parent.cssRules.length - 1; index >= 0; index--) {
     const rule = parent.cssRules[index];
     if (!rule) continue;
@@ -111,6 +113,7 @@ export function applyThemeCss(css: string | undefined): void {
     // Adopted sheets order after the document's own, and they cannot hold @import.
     themeSheet = new CSSStyleSheet();
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, themeSheet];
+    keepForkColorSheetLast();
   }
   try {
     themeSheet.replaceSync(withoutFetchingShorthands(next));
