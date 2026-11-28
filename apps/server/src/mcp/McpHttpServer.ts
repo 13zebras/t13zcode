@@ -59,6 +59,7 @@ import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
 import * as McpToolExposure from "./McpToolExposure.ts";
 import * as McpWebhookTransport from "./McpWebhookTransport.ts";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
 import {
@@ -293,7 +294,9 @@ const withSenderThread = (
 const linkedEnvironmentsOff = HttpServerResponse.jsonUnsafe(
   {
     error: "linked_environments_off",
-    message: "Linked environments is off on this machine. Turn it on in its Settings → Labs.",
+    message: forkPolicy.remoteEnvironments
+      ? "Linked environments is off on this machine. Turn it on in its Settings → Labs."
+      : `Linked environments are off in ${forkIdentity.appName}.`,
   },
   { status: 403, headers: { "cache-control": "no-store" } },
 );
@@ -301,7 +304,7 @@ const linkedEnvironmentsOff = HttpServerResponse.jsonUnsafe(
 const outsideAgentsOff = HttpServerResponse.jsonUnsafe(
   {
     error: "outside_agents_off",
-    message: "This app does not let agents in other apps connect.",
+    message: `${forkIdentity.appName} does not let agents in other apps connect.`,
   },
   { status: 403, headers: { "cache-control": "no-store" } },
 );

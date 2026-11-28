@@ -1689,12 +1689,15 @@ const make = Effect.gen(function* () {
 
   if (!ManagedLimits.allowsConnect(managedPolicy)) {
     // Reading state and unlinking stay available so clients can show and leave the old link.
-    yield* unlink().pipe(
-      Effect.tap(() => Effect.logInfo("T3 Connect is off by managed policy; unlinked.")),
-      Effect.catch((cause) =>
-        Effect.logWarning("Failed to unlink T3 Connect turned off by managed policy", { cause }),
-      ),
-    );
+    // Fork hook: when only the fork's switches turn Connect off, the stored link is kept.
+    if (!ManagedLimits.policyAllowsConnect(managedPolicy)) {
+      yield* unlink().pipe(
+        Effect.tap(() => Effect.logInfo("T3 Connect is off by managed policy; unlinked.")),
+        Effect.catch((cause) =>
+          Effect.logWarning("Failed to unlink T3 Connect turned off by managed policy", { cause }),
+        ),
+      );
+    }
     const refused = Effect.fn("CloudLink.refusedByPolicy")(function* () {
       return yield* ManagedLimits.refuseConnect(managedPolicy);
     });

@@ -3,6 +3,7 @@ import {
   ServerNpmReleaseInput,
   type ServerNpmRelease,
 } from "@t3tools/contracts";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { npmReleaseDatabaseMigration } from "@t3tools/shared/cliRelease";
 import { resolveCommandPath } from "@t3tools/shared/shell";
@@ -119,7 +120,9 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
   return NpmRelease.of({
     get: Effect.fn("NpmRelease.get")(function* (input) {
       if (!forkPolicy.updateTrackSwitch) {
-        return yield* new ServerNpmReleaseError({ reason: "This app keeps its own update track." });
+        return yield* new ServerNpmReleaseError({
+          reason: `${forkIdentity.appName} keeps its own update track.`,
+        });
       }
       const { spec } = yield* decodeInput(input).pipe(
         Effect.mapError(

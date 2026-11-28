@@ -420,6 +420,34 @@ function readSettings(
   );
 }
 
+// Fork hook: values the fork's switches clamp on load stay in the file as they were stored.
+const keepForkClampedSettings = (
+  fileSystem: FileSystem.FileSystem,
+  settingsPath: string,
+  document: DesktopSettingsDocument,
+): Effect.Effect<DesktopSettingsDocument> => {
+  const clamped: ReadonlyArray<keyof DesktopSettingsDocument> = [
+    ...(forkPolicy.networkAccess ? [] : (["serverExposureMode"] as const)),
+    ...(forkPolicy.tailscaleServe ? [] : (["tailscaleServeEnabled"] as const)),
+    ...(forkPolicy.updateTrackSwitch
+      ? []
+      : (["updateChannel", "updateChannelConfiguredByUser"] as const)),
+  ];
+  if (clamped.length === 0) return Effect.succeed(document);
+  return fileSystem.readFileString(settingsPath).pipe(
+    Effect.flatMap(decodeDesktopSettingsJson),
+    Effect.orElseSucceed((): DesktopSettingsDocument => ({})),
+    Effect.map((stored) => {
+      const kept: Record<string, unknown> = { ...document };
+      for (const key of clamped) {
+        if (stored[key] === undefined) delete kept[key];
+        else kept[key] = stored[key];
+      }
+      return kept as DesktopSettingsDocument;
+    }),
+  );
+};
+
 const writeSettings = Effect.fn("desktop.settings.writeSettings")(function* (input: {
   readonly fileSystem: FileSystem.FileSystem;
   readonly path: Path.Path;
@@ -443,7 +471,11 @@ const writeSettings = Effect.fn("desktop.settings.writeSettings")(function* (inp
   const directory = input.path.dirname(targetPath);
   const tempPath = `${targetPath}.${process.pid}.${input.suffix}.tmp`;
   const encoded = yield* encodeDesktopSettingsJson(
-    toDesktopSettingsDocument(input.settings, input.defaultSettings),
+    yield* keepForkClampedSettings(
+      input.fileSystem,
+      targetPath,
+      toDesktopSettingsDocument(input.settings, input.defaultSettings),
+    ),
   ).pipe(
     Effect.mapError(
       (cause) =>

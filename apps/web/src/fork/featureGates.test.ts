@@ -1,7 +1,13 @@
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { describe, expect, it } from "vite-plus/test";
 
+import commandPaletteSource from "../components/CommandPalette.tsx?raw";
+import { SETTINGS_SEARCH_ITEMS } from "../components/settings/settingsSearch";
+import routeTreeSource from "../routeTree.gen.ts?raw";
 import {
+  HIDDEN_PALETTE_ITEMS,
+  HIDDEN_ROUTES,
+  HIDDEN_SETTINGS,
   forkAllowsRoute,
   forkSettingsNavGroups,
   forkShowsPaletteItem,
@@ -41,5 +47,20 @@ describe("fork feature gates", () => {
   it("keeps settings sidebar groups that hide nothing", () => {
     const groups = [{ paths: ["/settings/general", "/settings/access"] }];
     expect(forkSettingsNavGroups(groups)).toEqual(groups);
+  });
+
+  // An upstream rename would otherwise leave a feature showing with nothing failing.
+  it("names only settings, palette items and routes that exist", () => {
+    const settingIds = new Set<string>(SETTINGS_SEARCH_ITEMS.map((item) => item.id));
+    for (const [, ids] of HIDDEN_SETTINGS) {
+      for (const id of ids) expect(settingIds.has(id), id).toBe(true);
+    }
+    for (const [, values] of HIDDEN_PALETTE_ITEMS) {
+      for (const value of values) expect(commandPaletteSource).toContain(`value: "${value}"`);
+    }
+    for (const [, routes] of HIDDEN_ROUTES) {
+      for (const route of routes)
+        expect(routeTreeSource).toMatch(new RegExp(`fullPath: '${route}[/']`));
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
@@ -701,14 +702,16 @@ function NodeDetails({
       <div className={SECTION}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <Heading detail={gt("Known only through a link")}>{node.label}</Heading>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => onAddEnvironment(node.address ?? undefined)}
-          >
-            <PlusIcon className="size-3" />
-            {gt("Add environment")}
-          </Button>
+          {forkPolicy.remoteEnvironments ? (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => onAddEnvironment(node.address ?? undefined)}
+            >
+              <PlusIcon className="size-3" />
+              {gt("Add environment")}
+            </Button>
+          ) : null}
         </div>
         {/* A machine known only through its links is its links, so each one is shown in full. */}
         <div className="space-y-4">

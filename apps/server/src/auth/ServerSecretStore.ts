@@ -11,6 +11,7 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
 import * as ServerConfig from "../config.ts";
+import { withoutForkConnectSecrets } from "../fork/connectSecrets.ts";
 import { routineSpan } from "@t3tools/shared/observability";
 
 const secretStoreErrorContext = {
@@ -364,14 +365,16 @@ export const make = Effect.gen(function* () {
       Effect.withSpan("ServerSecretStore.remove"),
     );
 
-  return ServerSecretStore.of({
-    directory: serverConfig.secretsDir,
-    get,
-    set,
-    create,
-    getOrCreateRandom,
-    remove,
-  });
+  return ServerSecretStore.of(
+    withoutForkConnectSecrets({
+      directory: serverConfig.secretsDir,
+      get,
+      set,
+      create,
+      getOrCreateRandom,
+      remove,
+    }),
+  );
 });
 
 export const layer = Layer.effect(ServerSecretStore, make);
