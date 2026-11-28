@@ -155,6 +155,7 @@ export default function SideThreadPane(props: {
     <div
       data-side-chat-pane={threadId}
       data-testid="side-thread-pane"
+      data-fork-box={isSideChat ? undefined : "agent-pane"}
       className="flex h-full min-h-0 flex-col"
     >
       {isSideChat ? (

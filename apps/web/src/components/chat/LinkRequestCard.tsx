@@ -126,10 +126,11 @@ function PendingLinkRequest(props: {
   return (
     <div
       data-v2-item-type={item.type}
+      data-fork-box="request"
       className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-4"
     >
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-sm font-medium text-foreground">
+        <p className="text-sm font-medium text-foreground" data-fork-box-title="">
           {item.url === undefined
             ? gt("Link a machine to this environment")
             : gt("Link {target} to this environment", { target })}
@@ -148,11 +149,18 @@ function PendingLinkRequest(props: {
             size="xs"
             variant="ghost-muted"
             disabled={declining}
+            data-fork-box-button="second"
             onClick={() => void decline()}
           >
             <T>Decline</T>
           </Button>
-          <Button type="button" size="xs" disabled={declining} onClick={() => setOpen(true)}>
+          <Button
+            type="button"
+            size="xs"
+            disabled={declining}
+            data-fork-box-button="main"
+            onClick={() => setOpen(true)}
+          >
             {picksMachine(item) ? gt("Choose machine…") : gt("Review link…")}
           </Button>
         </div>

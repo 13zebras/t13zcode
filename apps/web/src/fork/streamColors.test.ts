@@ -6,7 +6,7 @@ import { forkPalette, forkPaletteEntries } from "@t3tools/shared/fork/palette";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { describe, expect, it } from "vite-plus/test";
 
-import { applyStreamColorsGate, STREAM_COLORS_ATTRIBUTE } from "./streamColors";
+import { applyStreamColorsGate, forkReplyPhase, STREAM_COLORS_ATTRIBUTE } from "./streamColors";
 
 const sourceDirectory = NodePath.join(import.meta.dirname, "..");
 const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
@@ -142,5 +142,86 @@ describe("upstream markup the colour rules rely on", () => {
   it.each(Object.entries(expectations))("is still in %s", (file, strings) => {
     const source = read(file);
     for (const value of strings) expect(source, value).toContain(value);
+  });
+});
+
+// The same list for the reply and box rules (13Z-885), kept apart so each issue's rows merge cleanly.
+const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
+  "components/chat/MessagesTimeline.tsx": [
+    'data-message-role={row.kind === "message" ? row.message.role : undefined}',
+    // TurnFoldTimelineRow's toggle: "Worked for …" text and chevron.
+    "aria-expanded={row.expanded}",
+  ],
+  "components/chat/MessagesTimeline.logic.ts": ['kind: "proposed-plan";', 'kind: "sent-message";'],
+  "index.css": ["--color-background: var(--background);"],
+  "components/ChatMarkdown.tsx": ['"chat-markdown w-full min-w-0'],
+  "components/chat/MarkdownCodeBlock.tsx": ['className="chat-markdown-codeblock '],
+  "components/chat/MarkdownFileLink.tsx": [
+    'const MARKDOWN_FILE_LINK_CLASS_NAME = "chat-markdown-file-link";',
+  ],
+  "components/ContextChip.tsx": ["text-(--context-chip-ink)", 'data-slot="context-chip-label"'],
+  "components/chat/TimelineAssistantRows.tsx": [
+    "data-fork-reply-phase={forkReplyPhase(row.projectedItem)}",
+  ],
+  "components/chat/TimelineUserMessageRow.tsx": [
+    '<div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">',
+    'data-user-message-attribution={folded ? "agent" : undefined}',
+    'data-user-message-bubble=""',
+    '"min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground"',
+    ': !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message"',
+    // FoldedMessageHeader: a button whose first child is the icon and second the label.
+    '<Icon className="size-4 shrink-0 stroke-2 text-muted-foreground" />',
+  ],
+  "components/chat/V2LifecycleRow.tsx": ['data-fork-box="agent"', "data-fork-box-title"],
+  "components/chat/SideThreadPane.tsx": ['data-fork-box={isSideChat ? undefined : "agent-pane"}'],
+  "components/chat/ProposedPlanCard.tsx": [
+    'data-fork-box="plan"',
+    "data-fork-box-title",
+    "from-card/95",
+  ],
+  "components/chat/SecretRequestCard.tsx": [
+    'data-fork-box="request"',
+    "data-fork-box-title",
+    'data-fork-box-button="main"',
+    'data-fork-box-button="second"',
+  ],
+  "components/chat/LinkRequestCard.tsx": [
+    'data-fork-box="request"',
+    "data-fork-box-title",
+    'data-fork-box-button="main"',
+    'data-fork-box-button="second"',
+  ],
+  "components/chat/FeedbackRequestCard.tsx": [
+    'data-fork-box="request"',
+    "data-fork-box-title",
+    'data-fork-box-button="main"',
+    'data-fork-box-button="second"',
+  ],
+};
+
+describe("upstream markup the reply and box rules rely on", () => {
+  it.each(Object.entries(repliesAndBoxesExpectations))("is still in %s", (file, strings) => {
+    const source = read(file);
+    for (const value of strings) expect(source, value).toContain(value);
+  });
+});
+
+describe("forkReplyPhase", () => {
+  const projected = (item: Record<string, unknown>) =>
+    ({ item }) as unknown as Parameters<typeof forkReplyPhase>[0];
+
+  it("reads the phase the provider gave an assistant message", () => {
+    expect(forkReplyPhase(projected({ type: "assistant_message", phase: "commentary" }))).toBe(
+      "commentary",
+    );
+    expect(forkReplyPhase(projected({ type: "assistant_message", phase: "final_answer" }))).toBe(
+      "final_answer",
+    );
+  });
+
+  it("gives nothing without a phase, for other items, or without an item", () => {
+    expect(forkReplyPhase(projected({ type: "assistant_message" }))).toBeUndefined();
+    expect(forkReplyPhase(projected({ type: "user_message" }))).toBeUndefined();
+    expect(forkReplyPhase(undefined)).toBeUndefined();
   });
 });

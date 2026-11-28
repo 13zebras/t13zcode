@@ -488,4 +488,236 @@
 
 /* ---- Replies and boxes (13Z-885) ---- */
 
+/* Structure inside agent replies: assistant messages, send_to_user text and the plan card, in the
+   timeline and in the subagent pane alike (both draw the same rows). The owner's own prompts sit in
+   rows with data-message-role="user" and keep the theme's colours. */
+
+/* Each nested rule is (0,2,0), like the recipe's, which beats index.css's markdown rules:
+   `:is(.chat-markdown, .composer-tiptap) h1` and blockquote are (0,1,1). */
+:root[data-fork-colors]
+  :where(
+    :is(
+        [data-message-role="assistant"],
+        [data-timeline-row-kind="sent-message"],
+        [data-timeline-row-kind="proposed-plan"]
+      )
+      .chat-markdown
+  ) {
+  & :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--fork-reply-heading);
+  }
+
+  & :where(li)::marker {
+    color: var(--fork-reply-heading);
+  }
+
+  & :where(blockquote) {
+    border-inline-start-color: var(--fork-reply-heading);
+  }
+
+  & :where(thead th) {
+    color: var(--fork-reply-heading);
+    background-color: color-mix(in oklab, var(--fork-reply-heading) 12%, transparent);
+  }
+
+  & :where(strong) {
+    color: var(--fork-reply-strong);
+  }
+
+  /* File links are context chips (ContextChip.tsx), whose text and document icon read
+     --context-chip-ink; the label (ContextChipLabel) carries the underline. */
+  & :where(.chat-markdown-file-link) {
+    --context-chip-ink: var(--fork-path);
+
+    & > [data-slot="context-chip-label"] {
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+/* The scope sits in :is() and .chat-markdown outside :where() to beat T3 Chat's light rule in
+   index.css, `html[data-theme-id="t3-chat"] { @variant light { & .chat-markdown :not(pre) > code } }`,
+   (0,3,3). */
+:root[data-fork-colors]
+  :is(
+    [data-message-role="assistant"],
+    [data-timeline-row-kind="sent-message"],
+    [data-timeline-row-kind="proposed-plan"]
+  )
+  .chat-markdown
+  :where(:not(pre) > code) {
+  color: var(--fork-reply-code);
+  background: color-mix(in oklab, var(--fork-reply-code) 15%, transparent);
+}
+
+/* .chat-markdown is outside :where() to beat index.css's
+   `.chat-markdown a:not(.chat-markdown-file-link, :has([data-slot="context-chip-label"]))`, (0,2,1).
+   Footnote marks and linked images keep upstream's no underline. */
+:root[data-fork-colors]
+  :where(
+    :is(
+      [data-message-role="assistant"],
+      [data-timeline-row-kind="sent-message"],
+      [data-timeline-row-kind="proposed-plan"]
+    )
+  )
+  .chat-markdown
+  :where(a:not(.chat-markdown-file-link):not(:has([data-slot="context-chip-label"]))) {
+  color: var(--fork-reply-link);
+
+  &:not([data-footnote-ref]):not([data-footnote-backref]):not([data-markdown-image-link]) {
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* The scope's .chat-markdown and the code block class are outside :where() to beat index.css's
+   `html[data-theme-id] :is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblock`, (0,3,1).
+   Syntax colours are left alone. */
+:root[data-fork-colors]
+  :where(
+    :is(
+      [data-message-role="assistant"],
+      [data-timeline-row-kind="sent-message"],
+      [data-timeline-row-kind="proposed-plan"]
+    )
+  )
+  .chat-markdown
+  .chat-markdown-codeblock {
+  border-color: color-mix(in oklab, var(--fork-reply-heading) 22%, transparent);
+  background-color: var(--fork-code-bg);
+}
+
+/* Notes between tool calls and the final answer, where the provider names the message's phase
+   (fork/streamColors.ts, forkReplyPhase). A reply without a phase keeps the theme's colours. */
+:root[data-fork-colors] :where([data-fork-reply-phase="commentary"] .chat-markdown) {
+  color: var(--fork-reply-commentary);
+}
+
+:root[data-fork-colors] :where([data-fork-reply-phase="final_answer"]) {
+  border-inline-start: 2px solid var(--fork-reply-heading);
+  padding-inline-start: calc(var(--spacing) * 3);
+}
+
+/* "Worked for …" (TurnFoldTimelineRow): its text and chevron. */
+:root[data-fork-colors] :where([data-timeline-row-kind="turn-fold"] button[aria-expanded]) {
+  color: var(--fork-reply-link);
+}
+
+/* Boxes. Each has its background, a 1px border tinted from its accent and a 3px accent edge:
+   bubbles on the right carry it on their outer (inline-end) side, cards on their start side. */
+
+/* The owner's prompt. bg-message is only on a bubble with text, so media-only and guest bubbles
+   keep upstream's look; automation and agent messages have their own rules below. */
+:root[data-fork-colors]
+  :where(:not([data-user-message-attribution]) > [data-user-message-bubble].bg-message) {
+  border: 1px solid color-mix(in oklab, var(--fork-user-accent) 45%, transparent);
+  border-inline-end: 3px solid var(--fork-user-accent);
+  background-color: var(--fork-user-bg);
+}
+
+/* A prompt sent by a scheduled task. Its header (FoldedMessageHeader) is icon, label, summary,
+   chevron. */
+:root[data-fork-colors]
+  :where([data-user-message-attribution="automation"] > [data-user-message-bubble]) {
+  border: 1px solid color-mix(in oklab, var(--fork-automation-accent) 45%, transparent);
+  border-inline-end: 3px solid var(--fork-automation-accent);
+  background-color: var(--fork-automation-bg);
+
+  & > button[aria-expanded] > svg:first-child,
+  & > button[aria-expanded] > svg:first-child + span {
+    color: var(--fork-automation-accent);
+  }
+
+  & > button[aria-expanded] > svg:first-child + span {
+    font-weight: 600;
+  }
+}
+
+/* A message sent by another agent: the same header, with the sender's name as its label. */
+:root[data-fork-colors]
+  :where([data-user-message-attribution="agent"] > [data-user-message-bubble]) {
+  border: 1px solid color-mix(in oklab, var(--fork-agent-accent) 45%, transparent);
+  border-inline-end: 3px solid var(--fork-agent-accent);
+  background-color: var(--fork-agent-bg);
+
+  & > button[aria-expanded] > svg:first-child,
+  & > button[aria-expanded] > svg:first-child + span {
+    color: var(--fork-agent-accent);
+  }
+}
+
+/* Delegated-thread and subagent cards (V2LifecycleRow.tsx, SubagentTimelineLink): the title and
+   the chevron. The avatar keeps its provider's icon and colour. */
+:root[data-fork-colors] :where([data-fork-box="agent"]) {
+  border: 1px solid color-mix(in oklab, var(--fork-agent-accent) 40%, transparent);
+  border-inline-start: 3px solid var(--fork-agent-accent);
+  background-color: var(--fork-agent-bg);
+
+  &:is(button):hover {
+    background-color: color-mix(in oklab, var(--fork-agent-bg), var(--fork-agent-accent) 12%);
+  }
+
+  & [data-fork-box-title],
+  & > svg:last-child {
+    color: var(--fork-agent-accent);
+  }
+}
+
+/* The subagent pane (SideThreadPane.tsx; side chats are left alone). The thread inside paints
+   bg-background, so the pane redefines --background rather than painting over it. */
+:root[data-fork-colors] :where([data-fork-box="agent-pane"]) {
+  --background: var(--fork-agent-bg);
+  border: 1px solid color-mix(in oklab, var(--fork-agent-accent) 40%, transparent);
+  border-inline-start: 3px solid var(--fork-agent-accent);
+}
+
+/* The proposed plan. --card is redefined so the fade over a collapsed plan (from-card) ends in
+   the card's own colour. */
+:root[data-fork-colors] :where([data-fork-box="plan"]) {
+  --card: var(--fork-plan-bg);
+  border: 1px solid color-mix(in oklab, var(--fork-plan-accent) 40%, transparent);
+  border-inline-start: 3px solid var(--fork-plan-accent);
+  background-color: var(--fork-plan-bg);
+
+  & [data-fork-box-title] {
+    color: var(--fork-plan-accent);
+  }
+}
+
+/* Cards that wait for the owner: secret, link and feedback requests. */
+:root[data-fork-colors] :where([data-fork-box="request"]) {
+  border: 1px solid color-mix(in oklab, var(--fork-request-accent) 40%, transparent);
+  border-inline-start: 3px solid var(--fork-request-accent);
+  background-color: var(--fork-request-bg);
+
+  & [data-fork-box-title],
+  & [data-fork-box-title] svg {
+    color: var(--fork-request-accent);
+  }
+
+  & [data-fork-box-button] {
+    border-color: color-mix(in oklab, var(--fork-request-accent) 55%, transparent);
+  }
+
+  & [data-fork-box-button="main"] {
+    background-color: var(--fork-request-button-bg);
+    color: var(--fork-request-button-text);
+    font-weight: 600;
+
+    &:hover {
+      background-color: color-mix(
+        in oklab,
+        var(--fork-request-button-bg),
+        var(--fork-request-accent) 15%
+      );
+    }
+  }
+
+  & [data-fork-box-button="second"] {
+    color: var(--fork-request-accent);
+  }
+}
+
 /* ---- Work log (13Z-886) ---- */

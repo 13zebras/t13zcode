@@ -180,7 +180,7 @@ function PendingSecretRequestForm(props: {
     />
   );
   const saveButton = (
-    <Button type="submit" disabled={submitting || !canSave}>
+    <Button type="submit" disabled={submitting || !canSave} data-fork-box-button="main">
       <T>Save securely</T>
     </Button>
   );
@@ -188,6 +188,7 @@ function PendingSecretRequestForm(props: {
   return (
     <form
       data-v2-item-type={item.type}
+      data-fork-box="request"
       className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-4"
       onSubmit={onSubmit}
       autoComplete="off"
@@ -204,9 +205,15 @@ function PendingSecretRequestForm(props: {
     >
       <div className="flex min-w-0 flex-col gap-1">
         {multiple ? (
-          <p className="text-sm font-medium text-foreground">{item.label}</p>
+          <p className="text-sm font-medium text-foreground" data-fork-box-title="">
+            {item.label}
+          </p>
         ) : (
-          <label htmlFor={inputId(0)} className="text-sm font-medium text-foreground">
+          <label
+            htmlFor={inputId(0)}
+            className="text-sm font-medium text-foreground"
+            data-fork-box-title=""
+          >
             {item.label}
           </label>
         )}
@@ -293,6 +300,7 @@ function PendingSecretRequestForm(props: {
             size="xs"
             variant="ghost-muted"
             disabled={submitting}
+            data-fork-box-button="second"
             onClick={() => void send({ type: "decline" })}
           >
             <T>Decline</T>
