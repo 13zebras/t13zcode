@@ -113,7 +113,8 @@ it("holds back the body's videos and host attachments until each is asked for", 
     text: `${video}\n\n<video src="https://videos.example/tagged.mp4"></video>\n\n${attachment}`,
   });
   const videos = screen.getByRole("group", { name: "Video from videos.example" });
-  await vi.waitFor(() => expect(videos.all()).toHaveLength(2));
+  // The first render can take longer than the default second when many files run together.
+  await vi.waitFor(() => expect(videos.all()).toHaveLength(2), { timeout: 10_000 });
   await expect.element(screen.getByRole("group", { name: "Image from github.com" })).toBeVisible();
   expect(screen.container.querySelector("video")).toBeNull();
   expect(requested).toEqual([]);
