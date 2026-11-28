@@ -26,6 +26,7 @@ import {
 import { useAssetUrlState } from "../../assets/assetUrls";
 import { cn } from "~/lib/utils";
 import { TimelineRowCtx } from "./timelineRowContext";
+import { hidesExternalToolLogo } from "../../fork/externalIcons";
 
 export const failedToolIconClassName = "text-tool-error-icon/40";
 
@@ -84,7 +85,7 @@ export function ToolActivityIconView(props: {
 }) {
   const { resolvedTheme } = use(TimelineRowCtx);
   const fallbackClassName = cn(props.className, props.muted && "opacity-70 light:brightness-60");
-  if (!props.icon) {
+  if (!props.icon || hidesExternalToolLogo(props.icon)) {
     return <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />;
   }
   if (props.icon._tag === "website") {

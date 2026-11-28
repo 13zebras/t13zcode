@@ -29,6 +29,13 @@ const policy = {
   relayTracing: false,
   /** After five prompts, checks with the server's `gh` login whether you starred upstream, then asks. */
   githubStarPrompt: false,
+  /**
+   * Icons fetched from other hosts: Google's favicon service for chat links and browser tabs, a
+   * site's `/favicon.ico` and provider-supplied logos on tool rows, and ACP registry agent icons.
+   * Off, those show the app's bundled icons. Inline icons, project icons from disk and favicons the
+   * built-in browser captured from pages you opened stay.
+   */
+  externalIcons: false,
 } satisfies Record<string, boolean>;
 
 // Typed as plain booleans so code and tests treat each switch as a setting, not a literal.

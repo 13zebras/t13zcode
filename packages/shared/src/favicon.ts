@@ -1,3 +1,5 @@
+import { localToolActivityFaviconUrl } from "./fork/externalIcons.ts";
+import { forkPolicy } from "./fork/policy.ts";
 import { isPublicFaviconHost } from "./hostClassification.ts";
 
 function faviconUrlForPage(rawUrl: string | null | undefined, _size = 32): string | null {
@@ -56,6 +58,7 @@ export function toolActivityFaviconUrl(
   appearance: "light" | "dark",
   size = 32,
 ): string | null {
+  if (!forkPolicy.externalIcons) return localToolActivityFaviconUrl(icon, appearance);
   if (appearance === "dark") {
     return (
       explicitFaviconUrl(icon.faviconUrlDark) ??
@@ -72,7 +75,7 @@ export function toolActivityFaviconUrl(
 }
 
 export function faviconUrlForOrigin(rawUrl: string | null | undefined, size = 32): string | null {
-  if (!rawUrl) return null;
+  if (!rawUrl || !forkPolicy.externalIcons) return null;
   try {
     const url = new URL(rawUrl);
     if (!url.hostname) return null;
