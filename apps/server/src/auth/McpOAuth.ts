@@ -19,6 +19,7 @@ import {
   type RuntimeMode,
 } from "@t3tools/contracts";
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -240,6 +241,8 @@ export class McpOAuth extends Context.Service<
   }
 >()("t3/auth/McpOAuth") {}
 
+const OUTSIDE_AGENTS_OFF = "This app does not let agents in other apps connect.";
+
 const redirectWith = (
   redirectUri: string,
   params: Record<string, string | Redacted.Redacted<string> | undefined>,
@@ -356,6 +359,12 @@ const make = Effect.gen(function* () {
             'Linked environments is off on that machine. Turn it on in its Settings → Labs, or without a desktop, set "linkedEnvironmentsEnabled": true in userdata/settings.json in its T3 home (~/.t3 by default).',
         });
       }
+      if (!peerLink && !forkPolicy.mcpForOtherApps) {
+        return yield* new AuthMcpRegistrationError({
+          error: "invalid_client_metadata",
+          error_description: OUTSIDE_AGENTS_OFF,
+        });
+      }
       const clientId = yield* signClientId(name, redirectUris, peerLink);
       if (
         redirectUris.length > MAX_UNBOUNDED_CLIENT_ID_REDIRECT_URIS &&
@@ -383,6 +392,9 @@ const make = Effect.gen(function* () {
       return yield* new McpOAuthPageError({
         description: "This sign-in link names an unknown app. Start the sign-in again from it.",
       });
+    }
+    if (!client.peerLink && !forkPolicy.mcpForOtherApps) {
+      return yield* new McpOAuthPageError({ description: OUTSIDE_AGENTS_OFF });
     }
     const redirectUri = request.redirect_uri;
     if (

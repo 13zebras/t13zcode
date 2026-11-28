@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { hasCloudPublicConfig } from "./publicConfig.ts";
 
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
+
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();

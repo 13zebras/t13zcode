@@ -4,6 +4,7 @@ import {
   type DesktopServerExposureMode,
   type DesktopUpdateChannel,
 } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import * as Context from "effect/Context";
@@ -217,8 +218,9 @@ function normalizeDesktopSettingsDocument(
   const parsedUpdateChannel = Option.fromNullishOr(parsed.updateChannel);
   const isLegacySettings = parsed.updateChannelConfiguredByUser === undefined;
   const updateChannelConfiguredByUser =
-    parsed.updateChannelConfiguredByUser === true ||
-    (isLegacySettings && Option.contains(parsedUpdateChannel, "nightly"));
+    forkPolicy.updateTrackSwitch &&
+    (parsed.updateChannelConfiguredByUser === true ||
+      (isLegacySettings && Option.contains(parsedUpdateChannel, "nightly")));
 
   const wslBackendEnabled =
     parsed.wslBackendEnabled === true ||
@@ -230,8 +232,10 @@ function normalizeDesktopSettingsDocument(
     mainWindowBounds,
     mainWindowMaximized: mainWindowBounds !== null && parsed.mainWindowMaximized === true,
     serverExposureMode:
-      parsed.serverExposureMode === "network-accessible" ? "network-accessible" : "local-only",
-    tailscaleServeEnabled: parsed.tailscaleServeEnabled === true,
+      forkPolicy.networkAccess && parsed.serverExposureMode === "network-accessible"
+        ? "network-accessible"
+        : "local-only",
+    tailscaleServeEnabled: forkPolicy.tailscaleServe && parsed.tailscaleServeEnabled === true,
     tailscaleServePort: normalizeTailscaleServePort(parsed.tailscaleServePort),
     updateChannel: updateChannelConfiguredByUser
       ? Option.getOrElse(parsedUpdateChannel, () => defaultSettings.updateChannel)
@@ -294,6 +298,7 @@ function setServerExposureMode(
   settings: DesktopSettings,
   requestedMode: DesktopServerExposureMode,
 ): DesktopSettings {
+  if (!forkPolicy.networkAccess) requestedMode = "local-only";
   return settings.serverExposureMode === requestedMode
     ? settings
     : {
@@ -322,6 +327,7 @@ function setTailscaleServe(
   settings: DesktopSettings,
   input: { readonly enabled: boolean; readonly port: Option.Option<number> },
 ): DesktopSettings {
+  if (!forkPolicy.tailscaleServe) input = { ...input, enabled: false };
   const port = Option.match(input.port, {
     onNone: () => settings.tailscaleServePort,
     onSome: normalizeTailscaleServePort,
@@ -339,6 +345,7 @@ function setUpdateChannel(
   settings: DesktopSettings,
   requestedChannel: DesktopUpdateChannel,
 ): DesktopSettings {
+  if (!forkPolicy.updateTrackSwitch) return settings;
   return settings.updateChannel === requestedChannel
     ? settings
     : {

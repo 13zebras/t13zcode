@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./fork/features": {
+      "types": "./src/fork/features.ts",
+      "import": "./src/fork/features.ts"
+    },
     "./fork/identity": {
       "types": "./src/fork/identity.ts",
       "import": "./src/fork/identity.ts"
@@ -14,6 +18,10 @@
     "./fork/providerTelemetry": {
       "types": "./src/fork/providerTelemetry.ts",
       "import": "./src/fork/providerTelemetry.ts"
+    },
+    "./fork/testing": {
+      "types": "./src/fork/testing.ts",
+      "import": "./src/fork/testing.ts"
     },
     "./png": {
       "types": "./src/png.ts",

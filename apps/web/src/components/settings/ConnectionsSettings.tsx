@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -1389,12 +1390,12 @@ function ConnectionsSettingsContent({
             ) : null}
             {canManageLocalBackend && desktopBridge ? (
               <>
-                {renderNetworkAccessRow()}
-                {renderEndpointRows()}
-                {renderTailscaleRow()}
+                {forkPolicy.networkAccess ? renderNetworkAccessRow() : null}
+                {forkPolicy.networkAccess ? renderEndpointRows() : null}
+                {forkPolicy.tailscaleServe ? renderTailscaleRow() : null}
                 {renderWslRow()}
               </>
-            ) : canManageLocalBackend ? (
+            ) : canManageLocalBackend && forkPolicy.networkAccess ? (
               renderDisabledNetworkAccessRow()
             ) : null}
             {canReadRelay || canManageRelay ? (
@@ -1860,17 +1861,19 @@ function ConnectionsSettingsContent({
               <ServerUpdatesAction targets={savedServerUpdateTargets} variant="ghost-muted" />
             ) : null}
             {/* Actions on several machines at once, such as linking several, go here. */}
-            <AddEnvironmentDialog
-              key={`${addPrefill?.environmentId ?? "any"}:${addBackendHost}`}
-              open={addBackendDialogOpen || addPrefill !== null}
-              prefill={addPrefill}
-              routeTarget={routeTarget}
-              initialHost={addBackendHost}
-              error={savedBackendError}
-              savedEnvironments={savedEnvironments}
-              onOpenChange={handleAddBackendDialogOpenChange}
-              onErrorChange={setSavedBackendError}
-            />
+            {forkPolicy.remoteEnvironments ? (
+              <AddEnvironmentDialog
+                key={`${addPrefill?.environmentId ?? "any"}:${addBackendHost}`}
+                open={addBackendDialogOpen || addPrefill !== null}
+                prefill={addPrefill}
+                routeTarget={routeTarget}
+                initialHost={addBackendHost}
+                error={savedBackendError}
+                savedEnvironments={savedEnvironments}
+                onOpenChange={handleAddBackendDialogOpenChange}
+                onErrorChange={setSavedBackendError}
+              />
+            ) : null}
           </div>
         }
       >
