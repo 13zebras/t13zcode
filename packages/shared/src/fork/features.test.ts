@@ -2,6 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   forkFeatureOffMessage,
+  forkKeepsProvider,
+  forkKeepsSourceControlHost,
+  forkProviderOffReason,
   withForkFeatureSettings,
   withoutForkCloudConfig,
 } from "@t3tools/shared/fork/features";
@@ -70,6 +73,8 @@ describe("withUpstreamPolicy", () => {
     expect(Object.keys(upstream.forkPolicy)).toEqual(Object.keys(forkPolicy));
     expect(Object.values(upstream.forkPolicy).every((value) => value === true)).toBe(true);
     expect(upstream).toHaveProperty("other", 1);
+    expect(upstream.forkProviderDrivers).toContain("cursor");
+    expect(upstream.forkSourceControlHosts).toContain("bitbucket");
   });
 });
 
@@ -78,5 +83,45 @@ describe("forkFeatureOffMessage", () => {
     expect(forkFeatureOffMessage("voice and dictation")).toBe(
       "T13Z Code has voice and dictation turned off.",
     );
+  });
+});
+
+describe("forkKeepsProvider", () => {
+  it("keeps Codex, Claude, Antigravity, OpenCode and Pi and hides the rest", () => {
+    for (const driver of ["codex", "claudeAgent", "antigravity", "opencode", "pi"]) {
+      expect(forkKeepsProvider(driver), driver).toBe(true);
+    }
+    for (const driver of ["cursor", "grok", "kiro", "muse", "fx", "acpRegistry"]) {
+      expect(forkKeepsProvider(driver), driver).toBe(false);
+    }
+  });
+
+  it("keeps the ACP registry in a dev build, which runs the Replay (dev) provider", () => {
+    expect(forkKeepsProvider("acpRegistry", true)).toBe(true);
+    expect(forkKeepsProvider("cursor", true)).toBe(false);
+  });
+
+  it("says the fork turned a hidden provider off", () => {
+    expect(forkProviderOffReason("cursor", "Cursor")).toBe(
+      "T13Z Code has the Cursor provider turned off.",
+    );
+    expect(forkProviderOffReason("codex", "Codex")).toBeUndefined();
+  });
+});
+
+describe("forkKeepsSourceControlHost", () => {
+  it("keeps GitHub and GitLab and hides every other host", () => {
+    expect(forkKeepsSourceControlHost("github")).toBe(true);
+    expect(forkKeepsSourceControlHost("gitlab")).toBe(true);
+    for (const kind of [
+      "bitbucket",
+      "azure-devops",
+      "forgejo",
+      "gitcafe",
+      "cursor-origin",
+      "tanstack-source",
+    ]) {
+      expect(forkKeepsSourceControlHost(kind), kind).toBe(false);
+    }
   });
 });

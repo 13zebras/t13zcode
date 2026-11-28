@@ -1,5 +1,5 @@
 import { forkIdentity } from "./identity.ts";
-import { forkPolicy } from "./policy.ts";
+import { forkPolicy, forkProviderDrivers, forkSourceControlHosts } from "./policy.ts";
 
 interface FeatureSettings {
   readonly guestSharingEnabled: boolean;
@@ -44,3 +44,18 @@ const CLOUD_KEY = /^(?:VITE_|EXPO_PUBLIC_)?(?:T3CODE_)?(?:CLERK|RELAY)_/u;
 /** What a server or desktop refusal says about a feature the fork turns off. */
 export const forkFeatureOffMessage = (feature: string) =>
   `${forkIdentity.appName} has ${feature} turned off.`;
+
+const ACP_REGISTRY_DRIVER = "acpRegistry";
+
+/**
+ * Whether the fork shows a provider driver. `devBuild` keeps the ACP registry driver too, since
+ * the Replay (dev) provider that dev servers seed runs on it.
+ */
+export const forkKeepsProvider = (driver: string, devBuild = false) =>
+  forkProviderDrivers.includes(driver) || (devBuild && driver === ACP_REGISTRY_DRIVER);
+
+/** What the server says about a provider the fork hides, or undefined when it is kept. */
+export const forkProviderOffReason = (driver: string, label: string, devBuild = false) =>
+  forkKeepsProvider(driver, devBuild) ? undefined : forkFeatureOffMessage(`the ${label} provider`);
+
+export const forkKeepsSourceControlHost = (kind: string) => forkSourceControlHosts.includes(kind);

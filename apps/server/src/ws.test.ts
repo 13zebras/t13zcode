@@ -204,6 +204,14 @@ import {
 } from "./ws.ts";
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@t3tools/shared/fork/policy")>();
+  const { forkProviderDrivers } = (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(
+    actual,
+  );
+  return { ...actual, forkProviderDrivers };
+});
+
 const snapshotConfig = (fields: Partial<ServerConfig>) =>
   ({ availableEditors: [], settings: {}, ...fields }) as unknown as ServerConfig;
 
