@@ -40,8 +40,9 @@ export function withoutForkCloudConfig<T extends Record<string, string | undefin
 const CLOUD_KEY = /^(?:VITE_|EXPO_PUBLIC_)?(?:T3CODE_)?(?:CLERK|RELAY)_/u;
 
 /**
- * Client RPC methods the server refuses per switch. Pull request pages keep every method the
- * thread-row badge, thread details, composer and diff comments also call.
+ * Client RPC methods the server refuses per switch. Pull request pages refuse only methods the
+ * hidden page, panels and review guides call; FORK.md lists the methods kept for other features.
+ * Agent tools call the services directly, so they are unaffected.
  */
 const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArray<string>]> = [
   [
@@ -68,7 +69,26 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
   [
     forkPolicy.pullRequestPages,
     "The pull requests page and review guides are",
-    ["pullRequests.listStats", "pullRequests.reviewGuide", "pullRequests.generateReviewGuide"],
+    [
+      "pullRequests.listStats",
+      "pullRequests.reviewGuide",
+      "pullRequests.generateReviewGuide",
+      "pullRequests.threadComments",
+      "pullRequests.diffFileContents",
+      "pullRequests.filesViewed",
+      "pullRequests.setFilesViewed",
+      "pullRequests.update",
+      "pullRequests.comment",
+      "pullRequests.updateComment",
+      "pullRequests.submitReview",
+      "pullRequests.replyToThread",
+      "pullRequests.setThreadResolution",
+      "pullRequests.setReaction",
+      "pullRequests.reviewerCandidates",
+      "pullRequests.requestReviewers",
+      "pullRequests.labelCandidates",
+      "pullRequests.setLabels",
+    ],
   ],
   [
     forkPolicy.workflows,

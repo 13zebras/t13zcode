@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  AuthSourceControlWriteScope,
   EnvironmentAuthorizationError,
   RpcScopeAuthorization,
   WS_METHODS,
@@ -38,7 +39,11 @@ const callThroughAuthorization = (method: string) =>
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      RpcAuthorization.layer([AuthOrchestrationReadScope, AuthOrchestrationOperateScope]),
+      RpcAuthorization.layer([
+        AuthOrchestrationReadScope,
+        AuthOrchestrationOperateScope,
+        AuthSourceControlWriteScope,
+      ]),
     ),
     Effect.catch((error) =>
       Effect.succeed(isAuthorizationError(error) ? error.message : String(error)),
@@ -70,6 +75,12 @@ it.effect("refuses each switched-off area's RPC methods, naming the app, before 
         yield* callThroughAuthorization(WS_METHODS.pullRequestsGenerateReviewGuide),
       ),
     );
+    assert.isTrue(
+      refusedWhileOff(
+        forkPolicy.pullRequestPages,
+        yield* callThroughAuthorization(WS_METHODS.pullRequestsComment),
+      ),
+    );
   }),
 );
 
@@ -81,6 +92,9 @@ it.effect("keeps the RPC methods the pull request badge and scheduled tasks use"
       WS_METHODS.pullRequestsSubscribeRefreshes,
       WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes,
       WS_METHODS.pullRequestsList,
+      WS_METHODS.pullRequestsFilterOptions,
+      WS_METHODS.pullRequestsRunAction,
+      WS_METHODS.pullRequestsLinkedThreads,
       WS_METHODS.scheduledTasksSubscribe,
     ]) {
       assert.equal(yield* callThroughAuthorization(method), "handled", method);

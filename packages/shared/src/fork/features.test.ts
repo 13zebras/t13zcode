@@ -9,6 +9,51 @@ import {
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { withUpstreamPolicy } from "@t3tools/shared/fork/testing";
 
+// Called only from the Pull requests page, the pull request and linked-items panels and review
+// guides.
+const PULL_REQUEST_PAGE_METHODS = [
+  WS_METHODS.pullRequestsListStats,
+  WS_METHODS.pullRequestsReviewGuide,
+  WS_METHODS.pullRequestsGenerateReviewGuide,
+  WS_METHODS.pullRequestsThreadComments,
+  WS_METHODS.pullRequestsDiffFileContents,
+  WS_METHODS.pullRequestsFilesViewed,
+  WS_METHODS.pullRequestsSetFilesViewed,
+  WS_METHODS.pullRequestsUpdate,
+  WS_METHODS.pullRequestsComment,
+  WS_METHODS.pullRequestsUpdateComment,
+  WS_METHODS.pullRequestsSubmitReview,
+  WS_METHODS.pullRequestsReplyToThread,
+  WS_METHODS.pullRequestsSetThreadResolution,
+  WS_METHODS.pullRequestsSetReaction,
+  WS_METHODS.pullRequestsReviewerCandidates,
+  WS_METHODS.pullRequestsRequestReviewers,
+  WS_METHODS.pullRequestsLabelCandidates,
+  WS_METHODS.pullRequestsSetLabels,
+];
+
+// Also called by the thread-row badge, thread details, composer and diff-comment mentions, link
+// previews, prompt links or the client's pull request routing.
+const PULL_REQUEST_KEPT_METHODS = [
+  WS_METHODS.pullRequestsList,
+  WS_METHODS.pullRequestsFilterOptions,
+  WS_METHODS.pullRequestsSummary,
+  WS_METHODS.pullRequestsRouting,
+  WS_METHODS.pullRequestsRoutingIdentity,
+  WS_METHODS.pullRequestsStack,
+  WS_METHODS.pullRequestsLinkedThreads,
+  WS_METHODS.pullRequestsDetail,
+  WS_METHODS.pullRequestsPreview,
+  WS_METHODS.pullRequestsChecks,
+  WS_METHODS.pullRequestsActivity,
+  WS_METHODS.pullRequestsChangeBreakdown,
+  WS_METHODS.pullRequestsRunAction,
+  WS_METHODS.pullRequestsInvalidate,
+  WS_METHODS.pullRequestsReportState,
+  WS_METHODS.pullRequestsSubscribeRefreshes,
+  WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes,
+];
+
 describe("withForkFeatureSettings", () => {
   it("keeps a stored setting on only while its switch is on", () => {
     const stored = {
@@ -108,22 +153,22 @@ describe("fork product areas", () => {
     );
     const expected =
       (forkPolicy.issues ? 0 : 15) +
-      (forkPolicy.pullRequestPages ? 0 : 3) +
+      (forkPolicy.pullRequestPages ? 0 : PULL_REQUEST_PAGE_METHODS.length) +
       (forkPolicy.workflows ? 0 : 10);
     expect(refused).toHaveLength(expected);
-    expect(
-      refused.filter(
-        (method) =>
-          method.startsWith("scheduledTasks.") ||
-          [
-            WS_METHODS.pullRequestsSummary,
-            WS_METHODS.pullRequestsChecks,
-            WS_METHODS.pullRequestsList,
-            WS_METHODS.pullRequestsDetail,
-            WS_METHODS.pullRequestsSubscribeRefreshes,
-            WS_METHODS.pullRequestsFilterOptions,
-          ].includes(method as never),
-      ),
-    ).toEqual([]);
+    expect(refused.filter((method) => method.startsWith("scheduledTasks."))).toEqual([]);
+  });
+
+  it("refuses the methods only the pull request page and panels call, and keeps the rest", () => {
+    const pullRequestMethods = Object.values(WS_METHODS).filter((method) =>
+      method.startsWith("pullRequests."),
+    );
+    expect([...PULL_REQUEST_PAGE_METHODS, ...PULL_REQUEST_KEPT_METHODS].toSorted()).toEqual(
+      pullRequestMethods.toSorted(),
+    );
+    for (const method of PULL_REQUEST_PAGE_METHODS)
+      expect(forkRefusedRpcMethod(method) !== undefined, method).toBe(!forkPolicy.pullRequestPages);
+    for (const method of PULL_REQUEST_KEPT_METHODS)
+      expect(forkRefusedRpcMethod(method), method).toBeUndefined();
   });
 });
