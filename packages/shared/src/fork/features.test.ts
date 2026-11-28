@@ -126,8 +126,10 @@ describe("withUpstreamPolicy", () => {
     expect(Object.keys(upstream.forkPolicy)).toEqual(Object.keys(forkPolicy));
     expect(Object.values(upstream.forkPolicy).every((value) => value === true)).toBe(true);
     expect(upstream).toHaveProperty("other", 1);
-    expect(upstream.forkProviderDrivers).toContain("cursor");
-    expect(upstream.forkSourceControlHosts).toContain("bitbucket");
+    expect(upstream.forkProviderDrivers.includes("cursor")).toBe(true);
+    expect(upstream.forkSourceControlHosts.includes("bitbucket")).toBe(true);
+    expect(upstream.forkProviderDrivers.includes("made-up")).toBe(true);
+    expect(upstream.forkSourceControlHosts.includes("made-up")).toBe(true);
   });
 });
 
