@@ -12,6 +12,11 @@ import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RightPanelTabs, type RightPanelTabsProps } from "./RightPanelTabs";
 import { subscribePreviewAction } from "./preview/previewActionBus";
 
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
+
 const navigateHistory = vi.hoisted(() => vi.fn());
 vi.mock("../navigationHistory", () => ({ canNavigateHistory: () => true, navigateHistory }));
 

@@ -1,10 +1,16 @@
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 
 import {
   AGENT_FEEDBACK_INSTRUCTIONS,
   buildRuntimeInstructions,
   PULL_REQUEST_LINKING_INSTRUCTIONS,
 } from "./runtimeInstructions.ts";
+
+// Every fork switch on and upstream's provider list, as upstream ships.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 
 describe("buildRuntimeInstructions", () => {
   it("leaves PR linking to a session that already carries it, and keeps runtime identity", () => {

@@ -4011,6 +4011,8 @@
   "d395686a462b77d2": "ターミナルドロワーの切り替え ({shortcut})",
   "c2fdb28a7ae3921b": "ターミナルドロワーを利用できません",
   "8acd97d5e80bddd3": "右パネルの切り替え",
+  "ae4201340e2977d3": "オフ",
+  "2967093c8a5c28d0": "この機能は {appName} ではオフになっています。",
   "fdc7805c136f3f7b": "右パネルの切り替え ({shortcut})",
   "d47ad54e98d33190": "右パネルを利用できません",
   "7e4b0afa9879fd43": "パネルのサイズを戻す",
@@ -7677,6 +7679,7 @@
   "fd10d26cf062a1f3": "リンクを作成",
   "1565dfce5dec4b82": "ペアリングリンクを作成",
   "b40e476b23c85e10": "別のデバイスが承認済みクライアントとしてこのバックエンドとペアリングするための、ワンタイムリンクを生成します。",
+  "d086a4e6e1e94a3b": "この Mac のブラウザーが承認済みクライアントとしてこのバックエンドとペアリングするための、ワンタイムリンクを生成します。",
   "f9688fef8cc2ff10": "クライアントのラベル (省略可)",
   "f65d50129cd76fd7": "ペアリングしたクライアントができる操作を制限します。",
   "4e3d361728cb9b37": "読み取り専用",
@@ -13035,5 +13038,6 @@
   "8d352025c2548e7f": "Work log font",
   "dede581dd82c7cbd": "typography family size tool calls commands activity",
   "89639cfc970f65af": "Menus and chrome font",
-  "65e57e9e46fb0612": "typography family size menus command palette top bar header"
+  "65e57e9e46fb0612": "typography family size menus command palette top bar header",
+  "3af09db49be76448": "{app} has the {provider} provider turned off."
 }

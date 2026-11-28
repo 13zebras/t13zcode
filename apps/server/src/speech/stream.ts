@@ -16,6 +16,10 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as SpeechService from "./SpeechService.ts";
+import { forkFeatureOffMessage } from "@t3tools/shared/fork/features";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
+
+const VOICE_OFF = forkFeatureOffMessage("voice and dictation");
 
 // A recording client streams audio continuously; behind a proxy a vanished
 // client never closes the server side, so silence is the only sign it is gone.
@@ -122,6 +126,7 @@ export const speechStreamRouteLayer = Layer.unwrap(
       "GET",
       SPEECH_STREAM_PATH,
       Effect.gen(function* () {
+        if (!forkPolicy.voice) return HttpServerResponse.text(VOICE_OFF, { status: 403 });
         const request = yield* HttpServerRequest.HttpServerRequest;
         const session = yield* auth
           .authenticateWebSocketUpgrade(request, "media")

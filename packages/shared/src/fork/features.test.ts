@@ -1,8 +1,62 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { withForkFeatureSettings, withoutForkCloudConfig } from "@t3tools/shared/fork/features";
+import { WS_METHODS } from "@t3tools/contracts";
+import {
+  forkFeatureOffMessage,
+  forkRefusedRpcMethod,
+  forkKeepsProvider,
+  forkKeepsSourceControlHost,
+  forkProviderOffReason,
+  withForkFeatureSettings,
+  withoutForkCloudConfig,
+} from "@t3tools/shared/fork/features";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { withUpstreamPolicy } from "@t3tools/shared/fork/testing";
+
+// Called only from the Pull requests page, the pull request and linked-items panels and review
+// guides.
+const PULL_REQUEST_PAGE_METHODS = [
+  WS_METHODS.pullRequestsListStats,
+  WS_METHODS.pullRequestsReviewGuide,
+  WS_METHODS.pullRequestsGenerateReviewGuide,
+  WS_METHODS.pullRequestsThreadComments,
+  WS_METHODS.pullRequestsDiffFileContents,
+  WS_METHODS.pullRequestsFilesViewed,
+  WS_METHODS.pullRequestsSetFilesViewed,
+  WS_METHODS.pullRequestsUpdate,
+  WS_METHODS.pullRequestsComment,
+  WS_METHODS.pullRequestsUpdateComment,
+  WS_METHODS.pullRequestsSubmitReview,
+  WS_METHODS.pullRequestsReplyToThread,
+  WS_METHODS.pullRequestsSetThreadResolution,
+  WS_METHODS.pullRequestsSetReaction,
+  WS_METHODS.pullRequestsReviewerCandidates,
+  WS_METHODS.pullRequestsRequestReviewers,
+  WS_METHODS.pullRequestsLabelCandidates,
+  WS_METHODS.pullRequestsSetLabels,
+];
+
+// Also called by the thread-row badge, thread details, composer and diff-comment mentions, link
+// previews, prompt links or the client's pull request routing.
+const PULL_REQUEST_KEPT_METHODS = [
+  WS_METHODS.pullRequestsList,
+  WS_METHODS.pullRequestsFilterOptions,
+  WS_METHODS.pullRequestsSummary,
+  WS_METHODS.pullRequestsRouting,
+  WS_METHODS.pullRequestsRoutingIdentity,
+  WS_METHODS.pullRequestsStack,
+  WS_METHODS.pullRequestsLinkedThreads,
+  WS_METHODS.pullRequestsDetail,
+  WS_METHODS.pullRequestsPreview,
+  WS_METHODS.pullRequestsChecks,
+  WS_METHODS.pullRequestsActivity,
+  WS_METHODS.pullRequestsChangeBreakdown,
+  WS_METHODS.pullRequestsRunAction,
+  WS_METHODS.pullRequestsInvalidate,
+  WS_METHODS.pullRequestsReportState,
+  WS_METHODS.pullRequestsSubscribeRefreshes,
+  WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes,
+];
 
 describe("withForkFeatureSettings", () => {
   it("keeps a stored setting on only while its switch is on", () => {
@@ -10,12 +64,22 @@ describe("withForkFeatureSettings", () => {
       guestSharingEnabled: true,
       linkedEnvironmentsEnabled: true,
       enablePreviewTunnel: true,
+      enableDeviceSupport: true,
+      enableAgentDeviceAccess: true,
+      simlockDeviceHostsEnabled: true,
+      workflowsEnabled: false,
+      reviewGuidesEnabled: false,
       other: "kept",
     };
     expect(withForkFeatureSettings(stored)).toEqual({
       guestSharingEnabled: forkPolicy.guestLinks,
       linkedEnvironmentsEnabled: forkPolicy.remoteEnvironments,
       enablePreviewTunnel: forkPolicy.previewTunnel,
+      enableDeviceSupport: forkPolicy.devices,
+      enableAgentDeviceAccess: forkPolicy.devices,
+      simlockDeviceHostsEnabled: forkPolicy.devices,
+      workflowsEnabled: false,
+      reviewGuidesEnabled: false,
       other: "kept",
     });
   });
@@ -25,6 +89,11 @@ describe("withForkFeatureSettings", () => {
       guestSharingEnabled: false,
       linkedEnvironmentsEnabled: false,
       enablePreviewTunnel: false,
+      enableDeviceSupport: false,
+      enableAgentDeviceAccess: false,
+      simlockDeviceHostsEnabled: false,
+      workflowsEnabled: false,
+      reviewGuidesEnabled: false,
     };
     expect(withForkFeatureSettings(off)).toBe(off);
   });
@@ -57,5 +126,117 @@ describe("withUpstreamPolicy", () => {
     expect(Object.keys(upstream.forkPolicy)).toEqual(Object.keys(forkPolicy));
     expect(Object.values(upstream.forkPolicy).every((value) => value === true)).toBe(true);
     expect(upstream).toHaveProperty("other", 1);
+    expect(upstream.forkProviderDrivers.includes("cursor")).toBe(true);
+    expect(upstream.forkSourceControlHosts.includes("bitbucket")).toBe(true);
+    expect(upstream.forkProviderDrivers.includes("made-up")).toBe(true);
+    expect(upstream.forkSourceControlHosts.includes("made-up")).toBe(true);
+  });
+});
+
+describe("forkFeatureOffMessage", () => {
+  it("names the fork as the one that turned the feature off", () => {
+    expect(forkFeatureOffMessage("voice and dictation")).toBe(
+      "T13Z Code has voice and dictation turned off.",
+    );
+  });
+});
+
+describe("fork product areas", () => {
+  it("turns off stored workflows and review guides only while their switches are off", () => {
+    const stored = {
+      guestSharingEnabled: false,
+      linkedEnvironmentsEnabled: false,
+      enablePreviewTunnel: false,
+      enableDeviceSupport: false,
+      enableAgentDeviceAccess: false,
+      simlockDeviceHostsEnabled: false,
+      workflowsEnabled: true,
+      reviewGuidesEnabled: true,
+    };
+    expect(withForkFeatureSettings(stored)).toMatchObject({
+      workflowsEnabled: forkPolicy.workflows,
+      reviewGuidesEnabled: forkPolicy.pullRequestPages,
+    });
+    expect(stored.workflowsEnabled).toBe(true);
+  });
+
+  it("refuses each area's RPC methods, naming the app, only while its switch is off", () => {
+    expect(forkRefusedRpcMethod(WS_METHODS.issuesList) !== undefined).toBe(!forkPolicy.issues);
+    expect(forkRefusedRpcMethod(WS_METHODS.serverPrepareTriage) !== undefined).toBe(
+      !forkPolicy.issues,
+    );
+    expect(forkRefusedRpcMethod(WS_METHODS.workflowsSubscribe) !== undefined).toBe(
+      !forkPolicy.workflows,
+    );
+    expect(forkRefusedRpcMethod(WS_METHODS.pullRequestsGenerateReviewGuide) !== undefined).toBe(
+      !forkPolicy.pullRequestPages,
+    );
+    if (!forkPolicy.issues)
+      expect(forkRefusedRpcMethod(WS_METHODS.issuesList)).toContain("T13Z Code");
+  });
+
+  it("names only real RPC methods, and none the pull request badge or scheduled tasks use", () => {
+    const refused = Object.values(WS_METHODS).filter(
+      (method) => forkRefusedRpcMethod(method) !== undefined,
+    );
+    const expected =
+      (forkPolicy.issues ? 0 : 15) +
+      (forkPolicy.pullRequestPages ? 0 : PULL_REQUEST_PAGE_METHODS.length) +
+      (forkPolicy.workflows ? 0 : 10);
+    expect(refused).toHaveLength(expected);
+    expect(refused.filter((method) => method.startsWith("scheduledTasks."))).toEqual([]);
+  });
+
+  it("refuses the methods only the pull request page and panels call, and keeps the rest", () => {
+    const pullRequestMethods = Object.values(WS_METHODS).filter((method) =>
+      method.startsWith("pullRequests."),
+    );
+    expect([...PULL_REQUEST_PAGE_METHODS, ...PULL_REQUEST_KEPT_METHODS].toSorted()).toEqual(
+      pullRequestMethods.toSorted(),
+    );
+    for (const method of PULL_REQUEST_PAGE_METHODS)
+      expect(forkRefusedRpcMethod(method) !== undefined, method).toBe(!forkPolicy.pullRequestPages);
+    for (const method of PULL_REQUEST_KEPT_METHODS)
+      expect(forkRefusedRpcMethod(method), method).toBeUndefined();
+  });
+});
+
+describe("forkKeepsProvider", () => {
+  it("keeps Codex, Claude, Antigravity, OpenCode and Pi and hides the rest", () => {
+    for (const driver of ["codex", "claudeAgent", "antigravity", "opencode", "pi"]) {
+      expect(forkKeepsProvider(driver), driver).toBe(true);
+    }
+    for (const driver of ["cursor", "grok", "kiro", "muse", "fx", "acpRegistry"]) {
+      expect(forkKeepsProvider(driver), driver).toBe(false);
+    }
+  });
+
+  it("keeps the ACP registry in a dev build, which runs the Replay (dev) provider", () => {
+    expect(forkKeepsProvider("acpRegistry", true)).toBe(true);
+    expect(forkKeepsProvider("cursor", true)).toBe(false);
+  });
+
+  it("says the fork turned a hidden provider off", () => {
+    expect(forkProviderOffReason("cursor", "Cursor")).toBe(
+      "T13Z Code has the Cursor provider turned off.",
+    );
+    expect(forkProviderOffReason("codex", "Codex")).toBeUndefined();
+  });
+});
+
+describe("forkKeepsSourceControlHost", () => {
+  it("keeps GitHub and GitLab and hides every other host", () => {
+    expect(forkKeepsSourceControlHost("github")).toBe(true);
+    expect(forkKeepsSourceControlHost("gitlab")).toBe(true);
+    for (const kind of [
+      "bitbucket",
+      "azure-devops",
+      "forgejo",
+      "gitcafe",
+      "cursor-origin",
+      "tanstack-source",
+    ]) {
+      expect(forkKeepsSourceControlHost(kind), kind).toBe(false);
+    }
   });
 });

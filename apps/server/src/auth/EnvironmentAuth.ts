@@ -50,6 +50,8 @@ import { REUSABLE_DEV_SESSION_EXPIRES_AT, resolveReusableDevAuth } from "./Reusa
 import { verifyRequestDpopProof } from "./dpop.ts";
 import { DESKTOP_RENDERER_ORIGINS } from "../httpCors.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ForkAccess from "../fork/access.ts";
+import { forkKeepsConnectOff } from "../fork/connectSecrets.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import {
@@ -550,6 +552,8 @@ export class EnvironmentAuth extends Context.Service<
       readonly purpose?: "startup";
       readonly mcpApproval?: AuthMcpClientAccess;
       readonly requiresConnectApproval?: boolean;
+      /** Where the link will be opened; the fork pairs a loopback one on this Mac. */
+      readonly baseUrl?: string;
     }) => Effect.Effect<
       IssuedPairingLink,
       ServerAuthInternalError | ManagedLimits.ManagedPolicyRefusedError
@@ -586,6 +590,7 @@ export class EnvironmentAuth extends Context.Service<
     ) => Effect.Effect<boolean, ServerAuthInternalError>;
     readonly issuePairingCredential: (
       input?: AuthCreatePairingCredentialInput,
+      link?: { readonly baseUrl?: string },
     ) => Effect.Effect<
       AuthPairingCredentialResult,
       ServerAuthInternalError | ManagedLimits.ManagedPolicyRefusedError
@@ -830,6 +835,22 @@ export const make = Effect.gen(function* () {
   const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
   const devAuth = resolveReusableDevAuth(config);
 
+  // Fork hook: stored sessions and links are kept, and the ones the fork's switches turn off
+  // are refused here, when they are used, instead of revoked at start.
+  const forkRefusal = () =>
+    new ServerAuthInvalidCredentialError({ diagnostic: ForkAccess.FORK_THIS_MAC_ONLY });
+  const refuseSessionTheForkTurnsOff = <
+    S extends { readonly subject: string; readonly client: AuthClientMetadata },
+  >(
+    session: S,
+  ) =>
+    ForkAccess.forkAllowsSession({
+      ipAddress: session.client.ipAddress,
+      viaConnect: session.subject === CLOUD_CONNECT_SUBJECT,
+    })
+      ? Effect.succeed(session)
+      : Effect.fail(forkRefusal());
+
   const authenticateToken = (
     token: string,
   ): Effect.Effect<
@@ -848,6 +869,7 @@ export const make = Effect.gen(function* () {
       ),
       mapSessionVerificationErrors,
       Effect.flatMap(rejectMcpClientAudience),
+      Effect.flatMap(refuseSessionTheForkTurnsOff),
       Effect.map((session) => ({
         sessionId: session.sessionId,
         subject: session.subject,
@@ -1004,6 +1026,9 @@ export const make = Effect.gen(function* () {
         Effect.withSpan("EnvironmentAuth.createBrowserSession"),
       );
     }
+    if (!ForkAccess.forkAllowsClientAddress(requestMetadata.ipAddress)) {
+      return yield* forkRefusal();
+    }
     const revocationsAtStart = yield* Ref.get(otherSessionRevocations);
     const previousSession =
       previousSessionToken === undefined
@@ -1123,6 +1148,16 @@ export const make = Effect.gen(function* () {
   const renewAccessToken: EnvironmentAuth["Service"]["renewAccessToken"] = Effect.fn(
     "EnvironmentAuth.renewAccessToken",
   )(function* (accessToken, proofKeyThumbprint, consumeProof) {
+    // Fork hook: a session the fork refuses is not renewed, so its stored expiry stays as it is.
+    if (ForkAccess.forkRefusesSomeSessions) {
+      const sessionId = ForkAccess.claimedSessionId(accessToken);
+      const stored = (yield* sessions
+        .listActive()
+        .pipe(Effect.mapError(toSessionVerificationError))).find(
+        (active) => active.sessionId === sessionId,
+      );
+      if (stored) yield* refuseSessionTheForkTurnsOff(stored);
+    }
     const session = yield* sessions
       .renew(accessToken, {
         proofKeyThumbprint,
@@ -1143,11 +1178,18 @@ export const make = Effect.gen(function* () {
   const exchangeBootstrapCredentialForAccessToken: EnvironmentAuth["Service"]["exchangeBootstrapCredentialForAccessToken"] =
     (credential, requestedScopes, requestMetadata, input) => {
       const exchangeSince = (revocationsAtStart: number) =>
-        resolveBootstrapGrant(credential, {
-          ...input,
-          requestMetadata,
-          ...(requestedScopes !== undefined ? { requestedScopes } : {}),
-        }).pipe(
+        (ForkAccess.forkAllowsClientAddress(requestMetadata.ipAddress)
+          ? resolveBootstrapGrant(credential, {
+              ...input,
+              requestMetadata,
+              ...(requestedScopes !== undefined ? { requestedScopes } : {}),
+            })
+          : Effect.fail(forkRefusal())
+        ).pipe(
+          Effect.filterOrFail(
+            (grant) => !(forkKeepsConnectOff && grant.subject === CLOUD_CONNECT_SUBJECT),
+            forkRefusal,
+          ),
           // Every T3 Connect key that gets in is remembered, so turning approval on later
           // keeps the devices already in use and lists them for review.
           Effect.tap((grant) =>
@@ -1248,7 +1290,17 @@ export const make = Effect.gen(function* () {
     "EnvironmentAuth.createPairingLink",
   )(function* (input) {
     // The startup link is for a browser on this machine; every other link lets a device pair.
-    if (input?.purpose !== "startup" && !ManagedLimits.allowsRemoteClients(managedPolicy)) {
+    if (
+      input?.purpose !== "startup" &&
+      !ManagedLimits.allowsRemoteClients(managedPolicy) &&
+      !ForkAccess.forkAllowsLocalPairingLink(managedPolicy, {
+        baseUrl: input?.baseUrl,
+        plain:
+          (input?.subject ?? PAIRING_LINK_SUBJECT) === PAIRING_LINK_SUBJECT &&
+          input?.mcpApproval === undefined &&
+          input?.proofKeyThumbprint === undefined,
+      })
+    ) {
       return yield* ManagedLimits.refuseRemoteClients(
         managedPolicy,
         "so this server cannot create pairing links",
@@ -1426,8 +1478,12 @@ export const make = Effect.gen(function* () {
       Effect.withSpan("EnvironmentAuth.revokeOtherSessionsExcept"),
     );
 
-  const issuePairingCredential: EnvironmentAuth["Service"]["issuePairingCredential"] = (input) =>
+  const issuePairingCredential: EnvironmentAuth["Service"]["issuePairingCredential"] = (
+    input,
+    link,
+  ) =>
     createPairingLink({
+      ...(link?.baseUrl ? { baseUrl: link.baseUrl } : {}),
       scopes: input?.access
         ? mcpClientScopes(input.access)
         : (input?.scopes ?? AuthStandardClientScopes),
@@ -1592,7 +1648,11 @@ export const make = Effect.gen(function* () {
         if (websocketTicket && websocketTicket.trim().length > 0) {
           const session = yield* sessions
             .verifyWebSocketToken(websocketTicket)
-            .pipe(mapSessionVerificationErrors, Effect.flatMap(rejectMcpClientAudience));
+            .pipe(
+              mapSessionVerificationErrors,
+              Effect.flatMap(rejectMcpClientAudience),
+              Effect.flatMap(refuseSessionTheForkTurnsOff),
+            );
           if (session.audience !== undefined && session.audience !== use) {
             return yield* new ServerAuthInvalidCredentialError({
               diagnostic: `WebSocket ticket was issued for the ${session.audience} route.`,
@@ -1664,6 +1724,7 @@ export const make = Effect.gen(function* () {
     if (token === null) return Effect.fail(new ServerAuthMissingCredentialError({}));
     return sessions.verify(token).pipe(
       mapSessionVerificationErrors,
+      Effect.flatMap(refuseSessionTheForkTurnsOff),
       Effect.flatMap(
         Effect.fnUntraced(function* (session) {
           if (session.subject !== MCP_CLIENT_SUBJECT || session.method !== "bearer-access-token") {
@@ -1830,10 +1891,11 @@ const revokePairedClientsThePolicyDisallows = Effect.fn(
     readonly pairingLinks: PairingGrantStore.PairingGrantStore["Service"];
   },
 ) {
-  const remoteAllowed = ManagedLimits.allowsRemoteClients(policy);
+  // Fork hook: only a managed-policy file revokes; the fork's switches refuse at use instead.
+  const remoteAllowed = ManagedLimits.policyAllowsRemoteClients(policy);
   const disallowed = new Set<string>();
   if (!remoteAllowed) disallowed.add(LINK_PAIRED_SUBJECTS.link);
-  if (!ManagedLimits.allowsConnect(policy)) disallowed.add(LINK_PAIRED_SUBJECTS.connect);
+  if (!ManagedLimits.policyAllowsConnect(policy)) disallowed.add(LINK_PAIRED_SUBJECTS.connect);
   if (disallowed.size === 0) return;
   const sessions = (yield* stores.sessions.listActive()).filter(
     (session) =>

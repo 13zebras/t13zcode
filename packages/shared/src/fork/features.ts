@@ -1,9 +1,15 @@
-import { forkPolicy } from "./policy.ts";
+import { forkIdentity } from "./identity.ts";
+import { forkPolicy, forkProviderDrivers, forkSourceControlHosts } from "./policy.ts";
 
 interface FeatureSettings {
   readonly guestSharingEnabled: boolean;
   readonly linkedEnvironmentsEnabled: boolean;
   readonly enablePreviewTunnel: boolean;
+  readonly enableDeviceSupport: boolean;
+  readonly enableAgentDeviceAccess: boolean;
+  readonly simlockDeviceHostsEnabled: boolean;
+  readonly workflowsEnabled: boolean;
+  readonly reviewGuidesEnabled: boolean;
 }
 
 /**
@@ -15,6 +21,11 @@ export function withForkFeatureSettings<T extends FeatureSettings>(settings: T):
     guestSharingEnabled: forkPolicy.guestLinks && settings.guestSharingEnabled,
     linkedEnvironmentsEnabled: forkPolicy.remoteEnvironments && settings.linkedEnvironmentsEnabled,
     enablePreviewTunnel: forkPolicy.previewTunnel && settings.enablePreviewTunnel,
+    enableDeviceSupport: forkPolicy.devices && settings.enableDeviceSupport,
+    enableAgentDeviceAccess: forkPolicy.devices && settings.enableAgentDeviceAccess,
+    simlockDeviceHostsEnabled: forkPolicy.devices && settings.simlockDeviceHostsEnabled,
+    workflowsEnabled: forkPolicy.workflows && settings.workflowsEnabled,
+    reviewGuidesEnabled: forkPolicy.pullRequestPages && settings.reviewGuidesEnabled,
   };
   return Object.entries(clamped).every(
     ([key, value]) => settings[key as keyof FeatureSettings] === value,
@@ -33,3 +44,102 @@ export function withoutForkCloudConfig<T extends Record<string, string | undefin
 }
 
 const CLOUD_KEY = /^(?:VITE_|EXPO_PUBLIC_)?(?:T3CODE_)?(?:CLERK|RELAY)_/u;
+
+/** What a server or desktop refusal says about a feature the fork turns off. */
+export const forkFeatureOffMessage = (feature: string) =>
+  `${forkIdentity.appName} has ${feature} turned off.`;
+/**
+ * Client RPC methods the server refuses per switch. Pull request pages refuse only methods the
+ * hidden page, panels and review guides call; FORK.md lists the methods kept for other features.
+ * Agent tools call the services directly, so they are unaffected.
+ */
+const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArray<string>]> = [
+  [
+    forkPolicy.issues,
+    "Issues and issue trackers are",
+    [
+      "issues.list",
+      "issues.detail",
+      "issues.comments",
+      "issues.templates",
+      "issues.candidates",
+      "issues.create",
+      "issues.comment",
+      "issues.update",
+      "issues.setState",
+      "issues.react",
+      "issues.linkedThreads",
+      "issueTrackers.list",
+      "issueTrackers.connect",
+      "issueTrackers.bindProject",
+      "server.prepareTriage",
+    ],
+  ],
+  [
+    forkPolicy.pullRequestPages,
+    "The pull requests page and review guides are",
+    [
+      "pullRequests.listStats",
+      "pullRequests.reviewGuide",
+      "pullRequests.generateReviewGuide",
+      "pullRequests.threadComments",
+      "pullRequests.diffFileContents",
+      "pullRequests.filesViewed",
+      "pullRequests.setFilesViewed",
+      "pullRequests.update",
+      "pullRequests.comment",
+      "pullRequests.updateComment",
+      "pullRequests.submitReview",
+      "pullRequests.replyToThread",
+      "pullRequests.setThreadResolution",
+      "pullRequests.setReaction",
+      "pullRequests.reviewerCandidates",
+      "pullRequests.requestReviewers",
+      "pullRequests.labelCandidates",
+      "pullRequests.setLabels",
+    ],
+  ],
+  [
+    forkPolicy.workflows,
+    "Workflows are",
+    [
+      "workflows.subscribe",
+      "workflows.counts",
+      "workflows.get",
+      "workflows.about",
+      "workflows.answer",
+      "workflows.resume",
+      "workflows.cancel",
+      "workflows.getDefinition",
+      "workflows.saveDefinition",
+      "workflows.deleteDefinition",
+    ],
+  ],
+];
+
+const refusedRpcMethods = new Map(
+  REFUSED_RPC_METHODS.flatMap(([enabled, subject, methods]) =>
+    enabled
+      ? []
+      : methods.map((method) => [method, `${subject} turned off in ${forkIdentity.appName}.`]),
+  ),
+);
+
+/** Why the server refuses this RPC method, or `undefined` while its feature is on. */
+export const forkRefusedRpcMethod = (method: string): string | undefined =>
+  refusedRpcMethods.get(method);
+
+const ACP_REGISTRY_DRIVER = "acpRegistry";
+
+/**
+ * Whether the fork shows a provider driver. `devBuild` keeps the ACP registry driver too, since
+ * the Replay (dev) provider that dev servers seed runs on it.
+ */
+export const forkKeepsProvider = (driver: string, devBuild = false) =>
+  forkProviderDrivers.includes(driver) || (devBuild && driver === ACP_REGISTRY_DRIVER);
+
+/** What the server says about a provider the fork hides, or undefined when it is kept. */
+export const forkProviderOffReason = (driver: string, label: string, devBuild = false) =>
+  forkKeepsProvider(driver, devBuild) ? undefined : forkFeatureOffMessage(`the ${label} provider`);
+
+export const forkKeepsSourceControlHost = (kind: string) => forkSourceControlHosts.includes(kind);

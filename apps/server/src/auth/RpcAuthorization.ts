@@ -38,6 +38,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
 import type * as RpcGroup from "effect/rpc/RpcGroup";
+import { forkRefusedRpcMethod } from "@t3tools/shared/fork/features";
 import { isProviderSignOutPrompt } from "../orchestration-v2/CommandPolicy.ts";
 
 type WsRpcMethod = RpcGroup.Rpcs<typeof WsRpcGroup>["_tag"];
@@ -373,6 +374,15 @@ export const layer = (
 ) =>
   Layer.succeed(RpcScopeAuthorization)((effect, { rpc, payload }) => {
     const requiredScopes = requiredScopesForRpcCall(rpc._tag, payload);
+    const forkRefusal = forkRefusedRpcMethod(rpc._tag);
+    if (forkRefusal !== undefined) {
+      return Effect.fail(
+        new EnvironmentAuthorizationError({
+          message: forkRefusal,
+          requiredScope: requiredScopes[0] ?? requiredScopeForRpcMethod(rpc._tag),
+        }),
+      );
+    }
     const requiredScope = requiredScopes.find((scope) => !scopes.includes(scope));
     if (requiredScope !== undefined) return Effect.fail(rpcAuthorizationError(requiredScope));
     return onAuthorized === undefined

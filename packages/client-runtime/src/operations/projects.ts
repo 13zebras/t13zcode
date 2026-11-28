@@ -12,6 +12,7 @@ import type {
 } from "@t3tools/contracts";
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import { cloneUrlRepositoryPath, isScpLikeCloneUrl } from "@t3tools/shared/cloneUrl";
+import { forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import {
   isAbsolutePath,
   isExplicitRelativePath,
@@ -165,6 +166,7 @@ export function isSourceControlProviderOffered(
   offered: OfferedSourceControlProviders | undefined,
   kind: SourceControlProviderKind,
 ): boolean {
+  if (!forkKeepsSourceControlHost(kind)) return false;
   return offered?.[kind] ?? kind === sourceControlClients.get(undefined).kind;
 }
 

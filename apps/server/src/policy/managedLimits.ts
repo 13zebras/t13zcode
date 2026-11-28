@@ -63,6 +63,11 @@ const AUTH_POLICY_ACTION: Record<ServerAuthPolicy, string> = {
 /** Whether the server may run with `authPolicy`. Any policy file rules out `unsafe-no-auth`. */
 export function allowsAuthPolicy(policy: PolicyDocument, authPolicy: ServerAuthPolicy): boolean {
   if (authPolicy === "remote-reachable" && !forkPolicy.networkAccess) return false;
+  return policyAllowsAuthPolicy(policy, authPolicy);
+}
+
+/** What the managed-policy file alone allows, without the fork's switches. */
+function policyAllowsAuthPolicy(policy: PolicyDocument, authPolicy: ServerAuthPolicy): boolean {
   if (policy.document === undefined) return true;
   if (authPolicy === "unsafe-no-auth") return false;
   const clients = policy.document.limits?.clients;
@@ -80,6 +85,14 @@ export const allowsConnect = (policy: PolicyDocument) =>
   forkPolicy.cloudSignIn &&
   policy.document?.limits?.connect !== false &&
   allowsRemoteClients(policy);
+
+/** `allowsRemoteClients` by the managed-policy file alone, so a fork switch never revokes. */
+export const policyAllowsRemoteClients = (policy: PolicyDocument) =>
+  policyAllowsAuthPolicy(policy, "remote-reachable");
+
+/** `allowsConnect` by the managed-policy file alone, so a fork switch never unlinks. */
+export const policyAllowsConnect = (policy: PolicyDocument) =>
+  policy.document?.limits?.connect !== false && policyAllowsRemoteClients(policy);
 
 const refuse = (policy: PolicyDocument, action: string, detail?: string) =>
   new ManagedPolicyRefusedError({
@@ -113,7 +126,8 @@ export const closeTailscaleServeTo = Effect.fn("managedLimits.closeTailscaleServ
   policy: PolicyDocument,
   target: { readonly host: string; readonly port: number },
 ) {
-  if (allowsRemoteClients(policy)) return;
+  // Fork hook: only a managed-policy file closes routes, so a fork switch never edits Tailscale's config.
+  if (policyAllowsRemoteClients(policy)) return;
   // Another app holds the port, so its routes are not ours to remove. It could let go before the
   // bind, which would then take over those routes, so the server does not start.
   if (!(yield* (yield* NetService.NetService).canListenOnHost(target.port, target.host))) {

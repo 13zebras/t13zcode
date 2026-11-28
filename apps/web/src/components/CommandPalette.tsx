@@ -32,7 +32,6 @@ import {
   type AddProjectRemoteSource,
   type AddProjectRemoteSourceReadiness,
 } from "@t3tools/client-runtime/operations/projects";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { connectionStatusText } from "@t3tools/client-runtime/connection";
 import { resolveThreadReferenceCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import {
@@ -279,6 +278,7 @@ import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { forkShowsPaletteItem } from "../fork/featureGates";
+import { forkSourceControlDefinitions } from "../fork/providers";
 import { openUseInAnotherApp } from "./mcp/UseInAnotherAppDialog";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -1678,7 +1678,7 @@ function OpenCommandPaletteDialog(props: {
       "repository",
       "repo",
       "git",
-      ...sourceControlClients.definitions.flatMap((definition) =>
+      ...forkSourceControlDefinitions.flatMap((definition) =>
         definition.pickerLabel
           .toLowerCase()
           .split(/[^a-z0-9]+/u)
@@ -1722,7 +1722,7 @@ function OpenCommandPaletteDialog(props: {
       value: "action:pull-requests",
       searchTerms: [
         ...new Set(
-          sourceControlClients.definitions.flatMap((definition) => {
+          forkSourceControlDefinitions.flatMap((definition) => {
             const shortLabel = definition.changeRequest.shortLabel.toLowerCase();
             return [
               definition.changeRequest.plural,

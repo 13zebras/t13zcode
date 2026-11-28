@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { pipe } from "effect/Function";
 import { changeRequestTermKind, type ChangeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import {
@@ -428,7 +429,11 @@ export function ThreadPullRequestBadgeControl({
     <PullRequestBadge
       render={render}
       presentation={presentation}
-      opensList={badge !== null && (badge.kind === "stack" || badge.others > 0)}
+      opensList={
+        forkPolicy.pullRequestPages &&
+        badge !== null &&
+        (badge.kind === "stack" || badge.others > 0)
+      }
       url={url}
       number={number}
       status={status}
@@ -497,7 +502,7 @@ function PullRequestBadge({
         <ThreadPullRequestsMiniList
           pullRequests={pullRequests}
           onOpenPullRequest={onOpenPullRequest}
-          onShowAll={onOpenList}
+          onShowAll={forkPolicy.pullRequestPages ? onOpenList : undefined}
         />
       ) : number !== undefined && url !== undefined ? (
         <ul className="flex flex-col gap-1">

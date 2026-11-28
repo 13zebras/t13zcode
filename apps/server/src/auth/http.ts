@@ -515,7 +515,14 @@ export const layer = HttpApiBuilder.group(
                 return yield* failEnvironmentScopeRequired(delegatedScope);
               }
             }
-            return yield* serverAuth.issuePairingCredential(args.payload);
+            // Fork hook: the address this request reached, so a loopback one can pair a browser on this Mac.
+            const origin = Option.getOrUndefined(
+              requestUrl(yield* HttpServerRequest.HttpServerRequest),
+            )?.origin;
+            return yield* serverAuth.issuePairingCredential(
+              args.payload,
+              origin ? { baseUrl: origin } : undefined,
+            );
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("pairing_credential_issuance_failed", error),

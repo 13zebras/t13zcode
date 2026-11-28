@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { useSyncExternalStore } from "react";
 
 const emptyLocales: readonly string[] = [];
@@ -24,7 +25,7 @@ export function resolveAppleSpeechLocale(
 }
 
 function probeLocales() {
-  if (locales.length === 0 && !probe && window.desktopBridge?.appleSpeech) {
+  if (forkPolicy.voice && locales.length === 0 && !probe && window.desktopBridge?.appleSpeech) {
     probe = window.desktopBridge.appleSpeech
       .supportedLocales()
       .then((value) => {

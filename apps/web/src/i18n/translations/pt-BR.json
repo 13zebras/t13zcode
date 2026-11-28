@@ -4019,6 +4019,8 @@
   "d395686a462b77d2": "Alternar gaveta do terminal ({shortcut})",
   "c2fdb28a7ae3921b": "A gaveta do terminal não está disponível",
   "8acd97d5e80bddd3": "Alternar painel direito",
+  "ae4201340e2977d3": "Desativado",
+  "2967093c8a5c28d0": "Este recurso está desativado no {appName}.",
   "fdc7805c136f3f7b": "Alternar painel direito ({shortcut})",
   "d47ad54e98d33190": "O painel direito não está disponível",
   "7e4b0afa9879fd43": "Restaurar tamanho do painel",
@@ -7712,6 +7714,7 @@
   "fd10d26cf062a1f3": "Criar link",
   "1565dfce5dec4b82": "Criar link de pareamento",
   "b40e476b23c85e10": "Gera um link de uso único que outro dispositivo pode usar para parear com este backend como cliente autorizado.",
+  "d086a4e6e1e94a3b": "Gera um link de uso único que um navegador neste Mac pode usar para parear com este backend como cliente autorizado.",
   "f9688fef8cc2ff10": "Rótulo do cliente (opcional)",
   "f65d50129cd76fd7": "Limite o que o cliente pareado pode fazer.",
   "4e3d361728cb9b37": "Somente leitura",
@@ -13099,5 +13102,6 @@
   "8d352025c2548e7f": "Work log font",
   "dede581dd82c7cbd": "typography family size tool calls commands activity",
   "89639cfc970f65af": "Menus and chrome font",
-  "65e57e9e46fb0612": "typography family size menus command palette top bar header"
+  "65e57e9e46fb0612": "typography family size menus command palette top bar header",
+  "3af09db49be76448": "{app} has the {provider} provider turned off."
 }

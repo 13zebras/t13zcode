@@ -4009,6 +4009,8 @@
   "d395686a462b77d2": "터미널 서랍 전환({shortcut})",
   "c2fdb28a7ae3921b": "터미널 서랍을 사용할 수 없습니다",
   "8acd97d5e80bddd3": "오른쪽 패널 전환",
+  "ae4201340e2977d3": "꺼짐",
+  "2967093c8a5c28d0": "이 기능은 {appName}에서 꺼져 있습니다.",
   "fdc7805c136f3f7b": "오른쪽 패널 전환({shortcut})",
   "d47ad54e98d33190": "오른쪽 패널을 사용할 수 없습니다",
   "7e4b0afa9879fd43": "패널 크기 복원",
@@ -7678,6 +7680,7 @@
   "fd10d26cf062a1f3": "링크 만들기",
   "1565dfce5dec4b82": "페어링 링크 만들기",
   "b40e476b23c85e10": "다른 기기가 승인된 클라이언트로 이 백엔드와 페어링할 수 있는 일회용 링크를 생성합니다.",
+  "d086a4e6e1e94a3b": "이 Mac의 브라우저가 승인된 클라이언트로 이 백엔드와 페어링할 수 있는 일회용 링크를 생성합니다.",
   "f9688fef8cc2ff10": "클라이언트 레이블(선택 사항)",
   "f65d50129cd76fd7": "페어링된 클라이언트가 할 수 있는 작업을 제한합니다.",
   "4e3d361728cb9b37": "읽기 전용",
@@ -13032,5 +13035,6 @@
   "8d352025c2548e7f": "Work log font",
   "dede581dd82c7cbd": "typography family size tool calls commands activity",
   "89639cfc970f65af": "Menus and chrome font",
-  "65e57e9e46fb0612": "typography family size menus command palette top bar header"
+  "65e57e9e46fb0612": "typography family size menus command palette top bar header",
+  "3af09db49be76448": "{app} has the {provider} provider turned off."
 }

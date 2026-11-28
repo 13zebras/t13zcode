@@ -11,12 +11,6 @@ const policy = {
    * never reads them.
    */
   importLegacyProfiles: false,
-  /**
-   * Cloud sign-in to T3 Connect, with its passkeys and the Connect onboarding. Off, builds
-   * carry no Clerk or relay settings, and signed macOS builds need only a Developer ID
-   * certificate: no provisioning profile or passkey entitlements.
-   */
-  cloudSignIn: false,
 
   // Privacy
 
@@ -49,6 +43,12 @@ const policy = {
   // Upstream counts mobile pairing, Tailscale Serve, guest links, T3 Connect, MCP approval
   // codes and linked-environment codes as remote clients, so they also need `networkAccess`.
 
+  /**
+   * Cloud sign-in to T3 Connect, with its passkeys and the Connect onboarding. Off, builds
+   * carry no Clerk or relay settings, and signed macOS builds need only a Developer ID
+   * certificate: no provisioning profile or passkey entitlements.
+   */
+  cloudSignIn: false,
   /** Pairing the mobile app, and the App Store and Google Play links. */
   mobileApp: false,
   /** Publishing the server over HTTPS with Tailscale Serve. */
@@ -65,7 +65,42 @@ const policy = {
   mcpForOtherApps: false,
   /** Switching between the Stable and Nightly update tracks; the app keeps its own. */
   updateTrackSwitch: false,
+  /** Voice and dictation: the microphone, Apple Speech and speech model downloads. */
+  voice: false,
+  /** Snap Shot, the desktop's global shortcut that captures a window into the composer. */
+  snapShot: false,
+  /** The Device panel, device settings, device hosts and agent device access. */
+  devices: false,
+  /** The Issues page and panels, Linear and Jira trackers, and Triage. */
+  issues: false,
+  /**
+   * The Pull requests page, pull request panels and review guides. The pull request badge on
+   * thread rows, its status polling and auto-settle of merged threads stay.
+   */
+  pullRequestPages: false,
+  /** Durable workflows from the workflows folder, with their page and webhook triggers. */
+  workflows: false,
 } satisfies Record<string, boolean>;
 
 // Typed as plain booleans so code and tests treat each switch as a setting, not a literal.
 export const forkPolicy: Readonly<Record<keyof typeof policy, boolean>> = policy;
+
+/**
+ * The provider drivers the fork shows, by driver kind. Any other driver (Cursor, Grok, Kiro, Muse
+ * Code, fx, the ACP registry) is hidden: never started or checked, and missing from settings and
+ * pickers. Its stored instances and threads stay; threads say the provider is turned off. Dev
+ * builds also keep the ACP registry, which runs the Replay (dev) provider.
+ */
+export const forkProviderDrivers: ReadonlyArray<string> = [
+  "codex",
+  "claudeAgent",
+  "antigravity",
+  "opencode",
+  "pi",
+];
+
+/**
+ * The source-control hosts the fork shows, by host kind. Any other host is never contacted and
+ * is missing from settings and project pickers; its stored settings and sign-ins stay on disk.
+ */
+export const forkSourceControlHosts: ReadonlyArray<string> = ["github", "gitlab"];

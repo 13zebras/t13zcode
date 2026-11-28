@@ -45,6 +45,7 @@ import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { withForkFeatureSettings } from "@t3tools/shared/fork/features";
+import { isForkDevServer, withForkDriverCheck } from "./fork/providers.ts";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import * as ServerConfig from "./config.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
@@ -725,7 +726,7 @@ function foldLegacyProjectSettings(
 }
 
 const make = Effect.gen(function* () {
-  const { settingsPath } = yield* ServerConfig.ServerConfig;
+  const { settingsPath, devUrl } = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const pathService = yield* Path.Path;
   const secretStore = yield* ServerSecretStore.ServerSecretStore;
@@ -739,7 +740,7 @@ const make = Effect.gen(function* () {
   const toEffective = (settings: ServerSettings) =>
     resolveTextGenerationProvider(
       managedProviders.applyLimits(managed.applyLocks(withForkFeatureSettings(settings))),
-      managedProviders.isDriverAllowed,
+      withForkDriverCheck(managedProviders.isDriverAllowed, isForkDevServer({ devUrl })),
     );
   const writeSemaphore = yield* Semaphore.make(1);
   const cacheKey = "settings" as const;

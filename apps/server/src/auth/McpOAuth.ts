@@ -19,6 +19,7 @@ import {
   type RuntimeMode,
 } from "@t3tools/contracts";
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Clock from "effect/Clock";
@@ -241,7 +242,18 @@ export class McpOAuth extends Context.Service<
   }
 >()("t3/auth/McpOAuth") {}
 
-const OUTSIDE_AGENTS_OFF = "This app does not let agents in other apps connect.";
+const OUTSIDE_AGENTS_OFF = `${forkIdentity.appName} does not let agents in other apps connect.`;
+const LINKED_ENVIRONMENTS_OFF = `Linked environments are off in ${forkIdentity.appName}.`;
+
+/** Why the fork refuses this client, or undefined when it may sign in. */
+const forkRefusesClient = (peerLink: boolean) =>
+  peerLink
+    ? forkPolicy.remoteEnvironments
+      ? undefined
+      : LINKED_ENVIRONMENTS_OFF
+    : forkPolicy.mcpForOtherApps
+      ? undefined
+      : OUTSIDE_AGENTS_OFF;
 
 const redirectWith = (
   redirectUri: string,
@@ -356,13 +368,15 @@ const make = Effect.gen(function* () {
         return yield* new AuthMcpRegistrationError({
           error: "invalid_client_metadata",
           error_description:
+            forkRefusesClient(true) ??
             'Linked environments is off on that machine. Turn it on in its Settings → Labs, or without a desktop, set "linkedEnvironmentsEnabled": true in userdata/settings.json in its T3 home (~/.t3 by default).',
         });
       }
-      if (!peerLink && !forkPolicy.mcpForOtherApps) {
+      const forkRefusal = forkRefusesClient(peerLink);
+      if (forkRefusal !== undefined) {
         return yield* new AuthMcpRegistrationError({
           error: "invalid_client_metadata",
-          error_description: OUTSIDE_AGENTS_OFF,
+          error_description: forkRefusal,
         });
       }
       const clientId = yield* signClientId(name, redirectUris, peerLink);
@@ -393,8 +407,9 @@ const make = Effect.gen(function* () {
         description: "This sign-in link names an unknown app. Start the sign-in again from it.",
       });
     }
-    if (!client.peerLink && !forkPolicy.mcpForOtherApps) {
-      return yield* new McpOAuthPageError({ description: OUTSIDE_AGENTS_OFF });
+    const forkRefusal = forkRefusesClient(client.peerLink);
+    if (forkRefusal !== undefined) {
+      return yield* new McpOAuthPageError({ description: forkRefusal });
     }
     const redirectUri = request.redirect_uri;
     if (
@@ -486,6 +501,11 @@ const make = Effect.gen(function* () {
     // it lands before the check or after the code is handed out.
     const approvedAtRevocationCount = yield* environmentAuth.otherSessionRevocationCount;
     let access = decision.access;
+    // Fork hook: an approval or pairing code is refused when presented, and stays stored.
+    const forkRefusal = forkRefusesClient(input.authorization.client.peerLink);
+    if (forkRefusal !== undefined) {
+      return yield* new McpOAuthPageError({ description: forkRefusal });
+    }
     if (decision._tag === "pairing-code") {
       // An approval code is for one app's sign-in, never for linking another environment.
       if (input.authorization.client.peerLink && parseMcpApprovalCode(decision.code)) {

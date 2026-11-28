@@ -30,6 +30,10 @@ import {
 import * as SpeechPostProcessing from "./postProcessing.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
 import * as SpeechService from "./SpeechService.ts";
+import { forkFeatureOffMessage } from "@t3tools/shared/fork/features";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
+
+const VOICE_OFF = forkFeatureOffMessage("voice and dictation");
 
 const MAX_TRANSCRIBE_BODY_BYTES = SpeechService.MAX_SPEECH_BYTES + SPEECH_MAX_OPTIONS_BYTES + 4;
 const parseAudio = Option.liftThrowable(decodeSpeechPcmRequest);
@@ -88,6 +92,8 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       scope: AuthEnvironmentScope = AuthOrchestrationOperateScope,
     ) {
       yield* annotateEnvironmentRequest(endpoint);
+      if (!forkPolicy.voice)
+        return yield* failEnvironmentInternal("internal_error", undefined, VOICE_OFF);
       yield* requireEnvironmentScope(scope);
     });
     return handlers

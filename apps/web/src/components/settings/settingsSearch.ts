@@ -1,5 +1,6 @@
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { forkAllowsRoute, forkSettingsNavGroups, forkShowsSetting } from "~/fork/featureGates";
+import { forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
 import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts";
@@ -1317,7 +1318,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     environmentOnly: true,
     scope: "project-defaults",
   },
-  ...sourceControlHostSearchItems(sourceControlClients.definitions),
+  ...sourceControlHostSearchItems(
+    sourceControlClients.definitions.filter((host) => forkKeepsSourceControlHost(host.kind)),
+  ),
   {
     id: "source-control-writing-style",
     title: msg("Commit and pull request writing"),

@@ -4022,6 +4022,8 @@
   "d395686a462b77d2": "Terminalbereich umschalten ({shortcut})",
   "c2fdb28a7ae3921b": "Terminalbereich ist nicht verfügbar",
   "8acd97d5e80bddd3": "Rechtes Panel umschalten",
+  "ae4201340e2977d3": "Ausgeschaltet",
+  "2967093c8a5c28d0": "Diese Funktion ist in {appName} ausgeschaltet.",
   "fdc7805c136f3f7b": "Rechtes Panel umschalten ({shortcut})",
   "d47ad54e98d33190": "Rechtes Panel ist nicht verfügbar",
   "7e4b0afa9879fd43": "Panelgröße wiederherstellen",
@@ -7711,6 +7713,7 @@
   "fd10d26cf062a1f3": "Link erstellen",
   "1565dfce5dec4b82": "Kopplungslink erstellen",
   "b40e476b23c85e10": "Einen Einmal-Link erzeugen, mit dem sich ein anderes Gerät als autorisierter Client mit diesem Backend koppeln kann.",
+  "d086a4e6e1e94a3b": "Einen Einmal-Link erzeugen, mit dem sich ein Browser auf diesem Mac als autorisierter Client mit diesem Backend koppeln kann.",
   "f9688fef8cc2ff10": "Client-Bezeichnung (optional)",
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
   "4e3d361728cb9b37": "Nur lesen",
@@ -13099,5 +13102,6 @@
   "8d352025c2548e7f": "Work log font",
   "dede581dd82c7cbd": "typography family size tool calls commands activity",
   "89639cfc970f65af": "Menus and chrome font",
-  "65e57e9e46fb0612": "typography family size menus command palette top bar header"
+  "65e57e9e46fb0612": "typography family size menus command palette top bar header",
+  "3af09db49be76448": "{app} has the {provider} provider turned off."
 }

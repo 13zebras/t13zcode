@@ -687,7 +687,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
       >
         {isRevokingOtherClients ? gt("Revoking…") : gt("Revoke others")}
       </Button>
-      {forkPolicy.networkAccess && pairingDenial !== undefined ? (
+      {pairingDenial !== undefined ? (
         <ManagedControl reason={pairingDenial}>
           <Button size="xs" variant="default" disabled>
             <PlusIcon className="size-3" />
@@ -699,7 +699,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
         open={dialogOpen && pairingDenial === undefined}
         onOpenChange={handlePairingDialogOpenChange}
       >
-        {forkPolicy.networkAccess && pairingDenial === undefined ? (
+        {pairingDenial === undefined ? (
           <DialogTrigger
             render={
               <Button size="xs" variant="default">
@@ -715,10 +715,17 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
               <T>Create pairing link</T>
             </DialogTitle>
             <DialogDescription>
-              <T>
-                Generate a one-time link that another device can use to pair with this backend as an
-                authorized client.
-              </T>
+              {forkPolicy.networkAccess ? (
+                <T>
+                  Generate a one-time link that another device can use to pair with this backend as
+                  an authorized client.
+                </T>
+              ) : (
+                <T>
+                  Generate a one-time link that a browser on this Mac can use to pair with this
+                  backend as an authorized client.
+                </T>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -864,6 +871,9 @@ type PairingClientsListProps = {
   canRevoke: boolean;
 };
 
+// Fork hook: without network access a pairing link is shared only as a URL on this Mac.
+const isOnThisMac = (endpoint: AdvertisedEndpoint) => endpoint.reachability === "loopback";
+
 export const PairingClientsList = memo(function PairingClientsList({
   servedByEnvironment,
   endpointUrl,
@@ -889,8 +899,8 @@ export const PairingClientsList = memo(function PairingClientsList({
           credential={createdPairingCredentials.get(pairingLink.id)}
           defaultShareOpen={pairingLink.id === sharedPairingLinkId}
           servedByEnvironment={servedByEnvironment}
-          endpointUrl={endpointUrl}
-          endpoints={endpoints}
+          endpointUrl={forkPolicy.networkAccess ? endpointUrl : null}
+          endpoints={forkPolicy.networkAccess ? endpoints : endpoints.filter(isOnThisMac)}
           defaultEndpointKey={defaultEndpointKey}
           revokingPairingLinkId={revokingPairingLinkId}
           onRevoke={onRevokePairingLink}

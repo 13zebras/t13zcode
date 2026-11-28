@@ -4018,6 +4018,8 @@
   "d395686a462b77d2": "Mostrar u ocultar el panel de terminal ({shortcut})",
   "c2fdb28a7ae3921b": "El panel de terminal no está disponible",
   "8acd97d5e80bddd3": "Mostrar u ocultar el panel derecho",
+  "ae4201340e2977d3": "Desactivado",
+  "2967093c8a5c28d0": "Esta función está desactivada en {appName}.",
   "fdc7805c136f3f7b": "Mostrar u ocultar el panel derecho ({shortcut})",
   "d47ad54e98d33190": "El panel derecho no está disponible",
   "7e4b0afa9879fd43": "Restaurar el tamaño del panel",
@@ -7712,6 +7714,7 @@
   "fd10d26cf062a1f3": "Crear enlace",
   "1565dfce5dec4b82": "Crear enlace de emparejamiento",
   "b40e476b23c85e10": "Genera un enlace de un solo uso que otro dispositivo puede usar para emparejarse con este backend como cliente autorizado.",
+  "d086a4e6e1e94a3b": "Genera un enlace de un solo uso que un navegador de este Mac puede usar para emparejarse con este backend como cliente autorizado.",
   "f9688fef8cc2ff10": "Etiqueta del cliente (opcional)",
   "f65d50129cd76fd7": "Limita lo que puede hacer el cliente emparejado.",
   "4e3d361728cb9b37": "Solo lectura",
@@ -13094,5 +13097,6 @@
   "8d352025c2548e7f": "Work log font",
   "dede581dd82c7cbd": "typography family size tool calls commands activity",
   "89639cfc970f65af": "Menus and chrome font",
-  "65e57e9e46fb0612": "typography family size menus command palette top bar header"
+  "65e57e9e46fb0612": "typography family size menus command palette top bar header",
+  "3af09db49be76448": "{app} has the {provider} provider turned off."
 }

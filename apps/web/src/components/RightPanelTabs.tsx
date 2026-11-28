@@ -83,6 +83,7 @@ import type { RightPanelSurface } from "~/rightPanelStore";
 import { cn } from "~/lib/utils";
 import { issueStatePresentation } from "~/components/issue/issuePresentation";
 import { issueEnvironment } from "~/state/issues";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
 import { readLocalApi } from "~/localApi";
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -105,6 +106,7 @@ import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { useTheme } from "~/hooks/useTheme";
 import { useDeviceState } from "~/state/device";
+import { forkShowsRightPanelKind } from "~/fork/featureGates";
 import type { PreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
 import {
   newestPullRequestSummary,
@@ -372,7 +374,7 @@ function RightPanelEmptyState(props: {
   const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
 
-  const actions = [
+  const upstreamActions = [
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -445,6 +447,9 @@ function RightPanelEmptyState(props: {
         ]
       : []),
   ] as const;
+  const actions = upstreamActions.filter(
+    (action) => action.icon !== Smartphone || forkShowsRightPanelKind("device"),
+  );
 
   type SurfaceAction = (typeof actions)[number];
 
@@ -824,7 +829,7 @@ function IssueSurfaceIcon({
   const resolvedEnvironmentId =
     (surface.environmentId as EnvironmentId | undefined) ?? environmentId;
   const detail = useEnvironmentQuery(
-    resolvedEnvironmentId === null
+    resolvedEnvironmentId === null || !forkPolicy.issues
       ? null
       : issueEnvironment.detail({
           environmentId: resolvedEnvironmentId,
@@ -1267,7 +1272,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     });
   };
 
-  const addSurfaceActions = [
+  const upstreamAddSurfaceActions = [
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -1338,6 +1343,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         ]
       : []),
   ] as const;
+  const addSurfaceActions = upstreamAddSurfaceActions.filter(
+    (action) => action.icon !== Smartphone || forkShowsRightPanelKind("device"),
+  );
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
   if ((props.open === false || !canAddSurface) && addSurfaceMenuOpen) setAddSurfaceMenuOpen(false);

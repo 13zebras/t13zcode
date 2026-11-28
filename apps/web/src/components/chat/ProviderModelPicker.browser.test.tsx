@@ -16,10 +16,10 @@ import { __setClientSettingsForTests } from "../../hooks/useSettings";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 
-// Fork: the registry image test covers external icons switched back on.
-vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, externalIcons: true },
-}));
+// Fork: every switch on, which also covers the registry image test with external icons back on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 
 it("keeps each registry image when adding a model from another ACP agent", async () => {
   const icons = [

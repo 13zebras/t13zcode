@@ -1,6 +1,13 @@
 /**
- * Every switch on, which is upstream's behaviour, for upstream tests of features the fork turns
- * off: `vi.mock("@t3tools/shared/fork/policy", async (load) =>
+ * A list that admits every name, as upstream filters no provider or host. Readers ask it with
+ * `includes`, which is always true; it has no entries to iterate.
+ */
+const everyName: ReadonlyArray<string> = Object.assign([], { includes: () => true });
+
+/**
+ * Every switch on and every provider and host admitted, made-up ones too, which is upstream's
+ * behaviour, for upstream tests of features the fork turns off:
+ * `vi.mock("@t3tools/shared/fork/policy", async (load) =>
  * (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await load()))`.
  */
 export function withUpstreamPolicy(policyModule: unknown) {
@@ -8,5 +15,7 @@ export function withUpstreamPolicy(policyModule: unknown) {
   return {
     ...(policyModule as object),
     forkPolicy: Object.fromEntries(Object.keys(forkPolicy).map((key) => [key, true])),
+    forkProviderDrivers: everyName,
+    forkSourceControlHosts: everyName,
   };
 }
