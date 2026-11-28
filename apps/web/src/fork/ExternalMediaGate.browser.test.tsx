@@ -121,7 +121,7 @@ it("loads a remote image at once while the setting is on", async () => {
   expect(screen.container.textContent).not.toContain("Load image");
 });
 
-it("loads inline and host images as before", async () => {
+it("renders inline and host images as before", async () => {
   setup();
   const hostImageUrl = vi.fn((_path: string) => pixel);
   await using screen = await render(
@@ -132,7 +132,14 @@ it("loads inline and host images as before", async () => {
       />
     </HostImageUrlContext>,
   );
-  await vi.waitFor(() => expect(screen.container.querySelectorAll("img")).toHaveLength(2));
+  await vi.waitFor(() =>
+    expect(
+      [...screen.container.querySelectorAll("img")].map((image) => image.getAttribute("alt")),
+    ).toEqual(["shot"]),
+  );
   expect(hostImageUrl).toHaveBeenCalledWith("/work/shot.png");
+  // The chat sanitizer drops `data:` image sources, so upstream shows this one as unavailable.
+  expect(screen.container.textContent).toContain("Image unavailable · dot");
+  expect(screen.container.querySelector('[role="group"]')).toBeNull();
   expect(screen.container.textContent).not.toContain("Load image");
 });
