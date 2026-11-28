@@ -1,7 +1,7 @@
 /* T13Z Code fork styles: colour variables and typography rules. Imported once from index.css. */
 
 /*
- * Region text scaling (13Z-881 prototype).
+ * Region text scaling (13Z-881). FORK.md, "Region fonts", has the maintainer notes.
  *
  * Each region reads one size and one typeface from <html>:
  *   --fork-sidebar-projects-size, --fork-sidebar-threads-size, --fork-sidebar-font
@@ -44,7 +44,9 @@
   [data-timeline-row-kind="work"],
   [data-timeline-row-kind="work-live"],
   [data-timeline-row-kind="work-toggle"],
-  [data-timeline-row-kind="thinking"]
+  [data-timeline-row-kind="thinking"],
+  [data-timeline-row-kind="turn-fold"],
+  [data-timeline-row-kind="working"]
 ) {
   --fork-size: var(--fork-worklog-size, 1rem);
   --fork-font: var(--fork-worklog-font, var(--fork-root-font-sans));
@@ -72,6 +74,8 @@
   [data-timeline-row-kind="work-live"],
   [data-timeline-row-kind="work-toggle"],
   [data-timeline-row-kind="thinking"],
+  [data-timeline-row-kind="turn-fold"],
+  [data-timeline-row-kind="working"],
   [data-slot="menu-positioner"],
   [data-slot="command-dialog-popup"],
   [data-context-menu],
@@ -132,4 +136,61 @@
 [data-context-menu] [role^="menuitem"] {
   font-size: calc(var(--fork-size) * 0.875) !important;
   line-height: calc(var(--fork-size) * 1.25) !important;
+}
+
+/*
+ * Fixed row heights in the regions. Upstream gives these rows a fixed height made of rem padding
+ * plus room for each text line. Each rule keeps the rem part and takes each text line from the
+ * region size (a text-xs line is 1x the size, a text-sm line 1.25x). max() keeps upstream's
+ * height as the floor: rows never get shorter than today, and with the size unset nothing changes.
+ * Selectors are anchored on the row's data-testid so that responsive h-* classes elsewhere
+ * (buttons, badges) are never matched.
+ */
+
+/* Project heading: h-8. */
+[data-testid="sidebar-project-folder"] > button.h-8 {
+  height: max(2rem, 0.75rem + var(--fork-size) * 1.25);
+}
+
+/* One-line thread rows: h-9. Two-line folder rows: first line and status slot h-6. */
+:is([data-testid="sidebar-row-slim"], [data-testid="sidebar-row-folder"]).h-9 {
+  height: max(2.25rem, 1rem + var(--fork-size) * 1.25);
+}
+
+:is([data-testid="sidebar-row-slim"], [data-testid="sidebar-row-folder"])
+  > :is(.h-6, .contents)
+  > .h-6,
+[data-testid="sidebar-row-folder"] > .h-6 {
+  height: max(1.5rem, 0.25rem + var(--fork-size) * 1.25);
+}
+
+/* Card rows: h-[4.875rem] card (h-auto when it has no details line), first line and status slot h-5. */
+[data-testid="sidebar-row-card"] > .h-\[4\.875rem\]:not(.h-auto) {
+  height: max(4.875rem, 1.625rem + var(--fork-size) * 3.25);
+}
+
+[data-testid="sidebar-row-card"] > .h-\[4\.875rem\] > .h-5,
+[data-testid="sidebar-row-card"] > .h-\[4\.875rem\] > .h-5 > .h-5 {
+  height: max(1.25rem, 0.25rem + var(--fork-size));
+}
+
+/* Size hints for rows not drawn yet (content-visibility), kept equal to the heights above so
+   revealing the open thread still lands on it. Later rules win, in the order Tailwind emits
+   upstream's classes: 13.5 beats 9, and 78px beats the 60px a card without details also carries. */
+[data-thread-item][class*="contain-intrinsic-size:auto_--spacing(9)"] {
+  contain-intrinsic-size: auto max(2.25rem, 1rem + var(--fork-size) * 1.25);
+}
+
+[data-thread-item][class*="contain-intrinsic-size:auto_--spacing(13.5)"] {
+  contain-intrinsic-size: auto
+    calc(0.875rem + max(1.5rem, 0.25rem + var(--fork-size) * 1.25) + var(--fork-size));
+}
+
+[data-thread-item][class*="contain-intrinsic-size:auto_78px"] {
+  contain-intrinsic-size: auto max(78px, 1.625rem + var(--fork-size) * 3.25);
+}
+
+/* "Working for…" line: h-6 holding a text-sm leading-relaxed line (1.421875x the size). */
+[data-timeline-row-kind="working"] > div > .h-6 {
+  height: max(1.5rem, var(--fork-size) * 1.421875);
 }

@@ -102,6 +102,27 @@ The welcome page shows its usage-data notice while `forkPolicy.productAnalytics`
 
 The fork's reworded strings get new catalog keys and show in English until translated. A full `gt generate` reorders whole catalogs, so after a merge apply the fork's key changes by hand, keeping upstream's order, and run `vp run i18n:check`.
 
+## Region fonts
+
+Five regions of the UI take their own text size and typeface from custom properties on `<html>`, without component edits. The rules are in `apps/web/src/fork/fork.css`:
+
+| Region           | Size                           | Typeface                   | Container                                                                                                          |
+| ---------------- | ------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Sidebar projects | `--fork-sidebar-projects-size` | `--fork-sidebar-font`      | `[data-testid="sidebar-project-folder"]`                                                                           |
+| Sidebar threads  | `--fork-sidebar-threads-size`  | `--fork-sidebar-font`      | `[data-thread-item]`                                                                                               |
+| Conversation     | `--fork-conversation-size`     | `--fork-conversation-font` | timeline rows of kind `message`, `proposed-plan`, `sent-message`                                                   |
+| Work log         | `--fork-worklog-size`          | `--fork-worklog-font`      | timeline rows of kind `work`, `work-live`, `work-toggle`, `thinking`, `turn-fold`, `working`                       |
+| Menus and chrome | `--fork-chrome-size`           | `--fork-chrome-font`       | `[data-slot="menu-positioner"]`, `[data-slot="command-dialog-popup"]`, `[data-context-menu]`, `[data-chat-header]` |
+
+A size is a length that means what the Interface size means: it is the region's 1rem, so `text-sm` text shows at 0.875 of it. A typeface is a font stack. With a property unset, its region looks exactly as upstream has it. Each container redefines Tailwind's `--text-*` variables and `--font-sans`; code keeps `--font-mono`.
+
+Things that are easy to get wrong:
+
+- `text-2xs` and `text-3xs` are declared in `@theme inline` in `index.css`, which compiles them to literal sizes, so they need class rules of their own. So do the markdown heading, table and footnote sizes, which `index.css` sets in rem.
+- Fixed row heights are replaced through selectors on upstream's markup: the sidebar row `data-testid`s with `h-5`, `h-6`, `h-8`, `h-9` and `h-[4.875rem]`, the `contain-intrinsic-size` classes on `[data-thread-item]`, and the `working` row's `h-6`. If upstream changes them, the rule stops matching and the row falls back to its fixed height, clipping at large sizes. After a merge, check that each selector in `fork.css` still matches. The size hints follow the order in which Tailwind emits upstream's classes.
+- Right-click menus in the desktop app are native and cannot be restyled. Only the web build draws its own, with inline styles, so `fork.css` overrides them with `!important`.
+- Icons, padding and the 52px top bar keep the Interface size. Tooltips, popovers, hover cards, the sidebar's header and footer, the right-hand panel and the message box are outside every region.
+
 ## Copying data from T3 Code
 
 `scripts/fork/copyT3Data.ts` copies the official app's threads, projects and settings into T13Z Code once, so T13Z Code does not start with an empty sidebar. You run it by hand; the app never does it by itself. It only reads T3 Code's folders. It copies files (as APFS clones) without opening T3 Code's database, prints the SHA-256 of `statev2.sqlite` and its `-wal` before and after, and throws the copy away if either changed. Everything is assembled in a hidden folder beside the target and put in place only at the end.
