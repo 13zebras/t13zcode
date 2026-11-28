@@ -173,6 +173,31 @@ jobs:
           ls -la release
           grep -qxF "version: $VERSION" release/nightly-mac.yml
 
+      # A build can pack and sign cleanly and still fail the moment it opens. Start the exact zip
+      # that gets published and wait for its backend, so a build that cannot start is never published.
+      - name: Check the app starts
+        env:
+          T3CODE_DISABLE_AUTO_UPDATE: "1"
+        run: |
+          app_dir="$RUNNER_TEMP/launch-check"
+          log="$RUNNER_TEMP/launch-check.log"
+          ditto -x -k release/*.zip "$app_dir"
+          "$app_dir/T13Z Code.app/Contents/MacOS/T13Z Code" > "$log" 2>&1 &
+          pid=$!
+          started=false
+          for _ in $(seq 1 120); do
+            if grep -q "backend ready" "$log"; then started=true; break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 1
+          done
+          kill "$pid" 2>/dev/null || true
+          if [ "$started" != true ]; then
+            echo "::error::The built app did not report \"backend ready\"."
+            tail -n 200 "$log"
+            exit 1
+          fi
+          grep -E "main window created|backend ready" "$log"
+
       - name: Upload build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
