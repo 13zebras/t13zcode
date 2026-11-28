@@ -16,9 +16,10 @@ import { forkIdentity } from "@t3tools/shared/fork/identity";
 const UPSTREAM_STATE_DIR_NAME = ".t3";
 const UPSTREAM_USER_DATA_DIR_NAME = "t3code-v2";
 const UPSTREAM_LINK_SCHEME = "t3code";
+const UPSTREAM_BUNDLE_ID = "com.t3tools.t3code";
 const DATABASE = "statev2.sqlite";
 const SERVER_LOCK = "server-owner.sqlite";
-/** Held by `t3 serve`'s background launcher while it runs; it starts a server once the app quits. */
+/** Held by T3 Code's background launcher on Windows only; macOS has no launcher lock. */
 const SERVICE_LAUNCHER_LOCK = NodePath.join("runtime", "service-launcher.lock");
 const ELECTRON_LOCK = "SingletonLock";
 
@@ -29,6 +30,8 @@ export interface CopyPaths {
   /** T3 Code's Electron profile, read only. */
   readonly fromProfile: string;
   readonly toProfile: string;
+  /** Where launchd keeps each app's background service file. Only checked for existence. */
+  readonly launchAgents: string;
 }
 
 /** Where both apps keep their data on macOS. Pure, so tests can check it without touching the disk. */
@@ -39,6 +42,7 @@ export function defaultCopyPaths(homeDir: string): CopyPaths {
     toState: NodePath.join(homeDir, forkIdentity.stateDirName, "userdata"),
     fromProfile: NodePath.join(appSupport, UPSTREAM_USER_DATA_DIR_NAME),
     toProfile: NodePath.join(appSupport, forkIdentity.userDataDirName),
+    launchAgents: NodePath.join(homeDir, "Library", "LaunchAgents"),
   };
 }
 
@@ -127,6 +131,10 @@ const WRITTEN_IN_COPY = new Set([
   "desktop-settings.json",
   "secrets",
 ]);
+
+/** The copy writes to these, or would share a secret through a link here. */
+const writesThrough = (rel: string) =>
+  WRITTEN_IN_COPY.has(rel) || rel.startsWith(`secrets${NodePath.sep}`);
 
 /** Settings files whose text may name a folder of T3 Code's. */
 const SETTINGS_FILES = ["settings.json", "client-settings.json", "desktop-settings.json"];
@@ -279,6 +287,8 @@ export interface LinkEntry {
   readonly name: string;
   /** Where the link leads, with every link on the way resolved. */
   readonly target: string;
+  /** A later link in the chain leads nowhere, so `target` is only the first hop. */
+  readonly unresolved?: boolean;
 }
 
 export interface CopyResult {
@@ -306,11 +316,17 @@ const isInside = (root: string, candidate: string) => {
 };
 const overlaps = (a: string, b: string) => a === b || isInside(a, b) || isInside(b, a);
 
-/** Resolves symlinks in the deepest part of `path` that exists, so a linked folder cannot hide an overlap. */
+/**
+ * Resolves symlinks in the deepest part of `path` that exists, so a linked folder cannot hide an
+ * overlap. A link on the way that leads nowhere (or loops) hides where the path ends, so it throws.
+ */
 function realPath(path: string): string {
   const absolute = NodePath.resolve(path);
   const parent = NodePath.dirname(absolute);
   if (NodeFS.existsSync(absolute)) return NodeFS.realpathSync(absolute);
+  if (NodeFS.lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new CopyRefusedError(`${absolute} is a link that leads nowhere or loops.`);
+  }
   return parent === absolute
     ? absolute
     : NodePath.join(realPath(parent), NodePath.basename(absolute));
@@ -328,8 +344,13 @@ function linksUnder(root: string, copies: (rel: string) => boolean, prefix = "")
       const rel = NodePath.relative(root, path);
       if (!copies(rel)) continue;
       if (entry.isSymbolicLink()) {
-        const target = realPath(NodePath.resolve(dir, NodeFS.readlinkSync(path)));
-        found.push({ name: `${prefix}${rel}`, target });
+        const written = NodePath.resolve(dir, NodeFS.readlinkSync(path));
+        try {
+          found.push({ name: `${prefix}${rel}`, target: realPath(written) });
+        } catch (cause) {
+          if (!(cause instanceof CopyRefusedError)) throw cause;
+          found.push({ name: `${prefix}${rel}`, target: written, unresolved: true });
+        }
       } else if (entry.isDirectory()) {
         walk(path);
       }
@@ -375,7 +396,10 @@ const hashSource = (fromState: string): SourceHashes => ({
 const copiedFromProfile = (rel: string) => PROFILE_COPIED.has(rel.split(NodePath.sep)[0] ?? "");
 const copiedFromState = (rel: string) => stateLeftBehindReason(rel) === undefined;
 
-function planCopy(paths: CopyPaths, linksKept: ReadonlyArray<LinkEntry>): CopyPlan {
+function planCopy(
+  paths: Pick<CopyPaths, "fromState" | "fromProfile">,
+  linksKept: ReadonlyArray<LinkEntry>,
+): CopyPlan {
   const entry = (dir: string, name: string, reason?: string): PlanEntry => ({
     name,
     bytes: sizeOf(NodePath.join(dir, name)),
@@ -583,7 +607,15 @@ export function copyT3Data(options: CopyOptions): CopyResult {
 
   if (options.confineTo !== undefined) {
     const root = realPath(options.confineTo);
-    for (const path of [fromState, toState, fromProfile, toProfile, stagingState, stagingProfile]) {
+    for (const path of [
+      fromState,
+      toState,
+      fromProfile,
+      toProfile,
+      stagingState,
+      stagingProfile,
+      realPath(options.launchAgents),
+    ]) {
       if (!isInside(root, path)) throw new Error(`${path} lies outside ${root}`);
     }
   }
@@ -610,9 +642,13 @@ export function copyT3Data(options: CopyOptions): CopyResult {
     ...linksUnder(fromState, copiedFromState),
     ...linksUnder(fromProfile, copiedFromProfile, "profile/"),
   ]) {
-    if (WRITTEN_IN_COPY.has(link.name)) {
+    if (link.unresolved) {
       problems.push(
-        `${link.name} is a link to ${link.target}, and the copy writes there. Replace it with the real file or folder, then retry.`,
+        `${link.name} is a link to ${link.target}, which passes through a link that leads nowhere, so where it ends cannot be told. Replace it with a real copy or remove it, then retry.`,
+      );
+    } else if (writesThrough(link.name)) {
+      problems.push(
+        `${link.name} is a link to ${link.target}, and the copy writes there or would share that secret with T3 Code. Replace it with the real file or folder, then retry.`,
       );
     } else if (ownFolders.some((folder) => overlaps(folder, link.target))) {
       problems.push(
@@ -648,6 +684,18 @@ export function copyT3Data(options: CopyOptions): CopyResult {
       );
     }
   }
+  // On macOS a background service waits for the app to quit without holding any lock.
+  for (const [bundleId, app] of [
+    [UPSTREAM_BUNDLE_ID, "T3 Code"],
+    [forkIdentity.bundleId, "T13Z Code"],
+  ] as const) {
+    const plist = NodePath.join(options.launchAgents, `${bundleId}.service.plist`);
+    if (NodeFS.existsSync(plist)) {
+      problems.push(
+        `${app}'s background service is installed (${plist}) and may start a server at any time. Turn the background service off in ${app}'s settings, or uninstall it, then run again.`,
+      );
+    }
+  }
   for (const [dir, app] of [
     [fromProfile, "T3 Code"],
     [toProfile, "T13Z Code"],
@@ -677,7 +725,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   if (problems.length > 0 && !options.dryRun) throw new CopyRefusedError(problems.join("\n"));
 
   const hashBefore = hashSource(fromState);
-  const plan = planCopy({ fromState, toState, fromProfile, toProfile }, linksKept);
+  const plan = planCopy({ fromState, fromProfile }, linksKept);
   // The real path finds a setting written through a link; the given one finds the usual spelling.
   const sourceRoots = [
     ...new Set([
@@ -727,7 +775,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
       filter: (source) => stateLeftBehindReason(NodePath.relative(fromState, source)) === undefined,
     });
     // The source was checked above; this catches a link that appeared since.
-    for (const link of linksUnder(stagingState, (rel) => WRITTEN_IN_COPY.has(rel))) {
+    for (const link of linksUnder(stagingState, writesThrough)) {
       throw new CopyRefusedError(`${link.name} became a link to ${link.target} during the copy.`);
     }
     const stripped = stripDatabase(NodePath.join(stagingState, DATABASE));
@@ -826,6 +874,7 @@ Options:
   --to <dir>             T13Z Code's state folder      (default ~/${forkIdentity.stateDirName}/userdata)
   --from-profile <dir>   T3 Code's Electron profile    (default ~/Library/Application Support/${UPSTREAM_USER_DATA_DIR_NAME})
   --to-profile <dir>     T13Z Code's Electron profile  (default ~/Library/Application Support/${forkIdentity.userDataDirName})
+  --launch-agents <dir>  Where launchd keeps background services (default ~/Library/LaunchAgents)
   --dry-run              Print what would be copied and stripped, and write nothing
   --overwrite            Move an existing T13Z Code target aside and copy anyway
   --help`;
@@ -837,6 +886,7 @@ if (import.meta.main) {
       to: { type: "string" },
       "from-profile": { type: "string" },
       "to-profile": { type: "string" },
+      "launch-agents": { type: "string" },
       "dry-run": { type: "boolean", default: false },
       overwrite: { type: "boolean", default: false },
       help: { type: "boolean", default: false },
@@ -852,6 +902,7 @@ if (import.meta.main) {
         toState: values.to ?? defaults.toState,
         fromProfile: values["from-profile"] ?? defaults.fromProfile,
         toProfile: values["to-profile"] ?? defaults.toProfile,
+        launchAgents: values["launch-agents"] ?? defaults.launchAgents,
         dryRun: values["dry-run"],
         overwrite: values.overwrite,
       });

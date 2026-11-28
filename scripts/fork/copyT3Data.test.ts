@@ -26,6 +26,7 @@ function makeFixture() {
     toState: NodePath.join(root, "home", ".t13z", "userdata"),
     fromProfile: NodePath.join(root, "home", "Library", "Application Support", "t3code-v2"),
     toProfile: NodePath.join(root, "home", "Library", "Application Support", "t13zcode"),
+    launchAgents: NodePath.join(root, "home", "Library", "LaunchAgents"),
   };
   const write = (dir: string, rel: string, content: string) => {
     const file = NodePath.join(dir, rel);
@@ -184,6 +185,7 @@ describe("defaultCopyPaths", () => {
       toState: `/Users/someone/${forkIdentity.stateDirName}/userdata`,
       fromProfile: "/Users/someone/Library/Application Support/t3code-v2",
       toProfile: `/Users/someone/Library/Application Support/${forkIdentity.userDataDirName}`,
+      launchAgents: "/Users/someone/Library/LaunchAgents",
     });
   });
 });
@@ -362,6 +364,31 @@ describe("copyT3Data", () => {
       message: /T13Z Code's background service is running/,
     },
     {
+      label: "T3 Code's background service is installed with launchd",
+      setUp: (paths: Paths) => {
+        NodeFS.mkdirSync(paths.launchAgents, { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(paths.launchAgents, "com.t3tools.t3code.service.plist"),
+          "",
+        );
+        return () => {};
+      },
+      message:
+        /T3 Code's background service is installed .* Turn the background service off in T3 Code's settings/,
+    },
+    {
+      label: "T13Z Code's background service is installed with launchd",
+      setUp: (paths: Paths) => {
+        NodeFS.mkdirSync(paths.launchAgents, { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(paths.launchAgents, `${forkIdentity.bundleId}.service.plist`),
+          "",
+        );
+        return () => {};
+      },
+      message: /T13Z Code's background service is installed/,
+    },
+    {
       label: "T3 Code's window lock names another host",
       setUp: (paths: Paths) => {
         NodeFS.symlinkSync(
@@ -498,6 +525,31 @@ describe("copyT3Data", () => {
 
     const dryRun = run({ dryRun: true });
     expect(dryRun.problems).toHaveLength(2);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses a link whose chain passes through a link that leads nowhere", () => {
+    const { root, paths, run } = makeFixture();
+    const hop = NodePath.join(root, "ext", "hop");
+    NodeFS.mkdirSync(NodePath.dirname(hop));
+    NodeFS.symlinkSync(NodePath.join(paths.fromState, "..", "newfile"), hop);
+    NodeFS.symlinkSync(hop, NodePath.join(paths.fromState, "providers", "x"));
+    const before = snapshot(root);
+
+    expect(() => run()).toThrow(/providers\/x is a link .* leads nowhere/);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses a linked secret even when it leads outside both apps' folders", () => {
+    const { root, paths, run, write } = makeFixture();
+    write(root, "elsewhere/token.bin", "token");
+    NodeFS.symlinkSync(
+      NodePath.join(root, "elsewhere", "token.bin"),
+      NodePath.join(paths.fromState, "secrets", "shared-token.bin"),
+    );
+    const before = snapshot(root);
+
+    expect(() => run()).toThrow(/secrets\/shared-token.bin is a link .* share that secret/);
     expect(snapshot(root)).toEqual(before);
   });
 
