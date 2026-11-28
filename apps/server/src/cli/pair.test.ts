@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off - CLI integration exercises Node HTTP and filesystem boundaries.
+import { vi } from "vite-plus/test";
 import * as NodeHttp from "node:http";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -47,6 +48,11 @@ import {
 
 import packageJson from "../../package.json" with { type: "json" };
 import { buildPairingAppLink } from "@t3tools/shared/remote";
+
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 
 const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer);
 

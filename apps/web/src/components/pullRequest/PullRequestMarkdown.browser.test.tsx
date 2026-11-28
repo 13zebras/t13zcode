@@ -1,8 +1,10 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { type AssetResource, EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
+import { ExternalMediaAllowedContext } from "../../fork/ExternalMediaGate";
 import { PullRequestMarkdown, PullRequestMarkdownContext } from "./PullRequestMarkdown";
 
 const requested = vi.hoisted(() => [] as Array<AssetResource | null>);
@@ -20,24 +22,37 @@ function setup() {
 
 async function renderBody(
   host: string,
-  options: { lineBreaks?: boolean; repository?: string; text?: string } = {},
+  options: {
+    lineBreaks?: boolean;
+    repository?: string;
+    text?: string;
+    allowExternalMedia?: boolean;
+  } = {},
 ) {
-  const { repository = null, text = "first line\nsecond line", ...props } = options;
+  const {
+    repository = null,
+    text = "first line\nsecond line",
+    allowExternalMedia = true,
+    ...props
+  } = options;
   const context = {
     extensions: {},
     lineBreaks: sourceControlClients.get(host).hardLineBreaks ?? false,
     threadRef: null,
     repository,
   };
+  // The fork holds remote media back until the user allows it; most tests cover what loads then.
   return render(
-    <PullRequestMarkdownContext value={context}>
-      <PullRequestMarkdown
-        text={text}
-        cwd="/repo"
-        environmentId={EnvironmentId.make("local")}
-        {...props}
-      />
-    </PullRequestMarkdownContext>,
+    <ExternalMediaAllowedContext value={allowExternalMedia}>
+      <PullRequestMarkdownContext value={context}>
+        <PullRequestMarkdown
+          text={text}
+          cwd="/repo"
+          environmentId={EnvironmentId.make("local")}
+          {...props}
+        />
+      </PullRequestMarkdownContext>
+    </ExternalMediaAllowedContext>,
   );
 }
 
@@ -85,5 +100,32 @@ it("loads the body's host media in the pull request's repository, not the checko
         }),
       ]),
     ),
+  );
+});
+
+it("holds back the body's videos and host attachments until each is asked for", async () => {
+  setup();
+  const video = "https://videos.example/demo.mp4";
+  const attachment =
+    "https://github.com/user-attachments/assets/2f8c1a90-1b2c-4d5e-8f90-abcdef123456";
+  await using screen = await renderBody("github", {
+    allowExternalMedia: false,
+    text: `${video}\n\n<video src="https://videos.example/tagged.mp4"></video>\n\n${attachment}`,
+  });
+  const videos = screen.getByRole("group", { name: "Video from videos.example" });
+  await vi.waitFor(() => expect(videos.all()).toHaveLength(2));
+  await expect.element(screen.getByRole("group", { name: "Image from github.com" })).toBeVisible();
+  expect(screen.container.querySelector("video")).toBeNull();
+  expect(requested).toEqual([]);
+
+  await userEvent.click(videos.first().getByRole("button", { name: "Load video" }));
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector("video")?.getAttribute("src")).toBe(video),
+  );
+  expect(requested).toEqual([]);
+
+  await userEvent.click(screen.getByRole("button", { name: "Load image" }));
+  await vi.waitFor(() =>
+    expect(requested).toContainEqual(expect.objectContaining({ url: attachment })),
   );
 });

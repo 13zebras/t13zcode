@@ -1,3 +1,4 @@
+import { vi } from "vite-plus/test";
 import * as NodeModule from "node:module";
 
 import { assert, describe, it } from "@effect/vitest";
@@ -25,6 +26,11 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
 import * as DesktopUpdates from "./DesktopUpdates.ts";
 import { flushCallbacks, makeHarness } from "./updatesTestHarness.ts";
+
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 
 const encodeUpdateState = Schema.encodeEffect(DesktopUpdateStateSchema);
 

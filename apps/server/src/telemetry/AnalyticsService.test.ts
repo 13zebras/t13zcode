@@ -2,6 +2,7 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import * as Clock from "effect/Clock";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
@@ -26,6 +27,11 @@ import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { getTelemetryIdentity } from "./Identify.ts";
 import * as AnalyticsService from "./AnalyticsService.ts";
+
+// Fork: these tests cover analytics switched back on; apps/server/src/fork covers it off.
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, productAnalytics: true },
+}));
 
 interface RecordedBatchRequest {
   readonly path: string;

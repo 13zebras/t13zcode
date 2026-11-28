@@ -16,6 +16,11 @@ import { __setClientSettingsForTests } from "../../hooks/useSettings";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 
+// Fork: the registry image test covers external icons switched back on.
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, externalIcons: true },
+}));
+
 it("keeps each registry image when adding a model from another ACP agent", async () => {
   const icons = [
     "https://cdn.agentclientprotocol.com/registry/icons/picker-explicit.svg",

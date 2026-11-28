@@ -1,4 +1,5 @@
 import { HOSTED_APP_CHANNEL } from "~/branding";
+import { forkAllowsRoute, forkSettingsNavGroups, forkShowsSetting } from "~/fork/featureGates";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
 import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts";
@@ -16,6 +17,7 @@ import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
 import { REGION_FONT_SEARCH_IDS, REGION_FONT_SEARCH_ITEMS } from "~/fork/regionFontSettings";
+import { EXTERNAL_MEDIA_SETTINGS_SEARCH_ITEM } from "../../fork/externalMedia";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
@@ -185,9 +187,9 @@ const SETTINGS_NAV_GROUPS_WITHOUT_SECRETS = ALL_SETTINGS_NAV_GROUPS.map((group) 
 
 /** Sidebar groups; Secrets shows only when some environment's server enables secret providers. */
 export function settingsNavGroups(hasSecretProvidersEnvironment: boolean) {
-  return hasSecretProvidersEnvironment
-    ? ALL_SETTINGS_NAV_GROUPS
-    : SETTINGS_NAV_GROUPS_WITHOUT_SECRETS;
+  return forkSettingsNavGroups(
+    hasSecretProvidersEnvironment ? ALL_SETTINGS_NAV_GROUPS : SETTINGS_NAV_GROUPS_WITHOUT_SECRETS,
+  );
 }
 
 export function keybindingSearchAnchorId<Command extends KeybindingCommand>(command: Command) {
@@ -563,6 +565,7 @@ export const SETTINGS_SEARCH_ITEMS = [
       ),
     ],
   },
+  EXTERNAL_MEDIA_SETTINGS_SEARCH_ITEM,
   {
     id: "guest-links",
     title: msg("Guest links"),
@@ -1691,7 +1694,9 @@ export function useSearchableSetting() {
 export function filterAvailableSettingsSearchItems(
   availability: SettingsSearchAvailability,
 ): ReadonlyArray<SettingsSearchItem> {
-  const items: ReadonlyArray<SettingsSearchItem> = SETTINGS_SEARCH_ITEMS;
+  const items: ReadonlyArray<SettingsSearchItem> = SETTINGS_SEARCH_ITEMS.filter(
+    (item) => forkShowsSetting(item.id) && forkAllowsRoute(item.to),
+  );
   return items.filter(
     (item) =>
       (!item.cloudOnly || availability.hasCloudPublicConfig) &&

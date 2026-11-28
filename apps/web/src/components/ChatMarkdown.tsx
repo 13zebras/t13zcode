@@ -222,6 +222,8 @@ import {
   markdownImageCopy,
 } from "./chat/ChatMarkdownMedia";
 import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
+import { ExternalMediaAllowedContext, ExternalMediaGate } from "../fork/ExternalMediaGate";
+import { isExternalMediaSource } from "../fork/externalMedia";
 import { MarkdownFileLink } from "./chat/MarkdownFileLink";
 import { canUseMarkdownFileShellActions } from "./chat/MarkdownFileLink.logic";
 import { handleMarkdownFragmentClick } from "./chat/markdownFragments";
@@ -1691,6 +1693,21 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const authoredSizeStyle = authoredImageSizeStyle(width, height);
     const imageSource = classifyMarkdownImageSource(classifiedSrc, imageBaseDir ?? cwd);
     const mediaKind = mediaKindFromPath(classifiedSrc);
+    if (isExternalMediaSource(imageSource) && !use(ExternalMediaAllowedContext)) {
+      return (
+        <ExternalMediaGate
+          key={imageSource.uri}
+          uri={imageSource.uri}
+          kind={mediaKind ?? "image"}
+          alt={altText}
+          copyMarkdown={copyMarkdown}
+          standalone={standalone}
+          style={authoredSizeStyle}
+        >
+          <MarkdownImage node={node} title={title} src={src} alt={alt} {...props} />
+        </ExternalMediaGate>
+      );
+    }
     if (mediaKind === "audio") {
       const filePath = imageSource._tag === "WorkspaceFile" ? imageSource.path : null;
       const name =

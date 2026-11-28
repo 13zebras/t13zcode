@@ -32,6 +32,7 @@ import {
   managedUpdatesMessage,
 } from "@t3tools/client-runtime/contract-labels";
 import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
@@ -135,6 +136,11 @@ import { downloadLocalUpdate } from "../sidebar/SidebarUpdatePill";
 import { useUpdateEverythingRun } from "../sidebar/updateEverythingRun";
 import { awaitsTrackSwitch, channelSwitchLabel } from "../sidebar/updateEverything.logic";
 import { isHostedByThisApp } from "../sidebar/useUpdateEverything";
+import {
+  changedExternalMediaSettingLabels,
+  EXTERNAL_MEDIA_DEFAULT_SETTINGS,
+} from "../../fork/externalMedia";
+import { ExternalMediaSettingsSection } from "../../fork/ExternalMediaSettings";
 
 const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
   turn: msg("Wait for the full response"),
@@ -655,6 +661,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...getChangedBrowserSettingLabels(settings, messages),
     ...(isDefaultThreadRowDetails(settings) ? [] : [gt("Thread row details")]),
+    ...changedExternalMediaSettingLabels(settings, messages),
     ...(settings.enableAgentBrowserAccess !== DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess
       ? [gt("Agent browser access")]
       : []),
@@ -719,6 +726,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth,
       effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay,
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
+      ...EXTERNAL_MEDIA_DEFAULT_SETTINGS,
       language: DEFAULT_UNIFIED_SETTINGS.language,
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
@@ -1479,6 +1487,7 @@ export function ChatSettingsPanel() {
       <SettingsSection id="activity" title={gt("Activity")}>
         <ToolCallVisibilityRow />
       </SettingsSection>
+      <ExternalMediaSettingsSection />
 
       <SettingsSection id="screen-reader" title={gt("Screen reader")}>
         <ScreenReaderAnnouncementsRow />
@@ -2591,9 +2600,9 @@ export function AboutSettingsPanel() {
         <SettingsRow
           {...setting("privacy-policy")}
           description={
-            telemetryOff === undefined
+            telemetryOff === undefined && forkPolicy.productAnalytics
               ? gt("How we handle your data, including the anonymous usage data T3 Code collects.")
-              : gt("How we handle your data. {telemetryOff}", { telemetryOff })
+              : gt("How we handle your data. {telemetryOff}", { telemetryOff: telemetryOff ?? "" })
           }
           control={
             <Button

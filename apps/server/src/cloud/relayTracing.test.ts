@@ -1,5 +1,6 @@
 import { assert, it, vi } from "@effect/vitest";
 import type { ManagedPolicyDocument } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as RelayTracing from "@t3tools/shared/relayTracing";
 import * as Effect from "effect/Effect";
@@ -66,10 +67,13 @@ it.effect("relay tracing waits for the desktop shell's telemetry opt-out", () =>
 });
 
 it("reports the server's relay tracing policy to clients", () => {
-  assert.isTrue(allowedFor({}, undefined));
+  assert.strictEqual(allowedFor({}, undefined), forkPolicy.relayTracing);
   assert.isFalse(allowedFor({ T3CODE_TELEMETRY_ENABLED: "false" }, undefined));
   assert.isFalse(allowedFor({ CI: "true" }, undefined));
-  assert.isTrue(allowedFor({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }, undefined));
+  assert.strictEqual(
+    allowedFor({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }, undefined),
+    forkPolicy.relayTracing,
+  );
   assert.isFalse(
     allowedFor(
       { T3CODE_TELEMETRY_ENABLED: "true" },

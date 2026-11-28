@@ -1,6 +1,6 @@
 import * as NodeAssert from "node:assert/strict";
 
-import { describe, it } from "vite-plus/test";
+import { describe, it, vi } from "vite-plus/test";
 
 import {
   codexAppServerArgs,
@@ -8,6 +8,10 @@ import {
   codexMcpListLaunchArgs,
   resolveCodexLaunchArgs,
 } from "./codexLaunchArgs.ts";
+
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetry: true },
+}));
 
 describe("codexAppServerArgs", () => {
   it.each([
