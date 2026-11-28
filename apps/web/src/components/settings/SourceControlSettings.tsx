@@ -36,6 +36,7 @@ import { m, type MessageResolver } from "../../i18n/messages";
 
 import { GitIcon, JujutsuIcon, type Icon } from "../Icons";
 import { IssueTrackerSettings } from "./IssueTrackerSettings";
+import { forkShowsSettingsSection } from "../../fork/featureGates";
 import { SourceControlHostSettings } from "./SourceControlHostSettings";
 import { SourceControlAccountSettings } from "./SourceControlAccountSettings";
 import { SourceControlAppSignInSettings } from "./SourceControlAppSignInSettings";
@@ -655,7 +656,7 @@ export function SourceControlSettingsPanel() {
           onScan={handleScan}
         />
       )}
-      {environmentId === null ? null : (
+      {environmentId === null || !forkShowsSettingsSection("issue-trackers") ? null : (
         <IssueTrackerSettings key={environmentId} environmentId={environmentId} />
       )}
 

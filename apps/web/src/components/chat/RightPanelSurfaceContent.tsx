@@ -11,6 +11,8 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
+import { forkShowsPanelSurface } from "../../fork/featureGates";
 import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
@@ -90,6 +92,15 @@ export function RightPanelSurfaceContent(props: {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
   if (surface === null) return null;
+  // A tab saved before its feature was switched off stays saved; it only shows this.
+  if (!forkShowsPanelSurface(surface)) {
+    return (
+      <PullRequestsUnavailableState
+        title={gt("Turned off")}
+        error={gt("This feature is turned off in {appName}.", { appName: forkIdentity.appName })}
+      />
+    );
+  }
   switch (surface.kind) {
     case "preview":
       return (

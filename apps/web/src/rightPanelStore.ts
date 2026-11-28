@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "./closedViewStore";
+import { forkShowsPanelSurface } from "./fork/featureGates";
 import { m } from "./i18n/messages";
 import { resolveStorage } from "./lib/storage";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
@@ -419,6 +420,13 @@ const upsertSurface = (
   current: ThreadRightPanelState,
   surface: RightPanelSurface,
   activate = true,
+): ThreadRightPanelState =>
+  forkShowsPanelSurface(surface) ? upstreamUpsertSurface(current, surface, activate) : current;
+
+const upstreamUpsertSurface = (
+  current: ThreadRightPanelState,
+  surface: RightPanelSurface,
+  activate: boolean,
 ): ThreadRightPanelState => ({
   ...current,
   isOpen: true,

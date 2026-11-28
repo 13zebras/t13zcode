@@ -4006,6 +4006,8 @@
   "d395686a462b77d2": "Mostrar u ocultar el panel de terminal ({shortcut})",
   "c2fdb28a7ae3921b": "El panel de terminal no está disponible",
   "8acd97d5e80bddd3": "Mostrar u ocultar el panel derecho",
+  "ae4201340e2977d3": "Desactivado",
+  "2967093c8a5c28d0": "Esta función está desactivada en {appName}.",
   "fdc7805c136f3f7b": "Mostrar u ocultar el panel derecho ({shortcut})",
   "d47ad54e98d33190": "El panel derecho no está disponible",
   "7e4b0afa9879fd43": "Restaurar el tamaño del panel",

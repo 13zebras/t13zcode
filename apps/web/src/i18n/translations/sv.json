@@ -4007,6 +4007,8 @@
   "d395686a462b77d2": "Växla terminallådan ({shortcut})",
   "c2fdb28a7ae3921b": "Terminallådan är inte tillgänglig",
   "8acd97d5e80bddd3": "Växla högerpanelen",
+  "ae4201340e2977d3": "Avstängd",
+  "2967093c8a5c28d0": "Den här funktionen är avstängd i {appName}.",
   "fdc7805c136f3f7b": "Växla högerpanelen ({shortcut})",
   "d47ad54e98d33190": "Högerpanelen är inte tillgänglig",
   "7e4b0afa9879fd43": "Återställ panelens storlek",

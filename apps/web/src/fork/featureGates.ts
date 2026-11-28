@@ -23,12 +23,26 @@ const HIDDEN_SETTINGS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> 
   [forkPolicy.previewTunnel, ["preview-tunnel"]],
   [forkPolicy.networkAccess, ["network-access"]],
   [forkPolicy.updateTrackSwitch, ["update-track"]],
+  [forkPolicy.issues, ["issue-trackers"]],
+  [
+    forkPolicy.pullRequestPages,
+    [
+      "review-guides",
+      "review-guide-model",
+      "review-guide-instructions",
+      "pull-request-links-open-in-app",
+    ],
+  ],
+  [forkPolicy.workflows, ["workflows-beta", "workflow-skipped-runs"]],
 ];
 
 /** Command palette item values. */
 const HIDDEN_PALETTE_ITEMS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = [
   [forkPolicy.guestLinks, ["action:share-thread-with-guest"]],
   [forkPolicy.mcpForOtherApps, ["action:use-in-another-app"]],
+  [forkPolicy.issues, ["action:issues", "action:triage"]],
+  [forkPolicy.pullRequestPages, ["action:pull-requests", "action:open-thread-pull-requests"]],
+  [forkPolicy.workflows, ["action:workflows"]],
 ];
 
 /** App routes and everything under them; a direct visit goes home, and settings nav hides them. */
@@ -37,6 +51,9 @@ const HIDDEN_ROUTES: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = 
   [forkPolicy.guestLinks, ["/guest"]],
   [forkPolicy.remoteEnvironments, ["/linked"]],
   [forkPolicy.mcpForOtherApps, ["/connect-agent"]],
+  [forkPolicy.issues, ["/issues"]],
+  [forkPolicy.pullRequestPages, ["/pull-requests"]],
+  [forkPolicy.workflows, ["/workflows"]],
 ];
 
 const hiddenSet = (lists: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]>) =>
@@ -65,3 +82,17 @@ export function forkSettingsNavGroups<Group extends { readonly paths: ReadonlyAr
     .map((group) => ({ ...group, paths: group.paths.filter(forkAllowsRoute) }))
     .filter((group) => group.paths.length > 0);
 }
+
+/** Whether a whole Settings section with this id shows, for sections rendered without a row. */
+export const forkShowsSettingsSection = (id: string) => !hiddenSettings.has(id);
+
+/** Right panel tab kinds of features a switch turns off; the store opens none of them. */
+const HIDDEN_PANEL_KINDS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = [
+  [forkPolicy.issues, ["issue"]],
+  [forkPolicy.pullRequestPages, ["pull-request", "pull-requests"]],
+];
+
+const hiddenPanelKinds = hiddenSet(HIDDEN_PANEL_KINDS);
+
+export const forkShowsPanelSurface = (surface: { readonly kind: string }) =>
+  !hiddenPanelKinds.has(surface.kind);

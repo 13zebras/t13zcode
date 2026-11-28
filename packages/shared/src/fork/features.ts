@@ -1,9 +1,12 @@
+import { forkIdentity } from "./identity.ts";
 import { forkPolicy } from "./policy.ts";
 
 interface FeatureSettings {
   readonly guestSharingEnabled: boolean;
   readonly linkedEnvironmentsEnabled: boolean;
   readonly enablePreviewTunnel: boolean;
+  readonly workflowsEnabled: boolean;
+  readonly reviewGuidesEnabled: boolean;
 }
 
 /**
@@ -15,6 +18,8 @@ export function withForkFeatureSettings<T extends FeatureSettings>(settings: T):
     guestSharingEnabled: forkPolicy.guestLinks && settings.guestSharingEnabled,
     linkedEnvironmentsEnabled: forkPolicy.remoteEnvironments && settings.linkedEnvironmentsEnabled,
     enablePreviewTunnel: forkPolicy.previewTunnel && settings.enablePreviewTunnel,
+    workflowsEnabled: forkPolicy.workflows && settings.workflowsEnabled,
+    reviewGuidesEnabled: forkPolicy.pullRequestPages && settings.reviewGuidesEnabled,
   };
   return Object.entries(clamped).every(
     ([key, value]) => settings[key as keyof FeatureSettings] === value,
@@ -33,3 +38,64 @@ export function withoutForkCloudConfig<T extends Record<string, string | undefin
 }
 
 const CLOUD_KEY = /^(?:VITE_|EXPO_PUBLIC_)?(?:T3CODE_)?(?:CLERK|RELAY)_/u;
+
+/**
+ * Client RPC methods the server refuses per switch. Pull request pages keep every method the
+ * thread-row badge, thread details, composer and diff comments also call.
+ */
+const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArray<string>]> = [
+  [
+    forkPolicy.issues,
+    "Issues and issue trackers are",
+    [
+      "issues.list",
+      "issues.detail",
+      "issues.comments",
+      "issues.templates",
+      "issues.candidates",
+      "issues.create",
+      "issues.comment",
+      "issues.update",
+      "issues.setState",
+      "issues.react",
+      "issues.linkedThreads",
+      "issueTrackers.list",
+      "issueTrackers.connect",
+      "issueTrackers.bindProject",
+      "server.prepareTriage",
+    ],
+  ],
+  [
+    forkPolicy.pullRequestPages,
+    "The pull requests page and review guides are",
+    ["pullRequests.listStats", "pullRequests.reviewGuide", "pullRequests.generateReviewGuide"],
+  ],
+  [
+    forkPolicy.workflows,
+    "Workflows are",
+    [
+      "workflows.subscribe",
+      "workflows.counts",
+      "workflows.get",
+      "workflows.about",
+      "workflows.answer",
+      "workflows.resume",
+      "workflows.cancel",
+      "workflows.getDefinition",
+      "workflows.saveDefinition",
+      "workflows.deleteDefinition",
+    ],
+  ],
+];
+
+const refusedRpcMethods = new Map(
+  REFUSED_RPC_METHODS.flatMap(([enabled, subject, methods]) =>
+    enabled
+      ? []
+      : methods.map((method) => [method, `${subject} turned off in ${forkIdentity.appName}.`]),
+  ),
+);
+
+/** Why the server refuses this RPC method, or `undefined` while its feature is on. */
+export const forkRefusedRpcMethod = (method: string): string | undefined =>
+  refusedRpcMethods.get(method);
