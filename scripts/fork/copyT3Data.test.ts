@@ -14,6 +14,9 @@ import { type CopyOptions, CopyRefusedError, copyT3Data, defaultCopyPaths } from
 
 const SCRIPT = NodeURL.fileURLToPath(new URL("./copyT3Data.ts", import.meta.url));
 const PAIRING_CREDENTIAL = "pairing-credential-never-copied";
+const DELETED_CREDENTIAL = "credential-deleted-before-the-copy";
+const WEBHOOK_TOKEN = "webhook-token-never-copied";
+const HOOK_TOKEN = "workflow-hook-token-never-copied";
 
 function makeFixture() {
   const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t13z-copy-"));
@@ -34,13 +37,29 @@ function makeFixture() {
   const build = NodePath.join(root, "build");
   NodeFS.mkdirSync(build);
   const db = new NodeSqlite.DatabaseSync(NodePath.join(build, "statev2.sqlite"));
+  // The official app deletes without secure delete, so this row stays in a free page.
   db.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA secure_delete = OFF;
+    CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT);
+    INSERT INTO notes VALUES ('deleted', '${DELETED_CREDENTIAL}');
+    PRAGMA wal_checkpoint(TRUNCATE);
+    DELETE FROM notes;
+  `);
+  db.exec(`
     CREATE TABLE auth_sessions (session_id TEXT PRIMARY KEY, subject TEXT NOT NULL);
     CREATE TABLE auth_pairing_links (id TEXT PRIMARY KEY, credential TEXT NOT NULL UNIQUE);
     CREATE TABLE auth_connect_devices (proof_key_thumbprint TEXT PRIMARY KEY);
     CREATE TABLE peer_environment_links (environment_id TEXT PRIMARY KEY, secret_name TEXT NOT NULL);
-    CREATE TABLE scheduled_tasks (task_id TEXT PRIMARY KEY);
+    CREATE TABLE scheduled_tasks (
+      task_id TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL,
+      next_run_at TEXT,
+      webhook_token TEXT,
+      webhook_secret TEXT
+    );
+    CREATE TABLE workflow_hooks (hook_id TEXT PRIMARY KEY, token TEXT NOT NULL);
+    CREATE TABLE workflow_runs (run_id TEXT PRIMARY KEY, status TEXT NOT NULL);
     CREATE TABLE scheduled_task_webhook_deliveries (
       id TEXT PRIMARY KEY,
       task_id TEXT NOT NULL REFERENCES scheduled_tasks(task_id) ON DELETE CASCADE
@@ -52,7 +71,9 @@ function makeFixture() {
     INSERT INTO auth_pairing_links VALUES ('link-1', '${PAIRING_CREDENTIAL}');
     INSERT INTO auth_connect_devices VALUES ('thumb-1');
     INSERT INTO peer_environment_links VALUES ('env-remote', 'peer-link-abc');
-    INSERT INTO scheduled_tasks VALUES ('task-1');
+    INSERT INTO scheduled_tasks VALUES ('task-1', 1, '2026-12-01T00:00:00Z', '${WEBHOOK_TOKEN}', 'hmac');
+    INSERT INTO workflow_hooks VALUES ('hook-1', '${HOOK_TOKEN}');
+    INSERT INTO workflow_runs VALUES ('wrun-1', 'completed');
     INSERT INTO scheduled_task_webhook_deliveries VALUES ('delivery-1', 'task-1');
     INSERT INTO orchestration_v2_projection_threads VALUES ('thread-1', 'Kept thread');
     INSERT INTO orchestration_v2_projection_runs VALUES ('run-1', 'thread-1', 'completed');
@@ -109,7 +130,13 @@ function makeFixture() {
   const lines: string[] = [];
   const run = (overrides: Partial<CopyOptions> = {}) =>
     copyT3Data({ ...paths, confineTo: root, log: (line) => lines.push(line), ...overrides });
-  return { root, paths, lines, run, write };
+  const sql = (query: string) => {
+    const source = new NodeSqlite.DatabaseSync(NodePath.join(paths.fromState, "statev2.sqlite"));
+    source.exec("PRAGMA wal_autocheckpoint = 0");
+    source.exec(query);
+    source.close();
+  };
+  return { root, paths, lines, run, write, sql };
 }
 
 /** Every file, folder and link under `dir`, with each file's content hash. */
@@ -136,6 +163,19 @@ function snapshot(dir: string): Record<string, string> {
 }
 
 const readJson = (path: string) => JSON.parse(NodeFS.readFileSync(path, "utf8"));
+
+type Paths = ReturnType<typeof makeFixture>["paths"];
+
+/** Holds an exclusive transaction the way T3 Code's server and background launcher do. */
+function holdLock(path: string) {
+  NodeFS.mkdirSync(NodePath.dirname(path), { recursive: true });
+  const lock = new NodeSqlite.DatabaseSync(path);
+  lock.exec("BEGIN EXCLUSIVE");
+  return () => lock.close();
+}
+
+const launcherLock = (stateDir: string) =>
+  NodePath.join(stateDir, "..", "runtime", "service-launcher.lock");
 
 describe("defaultCopyPaths", () => {
   it("reads upstream's folders and writes the fork's", () => {
@@ -208,25 +248,45 @@ describe("copyT3Data", () => {
       pairingLinks: count("auth_pairing_links"),
       connectDevices: count("auth_connect_devices"),
       peerLinks: count("peer_environment_links"),
-      tasks: count("scheduled_tasks"),
       deliveries: count("scheduled_task_webhook_deliveries"),
+      hooks: count("workflow_hooks"),
     }).toEqual({
       threads: 1,
       sessions: 0,
       pairingLinks: 0,
       connectDevices: 0,
       peerLinks: 0,
-      tasks: 0,
       deliveries: 0,
+      hooks: 0,
     });
+    expect(db.prepare("SELECT * FROM scheduled_tasks").all()).toEqual([
+      {
+        task_id: "task-1",
+        enabled: 0,
+        next_run_at: null,
+        webhook_token: null,
+        webhook_secret: null,
+      },
+    ]);
     db.close();
-    for (const file of NodeFS.readdirSync(paths.toState)) {
-      const path = NodePath.join(paths.toState, file);
-      if (NodeFS.statSync(path).isFile()) {
-        expect(NodeFS.readFileSync(path).includes(PAIRING_CREDENTIAL)).toBe(false);
+    const sourceFiles = ["statev2.sqlite", "statev2.sqlite-wal"].map((file) =>
+      NodeFS.readFileSync(NodePath.join(paths.fromState, file)),
+    );
+    for (const secret of [PAIRING_CREDENTIAL, DELETED_CREDENTIAL, WEBHOOK_TOKEN, HOOK_TOKEN]) {
+      expect(sourceFiles.some((content) => content.includes(secret))).toBe(true);
+      for (const file of NodeFS.readdirSync(paths.toState)) {
+        const path = NodePath.join(paths.toState, file);
+        if (NodeFS.statSync(path).isFile()) {
+          expect(NodeFS.readFileSync(path).includes(secret), `${secret} in ${file}`).toBe(false);
+        }
       }
     }
     expect(result.peerSecretsRemoved).toBe(1);
+    expect(result.pausedTasks).toBe(1);
+    expect(result.problems).toEqual([]);
+    expect(result.plan.linksKept).toEqual([]);
+    // The lock probes never create the files they look for.
+    expect(NodeFS.existsSync(NodePath.join(paths.fromState, "..", "runtime"))).toBe(false);
 
     expect(Object.keys(snapshot(paths.toProfile))).toEqual(["Preferences"]);
     expect(
@@ -272,30 +332,49 @@ describe("copyT3Data", () => {
   it.each([
     {
       label: "T3 Code's server holds its lock",
-      setUp: (paths: ReturnType<typeof makeFixture>["paths"]) => {
-        const lock = new NodeSqlite.DatabaseSync(
-          NodePath.join(paths.fromState, "server-owner.sqlite"),
-        );
-        lock.exec("BEGIN EXCLUSIVE");
-        return () => lock.close();
-      },
+      setUp: (paths: Paths) => holdLock(NodePath.join(paths.fromState, "server-owner.sqlite")),
       message: /T3 Code server .* is using/,
     },
     {
       label: "T13Z Code's server holds its lock",
-      setUp: (paths: ReturnType<typeof makeFixture>["paths"]) => {
-        NodeFS.mkdirSync(paths.toState, { recursive: true });
-        const lock = new NodeSqlite.DatabaseSync(
-          NodePath.join(paths.toState, "server-owner.sqlite"),
-        );
-        lock.exec("BEGIN EXCLUSIVE");
-        return () => lock.close();
-      },
+      setUp: (paths: Paths) => holdLock(NodePath.join(paths.toState, "server-owner.sqlite")),
       message: /T13Z Code server .* is using/,
     },
     {
+      label: "T3 Code's server lock cannot be read",
+      setUp: (paths: Paths) => {
+        NodeFS.writeFileSync(
+          NodePath.join(paths.fromState, "server-owner.sqlite"),
+          "not a database ".repeat(20),
+        );
+        return () => {};
+      },
+      message: /Could not tell whether a T3 Code server is using/,
+    },
+    {
+      label: "T3 Code's background service runs",
+      setUp: (paths: Paths) => holdLock(launcherLock(paths.fromState)),
+      message: /T3 Code's background service is running .* Stop the background service first/,
+    },
+    {
+      label: "T13Z Code's background service runs",
+      setUp: (paths: Paths) => holdLock(launcherLock(paths.toState)),
+      message: /T13Z Code's background service is running/,
+    },
+    {
+      label: "T3 Code's window lock names another host",
+      setUp: (paths: Paths) => {
+        NodeFS.symlinkSync(
+          "Old-Mac-Name.local-321",
+          NodePath.join(paths.fromProfile, "SingletonLock"),
+        );
+        return () => {};
+      },
+      message: /T3 Code may be open.*may be stale.*Open T3 Code once and quit it/s,
+    },
+    {
       label: "T3 Code's window is open",
-      setUp: (paths: ReturnType<typeof makeFixture>["paths"]) => {
+      setUp: (paths: Paths) => {
         NodeFS.symlinkSync(
           `${NodeOS.hostname()}-${process.pid}`,
           NodePath.join(paths.fromProfile, "SingletonLock"),
@@ -304,7 +383,7 @@ describe("copyT3Data", () => {
       },
       message: /T3 Code is open/,
     },
-  ])("refuses while $label and writes nothing", ({ setUp, message }) => {
+  ])("refuses when $label and writes nothing", ({ setUp, message }) => {
     const { paths, run } = makeFixture();
     const release = setUp(paths);
     try {
@@ -318,6 +397,47 @@ describe("copyT3Data", () => {
       NodeFS.existsSync(NodePath.join(NodePath.dirname(paths.toState), ".userdata.copying")),
     ).toBe(false);
     expect(NodeFS.existsSync(paths.toProfile)).toBe(false);
+  });
+
+  it("probes a free background-service lock without changing it", () => {
+    const { paths, run } = makeFixture();
+    holdLock(launcherLock(paths.fromState))();
+    const runtime = NodePath.dirname(launcherLock(paths.fromState));
+    const before = snapshot(runtime);
+
+    run();
+
+    expect(snapshot(runtime)).toEqual(before);
+  });
+
+  it("warns about work T3 Code left unfinished", () => {
+    const { lines, run, sql } = makeFixture();
+    sql(`INSERT INTO workflow_runs VALUES ('wrun-2', 'waiting');
+         INSERT INTO orchestration_v2_projection_runs VALUES ('run-2', 'thread-1', 'running');`);
+
+    const result = run();
+
+    expect(result.unfinishedWorkflowRuns).toBe(1);
+    expect(result.unfinishedThreads).toBe(1);
+    expect(lines.join("\n")).toContain("1 thread(s) and 1 workflow run(s) had work queued");
+  });
+
+  it("warns, without changing anything, when a setting names T3 Code's folder", () => {
+    const { paths, lines, run, write } = makeFixture();
+    const t3Root = NodePath.dirname(paths.fromState);
+    const settings = `{"worktreesDir":"${t3Root}/worktrees","other":"${t3Root}x"}`;
+    write(paths.fromState, "settings.json", settings);
+
+    run({ dryRun: true });
+    expect(lines.filter((line) => line.startsWith("Warning: settings.json names"))).toHaveLength(1);
+    expect(lines.some((line) => line.startsWith("Warning: client-settings.json"))).toBe(false);
+
+    lines.length = 0;
+    run();
+    expect(lines.filter((line) => line.startsWith("Warning: settings.json names"))).toHaveLength(1);
+    expect(NodeFS.readFileSync(NodePath.join(paths.toState, "settings.json"), "utf8")).toBe(
+      settings,
+    );
   });
 
   it("ignores a single-instance lock left by a crash", () => {
@@ -354,8 +474,55 @@ describe("copyT3Data", () => {
     const before = snapshot(root);
 
     expect(() => run()).toThrow(CopyRefusedError);
-    expect(() => run()).toThrow(/not a regular file/);
+    expect(() => run()).toThrow(/statev2.sqlite-wal is a link .* the copy writes there/);
     expect(snapshot(root)).toEqual(before);
+  });
+
+  it("refuses a link into T3 Code's folder and leaves the source and the link's target untouched", () => {
+    const { root, paths, run } = makeFixture();
+    const shared = NodePath.join(paths.fromState, "..", "shared");
+    NodeFS.mkdirSync(shared);
+    NodeFS.renameSync(NodePath.join(paths.fromState, "secrets"), NodePath.join(shared, "secrets"));
+    NodeFS.symlinkSync("../shared/secrets", NodePath.join(paths.fromState, "secrets"));
+    NodeFS.mkdirSync(NodePath.join(shared, "themes"));
+    NodeFS.symlinkSync(
+      NodePath.join(shared, "themes"),
+      NodePath.join(paths.fromState, "providers", "linked-themes"),
+    );
+    const before = snapshot(root);
+
+    expect(() => run()).toThrow(CopyRefusedError);
+    expect(() => run()).toThrow(/secrets is a link/);
+    expect(() => run()).toThrow(/providers\/linked-themes is a link .* own folders/);
+    expect(snapshot(root)).toEqual(before);
+
+    const dryRun = run({ dryRun: true });
+    expect(dryRun.problems).toHaveLength(2);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("keeps a link that leads outside both apps' folders and lists it", () => {
+    const { root, paths, lines, run, write } = makeFixture();
+    const gemini = NodePath.join(root, "home", ".gemini", "config");
+    write(gemini, "settings.json", "{}");
+    const link = NodePath.join(paths.fromState, "providers", "antigravity", "profile", "config");
+    NodeFS.symlinkSync(gemini, link);
+    const realGemini = NodeFS.realpathSync(gemini);
+
+    const dryRun = run({ dryRun: true });
+    expect(dryRun.plan.linksKept).toEqual([
+      { name: NodePath.join("providers", "antigravity", "profile", "config"), target: realGemini },
+    ]);
+    expect(lines.join("\n")).toContain(`providers/antigravity/profile/config -> ${realGemini}`);
+
+    const result = run();
+    expect(result.problems).toEqual([]);
+    expect(
+      NodeFS.readlinkSync(
+        NodePath.join(paths.toState, "providers", "antigravity", "profile", "config"),
+      ),
+    ).toBe(gemini);
+    expect(lines.join("\n")).toContain(`Kept link providers/antigravity/profile/config`);
   });
 
   it("refuses when the source has no database", () => {
@@ -386,6 +553,38 @@ describe("copyT3Data", () => {
     );
   });
 
+  it("moves an existing T13Z Code profile aside only with --overwrite", () => {
+    const { paths, run, write } = makeFixture();
+    write(paths.toProfile, "Preferences", "earlier preferences");
+
+    expect(() => run()).toThrow(/t13zcode already exists/);
+
+    const result = run({ overwrite: true });
+
+    expect(result.backups).toHaveLength(1);
+    expect(NodeFS.readFileSync(NodePath.join(result.backups[0]!, "Preferences"), "utf8")).toBe(
+      "earlier preferences",
+    );
+    expect(NodeFS.readFileSync(NodePath.join(paths.toProfile, "Preferences"), "utf8")).toBe(
+      '{"partition":{}}',
+    );
+  });
+
+  it("clears staging folders left by an earlier failed run", () => {
+    const { paths, run, write } = makeFixture();
+    const stagingState = NodePath.join(NodePath.dirname(paths.toState), ".userdata.copying");
+    const stagingProfile = NodePath.join(NodePath.dirname(paths.toProfile), ".t13zcode.copying");
+    write(stagingState, "leftover.txt", "old");
+    write(stagingProfile, "leftover.txt", "old");
+
+    run();
+
+    expect(NodeFS.existsSync(NodePath.join(paths.toState, "leftover.txt"))).toBe(false);
+    expect(NodeFS.existsSync(NodePath.join(paths.toProfile, "leftover.txt"))).toBe(false);
+    expect(NodeFS.existsSync(stagingState)).toBe(false);
+    expect(NodeFS.existsSync(stagingProfile)).toBe(false);
+  });
+
   it("throws the copy away when the source database changes during it", () => {
     const { paths, run } = makeFixture();
 
@@ -408,11 +607,8 @@ describe("copyT3Data", () => {
     expect(NodeFS.existsSync(paths.toProfile)).toBe(false);
   });
 
-  it("runs as a command and prints the dry-run plan", () => {
-    const { root, paths } = makeFixture();
-    const before = snapshot(root);
-
-    const child = NodeChildProcess.spawnSync(
+  const runCommand = (root: string, paths: Paths) =>
+    NodeChildProcess.spawnSync(
       process.execPath,
       [
         SCRIPT,
@@ -429,6 +625,27 @@ describe("copyT3Data", () => {
       // HOME points into the fixture so a missing flag could never reach a real folder.
       { encoding: "utf8", env: { ...process.env, HOME: root } },
     );
+
+  it("fails a dry run that a real run would refuse, with the reasons last", () => {
+    const { root, paths, write } = makeFixture();
+    write(paths.toState, "statev2.sqlite", "earlier T13Z database");
+    const before = snapshot(root);
+
+    const child = runCommand(root, paths);
+
+    expect(child.status).toBe(1);
+    expect(child.stdout.trimEnd().split("\n").slice(-2)).toEqual([
+      "A real run would refuse now:",
+      expect.stringMatching(/already contains a database/),
+    ]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it("runs as a command and prints the dry-run plan", () => {
+    const { root, paths } = makeFixture();
+    const before = snapshot(root);
+
+    const child = runCommand(root, paths);
 
     expect(child.stderr).toBe("");
     expect(child.status).toBe(0);

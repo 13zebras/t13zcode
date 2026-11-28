@@ -18,6 +18,8 @@ const UPSTREAM_USER_DATA_DIR_NAME = "t3code-v2";
 const UPSTREAM_LINK_SCHEME = "t3code";
 const DATABASE = "statev2.sqlite";
 const SERVER_LOCK = "server-owner.sqlite";
+/** Held by `t3 serve`'s background launcher while it runs; it starts a server once the app quits. */
+const SERVICE_LAUNCHER_LOCK = NodePath.join("runtime", "service-launcher.lock");
 const ELECTRON_LOCK = "SingletonLock";
 
 export interface CopyPaths {
@@ -93,11 +95,19 @@ const STRIPPED_TABLES: ReadonlyArray<readonly [table: string, reason: string]> =
   ["auth_pairing_links", "pairing links"],
   ["auth_connect_devices", "T3 Connect devices"],
   ["peer_environment_links", "linked environments (their tokens leave the secrets folder too)"],
-  ["scheduled_task_webhook_deliveries", "scheduled tasks, which would otherwise run in both apps"],
-  ["scheduled_task_webhook_pending", "scheduled tasks"],
-  ["scheduled_task_webhook_relay_deliveries", "scheduled tasks"],
-  ["scheduled_task_webhook_replay_keys", "scheduled tasks"],
-  ["scheduled_tasks", "scheduled tasks"],
+  ["scheduled_task_webhook_deliveries", "webhook deliveries of scheduled tasks"],
+  ["scheduled_task_webhook_pending", "webhook deliveries waiting to run"],
+  ["scheduled_task_webhook_relay_deliveries", "webhook deliveries relayed by T3 Connect"],
+  ["scheduled_task_webhook_replay_keys", "webhook replay protection"],
+  ["workflow_hooks", "the secret tokens in workflow hook URLs"],
+];
+
+/** Scheduled tasks are copied switched off, so they never run in both apps. */
+const PAUSED_TASK_COLUMNS: ReadonlyArray<readonly [column: string, value: number | null]> = [
+  ["enabled", 0],
+  ["next_run_at", null],
+  ["webhook_token", null],
+  ["webhook_secret", null],
 ];
 
 const STRIPPED_DESKTOP_SETTINGS = [
@@ -107,6 +117,19 @@ const STRIPPED_DESKTOP_SETTINGS = [
   "updateChannel",
   "updateChannelConfiguredByUser",
 ];
+
+/** Files the copy writes or deletes in. A link there would carry those writes to its target. */
+const WRITTEN_IN_COPY = new Set([
+  DATABASE,
+  `${DATABASE}-wal`,
+  `${DATABASE}-shm`,
+  `${DATABASE}-journal`,
+  "desktop-settings.json",
+  "secrets",
+]);
+
+/** Settings files whose text may name a folder of T3 Code's. */
+const SETTINGS_FILES = ["settings.json", "client-settings.json", "desktop-settings.json"];
 
 /** The one profile file worth carrying: Chromium preferences such as the window's zoom and spellcheck languages. */
 const PROFILE_COPIED = new Set(["Preferences"]);
@@ -172,8 +195,16 @@ const isSqliteBusy = (cause: unknown) =>
  * transaction on `server-owner.sqlite` for its whole life, and the OS drops it when the process
  * dies. A read-only read is refused with SQLITE_BUSY only while it is held. That file holds no data.
  */
-export function serverLockState(stateDir: string): "free" | "held" | { unknown: string } {
-  const lockPath = NodePath.join(stateDir, SERVER_LOCK);
+export function serverLockState(stateDir: string) {
+  return sqliteLockState(NodePath.join(stateDir, SERVER_LOCK));
+}
+
+/**
+ * Whether a process holds an exclusive SQLite transaction on `lockPath`, the way T3 Code's
+ * server and background launcher hold their locks. A missing file is never created, and a
+ * read-only connection never writes to the file or creates a journal beside it.
+ */
+export function sqliteLockState(lockPath: string): "free" | "held" | { unknown: string } {
   if (!NodeFS.existsSync(lockPath)) return "free";
   let db: NodeSqlite.DatabaseSync | undefined;
   try {
@@ -194,21 +225,22 @@ export function serverLockState(stateDir: string): "free" | "held" | { unknown: 
 export function electronLockState(
   profileDir: string,
   probe: ProcessProbe,
-): "absent" | "stale" | { held: string } {
+): "absent" | "stale" | { held: string; maybeStale: boolean } {
   let target: string;
   try {
     target = NodeFS.readlinkSync(NodePath.join(profileDir, ELECTRON_LOCK));
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code === "ENOENT") return "absent";
-    return { held: `unreadable lock (${String(cause)})` };
+    return { held: `unreadable lock (${String(cause)})`, maybeStale: true };
   }
   const dash = target.lastIndexOf("-");
   const host = target.slice(0, dash);
   const pid = Number(target.slice(dash + 1));
+  // Another host name may be this Mac under an old name, so the pid cannot be checked.
   if (dash <= 0 || !Number.isInteger(pid) || pid <= 0 || host !== probe.hostname) {
-    return { held: target };
+    return { held: target, maybeStale: true };
   }
-  return probe.isProcessAlive(pid) ? { held: target } : "stale";
+  return probe.isProcessAlive(pid) ? { held: target, maybeStale: false } : "stale";
 }
 
 export class CopyRefusedError extends Error {
@@ -238,15 +270,28 @@ export interface CopyPlan {
   readonly secretsStripped: ReadonlyArray<PlanEntry>;
   readonly profileCopied: ReadonlyArray<PlanEntry>;
   readonly profileLeftBehind: ReadonlyArray<PlanEntry>;
+  /** Links the copy carries as links, so both apps reach what they point to. */
+  readonly linksKept: ReadonlyArray<LinkEntry>;
+}
+
+export interface LinkEntry {
+  /** Relative to the state folder, or `profile/...` for the Electron profile. */
+  readonly name: string;
+  /** Where the link leads, with every link on the way resolved. */
+  readonly target: string;
 }
 
 export interface CopyResult {
   readonly plan: CopyPlan;
+  /** Why a real run would refuse. Only a dry run returns instead of throwing them. */
+  readonly problems: ReadonlyArray<string>;
   readonly hashBefore: SourceHashes;
   readonly hashAfter?: SourceHashes;
   readonly strippedRows: ReadonlyArray<{ readonly table: string; readonly rows: number }>;
   readonly peerSecretsRemoved: number;
   readonly unfinishedThreads: number;
+  readonly unfinishedWorkflowRuns: number;
+  readonly pausedTasks: number;
   readonly backups: ReadonlyArray<string>;
 }
 
@@ -271,16 +316,27 @@ function realPath(path: string): string {
     : NodePath.join(realPath(parent), NodePath.basename(absolute));
 }
 
-/** Files the copy writes to. A link would be copied as a link and writes would reach its target. */
-const WRITTEN_IN_COPY = [DATABASE, `${DATABASE}-wal`, `${DATABASE}-shm`, "desktop-settings.json"];
-
-function assertRegularFile(path: string) {
-  const info = NodeFS.lstatSync(path, { throwIfNoEntry: false });
-  if (info !== undefined && !info.isFile()) {
-    throw new CopyRefusedError(
-      `${path} is not a regular file, so the copy would write through it.`,
-    );
-  }
+/**
+ * Every link under `root` that a copy keeping `copies` would carry, found without following
+ * any link. Each target is resolved against the link's own folder, then through every link.
+ */
+function linksUnder(root: string, copies: (rel: string) => boolean, prefix = ""): LinkEntry[] {
+  const found: LinkEntry[] = [];
+  const walk = (dir: string) => {
+    for (const entry of NodeFS.readdirSync(dir, { withFileTypes: true })) {
+      const path = NodePath.join(dir, entry.name);
+      const rel = NodePath.relative(root, path);
+      if (!copies(rel)) continue;
+      if (entry.isSymbolicLink()) {
+        const target = realPath(NodePath.resolve(dir, NodeFS.readlinkSync(path)));
+        found.push({ name: `${prefix}${rel}`, target });
+      } else if (entry.isDirectory()) {
+        walk(path);
+      }
+    }
+  };
+  if (NodeFS.existsSync(root)) walk(root);
+  return found;
 }
 
 const readDirectory = (dir: string) => (NodeFS.existsSync(dir) ? NodeFS.readdirSync(dir) : []);
@@ -316,7 +372,10 @@ const hashSource = (fromState: string): SourceHashes => ({
   wal: sha256(NodePath.join(fromState, `${DATABASE}-wal`)),
 });
 
-function planCopy(paths: CopyPaths): CopyPlan {
+const copiedFromProfile = (rel: string) => PROFILE_COPIED.has(rel.split(NodePath.sep)[0] ?? "");
+const copiedFromState = (rel: string) => stateLeftBehindReason(rel) === undefined;
+
+function planCopy(paths: CopyPaths, linksKept: ReadonlyArray<LinkEntry>): CopyPlan {
   const entry = (dir: string, name: string, reason?: string): PlanEntry => ({
     name,
     bytes: sizeOf(NodePath.join(dir, name)),
@@ -343,7 +402,14 @@ function planCopy(paths: CopyPaths): CopyPlan {
     if (PROFILE_COPIED.has(name)) profileCopied.push(entry(paths.fromProfile, name));
     else profileLeftBehind.push(entry(paths.fromProfile, name, profileLeftBehindReason(name)));
   }
-  return { stateCopied, stateLeftBehind, secretsStripped, profileCopied, profileLeftBehind };
+  return {
+    stateCopied,
+    stateLeftBehind,
+    secretsStripped,
+    profileCopied,
+    profileLeftBehind,
+    linksKept,
+  };
 }
 
 const formatBytes = (bytes: number) =>
@@ -371,8 +437,13 @@ function formatPlan(plan: CopyPlan, dryRun: boolean): string[] {
     ...list(plan.stateLeftBehind),
     `${verb} leave behind in secrets:`,
     ...list(plan.secretsStripped),
+    `${verb} keep these links, which lead outside both apps' folders, so both apps share their targets:`,
+    ...(plan.linksKept.length === 0
+      ? ["  (none)"]
+      : plan.linksKept.map((link) => `  ${link.name} -> ${link.target}`)),
     `${verb} empty these tables in the copy of ${DATABASE}:`,
     ...STRIPPED_TABLES.map(([table, reason]) => `  ${table}  - ${reason}`),
+    `${verb} switch off every scheduled task and clear its webhook URL and secret.`,
     `${verb} remove from the copy of desktop-settings.json: ${STRIPPED_DESKTOP_SETTINGS.join(", ")}`,
     `${verb} copy from the Electron profile:`,
     ...list(plan.profileCopied),
@@ -400,6 +471,7 @@ function stripDatabase(databasePath: string) {
           .map((row) => String(row.secret_name))
       : [];
     const strippedRows: Array<{ table: string; rows: number }> = [];
+    let pausedTasks = 0;
     db.exec("BEGIN IMMEDIATE");
     try {
       for (const [table] of STRIPPED_TABLES) {
@@ -408,21 +480,42 @@ function stripDatabase(databasePath: string) {
         db.prepare(`DELETE FROM "${table}"`).run();
         strippedRows.push({ table, rows: Number(counted?.n ?? 0) });
       }
+      if (tables.has("scheduled_tasks")) {
+        const columns = new Set(
+          db
+            .prepare("SELECT name FROM pragma_table_info('scheduled_tasks')")
+            .all()
+            .map((row) => String(row.name)),
+        );
+        const paused = PAUSED_TASK_COLUMNS.filter(([column]) => columns.has(column));
+        if (paused.length > 0) {
+          pausedTasks = Number(
+            db
+              .prepare(`UPDATE scheduled_tasks SET ${paused.map(([c]) => `"${c}" = ?`).join(", ")}`)
+              .run(...paused.map(([, value]) => value)).changes,
+          );
+        }
+      }
       db.exec("COMMIT");
     } catch (cause) {
       db.exec("ROLLBACK");
       throw cause;
     }
-    const unfinished = tables.has("orchestration_v2_projection_runs")
-      ? db
-          .prepare(
-            `SELECT COUNT(DISTINCT thread_id) AS n FROM orchestration_v2_projection_runs
-             WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')`,
-          )
-          .get()
-      : undefined;
+    const count = (table: string, query: string) =>
+      tables.has(table) ? Number(db.prepare(query).get()?.n ?? 0) : 0;
+    const unfinishedThreads = count(
+      "orchestration_v2_projection_runs",
+      `SELECT COUNT(DISTINCT thread_id) AS n FROM orchestration_v2_projection_runs
+       WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')`,
+    );
+    const unfinishedWorkflowRuns = count(
+      "workflow_runs",
+      "SELECT COUNT(*) AS n FROM workflow_runs WHERE status IN ('running', 'waiting')",
+    );
+    // Rows the official app deleted without secure delete still sit in free pages; a rebuild drops them.
+    db.exec("VACUUM");
     db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
-    return { strippedRows, peerSecrets, unfinishedThreads: Number(unfinished?.n ?? 0) };
+    return { strippedRows, peerSecrets, pausedTasks, unfinishedThreads, unfinishedWorkflowRuns };
   } finally {
     db.close();
   }
@@ -450,6 +543,23 @@ const copyOptions = {
   // APFS clones the files instead of duplicating their bytes; other file systems copy.
   mode: NodeFS.constants.COPYFILE_FICLONE,
 } as const;
+
+/** Settings files in `dir` whose text names one of `roots` or a path inside it. Reads only. */
+function settingsMentioning(dir: string, roots: ReadonlyArray<string>) {
+  const home = NodeOS.homedir();
+  const spellings = roots.flatMap((root) =>
+    isInside(home, root) ? [root, `~/${NodePath.relative(home, root)}`] : [root],
+  );
+  return SETTINGS_FILES.flatMap((file) => {
+    const path = NodePath.join(dir, file);
+    if (!NodeFS.lstatSync(path, { throwIfNoEntry: false })?.isFile()) return [];
+    const text = NodeFS.readFileSync(path, "utf8");
+    const root = spellings.find((spelling) =>
+      new RegExp(`${RegExp.escape(spelling)}(?![^/\\\\"'\\s])`).test(text),
+    );
+    return root === undefined ? [] : [{ file, root }];
+  });
+}
 
 const isNonEmptyDirectory = (path: string) =>
   NodeFS.existsSync(path) &&
@@ -488,21 +598,53 @@ export function copyT3Data(options: CopyOptions): CopyResult {
     throw new CopyRefusedError(`No T3 Code database at ${NodePath.join(fromState, DATABASE)}.`);
   }
 
-  for (const name of WRITTEN_IN_COPY) assertRegularFile(NodePath.join(fromState, name));
-
   const problems: string[] = [];
+  const ownFolders = [
+    NodePath.dirname(fromState),
+    fromProfile,
+    NodePath.dirname(toState),
+    toProfile,
+  ];
+  const linksKept: LinkEntry[] = [];
+  for (const link of [
+    ...linksUnder(fromState, copiedFromState),
+    ...linksUnder(fromProfile, copiedFromProfile, "profile/"),
+  ]) {
+    if (WRITTEN_IN_COPY.has(link.name)) {
+      problems.push(
+        `${link.name} is a link to ${link.target}, and the copy writes there. Replace it with the real file or folder, then retry.`,
+      );
+    } else if (ownFolders.some((folder) => overlaps(folder, link.target))) {
+      problems.push(
+        `${link.name} is a link to ${link.target}, inside T3 Code's or T13Z Code's own folders, so the copy would share those files with T3 Code. Replace it with a real copy, then retry.`,
+      );
+    } else {
+      linksKept.push(link);
+    }
+  }
   for (const [dir, app] of [
     [fromState, "T3 Code"],
     [toState, "T13Z Code"],
   ] as const) {
-    const state = serverLockState(dir);
-    if (state === "held") {
+    const server = serverLockState(dir);
+    if (server === "held") {
       problems.push(
         `A ${app} server (the app, the \`t3\` command or its background service) is using ${dir}. Quit it first.`,
       );
-    } else if (state !== "free") {
+    } else if (server !== "free") {
       problems.push(
-        `Could not tell whether a ${app} server is using ${dir} (${state.unknown}). Open ${app} once, quit it, and retry.`,
+        `Could not tell whether a ${app} server is using ${dir} (${server.unknown}). Open ${app} once, quit it, and retry.`,
+      );
+    }
+    const launcherLock = NodePath.join(NodePath.dirname(dir), SERVICE_LAUNCHER_LOCK);
+    const launcher = sqliteLockState(launcherLock);
+    if (launcher === "held") {
+      problems.push(
+        `${app}'s background service is running (${launcherLock}) and would start a server on ${dir} once the app quits. Stop the background service first.`,
+      );
+    } else if (launcher !== "free") {
+      problems.push(
+        `Could not tell whether ${app}'s background service is running (${launcherLock}: ${launcher.unknown}). Stop the background service first, then retry.`,
       );
     }
   }
@@ -513,7 +655,11 @@ export function copyT3Data(options: CopyOptions): CopyResult {
     const state = electronLockState(dir, probe);
     if (state === "stale")
       log(`Note: ${dir} has a stale ${ELECTRON_LOCK} from a crash; ignoring it.`);
-    else if (state !== "absent") {
+    else if (state !== "absent" && state.maybeStale) {
+      problems.push(
+        `${app} may be open: ${ELECTRON_LOCK} in ${dir} names ${state.held}, which this script cannot check from ${probe.hostname}. The lock may be stale, for example after the Mac was renamed. Open ${app} once and quit it, then retry.`,
+      );
+    } else if (state !== "absent") {
       problems.push(`${app} is open (${ELECTRON_LOCK} -> ${state.held} in ${dir}). Quit it first.`);
     }
   }
@@ -531,7 +677,21 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   if (problems.length > 0 && !options.dryRun) throw new CopyRefusedError(problems.join("\n"));
 
   const hashBefore = hashSource(fromState);
-  const plan = planCopy({ fromState, toState, fromProfile, toProfile });
+  const plan = planCopy({ fromState, toState, fromProfile, toProfile }, linksKept);
+  // The real path finds a setting written through a link; the given one finds the usual spelling.
+  const sourceRoots = [
+    ...new Set([
+      NodePath.dirname(NodePath.resolve(options.fromState)),
+      NodePath.dirname(fromState),
+    ]),
+  ];
+  const warnMentions = (dir: string) => {
+    for (const { file, root } of settingsMentioning(dir, sourceRoots)) {
+      log(
+        `Warning: ${file} names ${root}, a T3 Code folder, so T13Z Code may read or write T3 Code's files through that setting. Check it in T13Z Code's settings; this script does not change it.`,
+      );
+    }
+  };
   log(`${options.dryRun ? "Dry run: nothing will be written." : "Copying T3 Code data."}`);
   log(`State folder:     ${fromState} -> ${toState}`);
   log(`Electron profile: ${fromProfile} -> ${toProfile}`);
@@ -539,13 +699,17 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   log(`${DATABASE}-wal SHA-256 before: ${hashBefore.wal ?? "no -wal file"}`);
   for (const line of formatPlan(plan, options.dryRun === true)) log(line);
   if (options.dryRun) {
+    warnMentions(fromState);
     if (problems.length > 0) log(`A real run would refuse now:\n${problems.join("\n")}`);
     return {
       plan,
+      problems,
       hashBefore,
       strippedRows: [],
       peerSecretsRemoved: 0,
       unfinishedThreads: 0,
+      unfinishedWorkflowRuns: 0,
+      pausedTasks: 0,
       backups: [],
     };
   }
@@ -562,12 +726,19 @@ export function copyT3Data(options: CopyOptions): CopyResult {
       ...copyOptions,
       filter: (source) => stateLeftBehindReason(NodePath.relative(fromState, source)) === undefined,
     });
+    // The source was checked above; this catches a link that appeared since.
+    for (const link of linksUnder(stagingState, (rel) => WRITTEN_IN_COPY.has(rel))) {
+      throw new CopyRefusedError(`${link.name} became a link to ${link.target} during the copy.`);
+    }
     const stripped = stripDatabase(NodePath.join(stagingState, DATABASE));
     let peerSecretsRemoved = 0;
+    const stagedCopy = NodeFS.realpathSync(stagingState);
     for (const name of stripped.peerSecrets) {
       if (name === "" || /[/\\\0]/.test(name)) continue;
       const secret = NodePath.join(stagingState, "secrets", `${name}.bin`);
-      if (!NodeFS.lstatSync(secret, { throwIfNoEntry: false })) continue;
+      if (!NodeFS.lstatSync(secret, { throwIfNoEntry: false })?.isFile()) continue;
+      // Only ever delete inside the copy, whatever the folders on the way have become.
+      if (!isInside(stagedCopy, NodeFS.realpathSync(secret))) continue;
       NodeFS.rmSync(secret);
       peerSecretsRemoved += 1;
     }
@@ -617,21 +788,27 @@ export function copyT3Data(options: CopyOptions): CopyResult {
       `Done. Copied ${plan.stateCopied.length} entries (${formatBytes(copiedBytes)} before stripping) and ${plan.profileCopied.length} profile file(s).`,
     );
     for (const { table, rows } of stripped.strippedRows) log(`  Emptied ${table}: ${rows} row(s)`);
+    log(`  Switched off ${stripped.pausedTasks} scheduled task(s).`);
+    for (const link of plan.linksKept) log(`  Kept link ${link.name} -> ${link.target}`);
     log(`  Left ${plan.secretsStripped.length + peerSecretsRemoved} secret(s) out of the copy.`);
     for (const backup of backups) log(`  Moved the earlier target aside to ${backup}`);
-    if (stripped.unfinishedThreads > 0) {
+    if (stripped.unfinishedThreads > 0 || stripped.unfinishedWorkflowRuns > 0) {
       log(
-        `Warning: ${stripped.unfinishedThreads} thread(s) had work queued or running when T3 Code last closed. T13Z Code may resume it on first start, and T3 Code may too when it next opens. Do not open both apps until those threads are settled in one of them.`,
+        `Warning: ${stripped.unfinishedThreads} thread(s) and ${stripped.unfinishedWorkflowRuns} workflow run(s) had work queued or running when T3 Code last closed. T13Z Code may resume it on first start, and T3 Code may too when it next opens. Do not open both apps until that work is settled in one of them.`,
       );
     }
+    warnMentions(toState);
     log("The two apps' data now diverge. Never continue the same thread in both apps at once.");
     return {
       plan,
+      problems,
       hashBefore,
       hashAfter,
       strippedRows: stripped.strippedRows,
       peerSecretsRemoved,
       unfinishedThreads: stripped.unfinishedThreads,
+      unfinishedWorkflowRuns: stripped.unfinishedWorkflowRuns,
+      pausedTasks: stripped.pausedTasks,
       backups,
     };
   } catch (cause) {
@@ -670,7 +847,7 @@ if (import.meta.main) {
   } else {
     const defaults = defaultCopyPaths(NodeOS.homedir());
     try {
-      copyT3Data({
+      const result = copyT3Data({
         fromState: values.from ?? defaults.fromState,
         toState: values.to ?? defaults.toState,
         fromProfile: values["from-profile"] ?? defaults.fromProfile,
@@ -678,6 +855,7 @@ if (import.meta.main) {
         dryRun: values["dry-run"],
         overwrite: values.overwrite,
       });
+      if (result.problems.length > 0) process.exitCode = 1;
     } catch (cause) {
       console.error(
         cause instanceof CopyRefusedError
