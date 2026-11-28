@@ -29,55 +29,65 @@ Fork-owned locations:
 
 `fork/identity.ts` gives the fork its own bundle id, profile folders (`t13zcode`, and `t13zcode-dev` for dev builds), state folder (`~/.t13z`, with dev state in `~/.t13z/dev`), link schemes (`t13zcode://`, `t13zcode-dev://`) and managed policy folder, so it installs and runs beside the official T3 Code without sharing any of them. The product name is "T13Z Code" on every channel; nightly lives only in the version string. `forkPolicy.importLegacyProfiles` keeps the desktop app from adopting the official app's older profile folders.
 
-Left as upstream on purpose: `T3CODE_*` environment variables, the `t3` command, `@t3tools/*` package names, wire protocol names, the in-app `t3-thread://` links, and Linux-only and Windows-only names. The `t3` command link in `~/.local/bin` is shared by name: on first launch the fork leaves an existing link from the official app in place, and only Install in Settings takes it over.
+Left as upstream on purpose: `T3CODE_*` environment variables, the `t3` command, `@t3tools/*` package names, wire protocol names, the in-app `t3-thread://` links, and Linux-only and Windows-only names. Both apps install a `t3` command link, in `~/.local/bin` or `~/bin`. The fork's launcher is marked with its own name, so neither app treats the other's link as its own: Install, Remove and first launch in either app leave the other's `t3` alone, and Install reports when the other app's `t3` runs first on PATH.
+
+The fork publishes no `t3` CLI releases, so `t3 update` and installing `t3` on an SSH remote have no release source and end with an error. They read releases from the fork's own repository so they never put upstream's server in place of the fork's.
 
 ## Upstream files touched
 
-| File                                                                         | Reason                                                                                               | Issue   |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------- |
-| `packages/shared/package.json`                                               | Subpath exports for `./fork/identity` and `./fork/policy`                                            | 13Z-860 |
-| `apps/web/src/index.css`                                                     | Imports `./fork/fork.css`                                                                            | 13Z-860 |
-| `scripts/build-desktop-artifact.ts`                                          | Bundle id, product name and registered link schemes from identity                                    | 13Z-861 |
-| `apps/desktop/scripts/electron-launcher.mjs`                                 | Dev launcher bundle id and link scheme from identity                                                 | 13Z-861 |
-| `apps/desktop/src/app/DesktopEnvironment.ts`                                 | Display name and app user model id from identity                                                     | 13Z-861 |
-| `apps/desktop/src/app/DesktopUserData.ts`                                    | Profile folder names from identity; legacy profile adoption behind `forkPolicy.importLegacyProfiles` | 13Z-861 |
-| `apps/desktop/src/app/DesktopLegacyLocalStorage.ts`                          | V1 Local Storage import behind `forkPolicy.importLegacyProfiles`                                     | 13Z-861 |
-| `apps/desktop/src/app/DesktopStatePaths.ts`                                  | State folder from identity                                                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopStartupRecovery.ts`                             | Releases page from identity                                                                          | 13Z-861 |
-| `apps/desktop/src/electron/ElectronProtocol.ts`                              | Link schemes from identity                                                                           | 13Z-861 |
-| `apps/server/src/os-jank.ts`                                                 | Default state folder from identity                                                                   | 13Z-861 |
-| `apps/server/src/httpCors.ts`                                                | Desktop renderer origins from identity                                                               | 13Z-861 |
-| `apps/server/src/cloud/bootService.ts`                                       | launchd label from the bundle id, so it never matches the official app's service                     | 13Z-861 |
-| `apps/server/src/policy/policyTemplates.ts`                                  | macOS configuration profile targets the fork's bundle id                                             | 13Z-861 |
-| `apps/web/src/components/desktopUpdate.logic.ts`                             | Default release repository from identity                                                             | 13Z-861 |
-| `packages/shared/src/managedPolicyFile.ts`                                   | macOS policy folder and managed preferences file from identity                                       | 13Z-861 |
-| `packages/shared/src/codexAuthHandoff.ts`                                    | ChatGPT sign-in hand-off link scheme from identity                                                   | 13Z-861 |
-| `packages/shared/src/providerAuthReturnUrl.ts`                               | Provider sign-in return links accept the fork's schemes                                              | 13Z-861 |
-| `packages/shared/src/promptLinks.ts`                                         | `new` and `threads` app links use the fork's scheme                                                  | 13Z-861 |
-| `packages/shared/src/remote.ts`                                              | Pairing app links use the fork's scheme                                                              | 13Z-861 |
-| `scripts/dev-runner.ts`                                                      | Dev home from identity; never passes the official `~/.t3` through as an explicit home                | 13Z-861 |
-| `apps/desktop/src/app/DesktopAppIdentity.test.ts`                            | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopClerk.test.ts`                                  | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopEnvironment.test.ts`                            | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopLifecycle.test.ts`                              | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopLinuxUrlHandler.test.ts`                        | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopPreReadyFileSystem.test.ts`                     | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopPreReadyPlatform.test.ts`                       | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/app/DesktopUserData.test.ts`                               | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/desktop/src/window/DesktopWindow.test.ts`                              | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/cloud/bootService.test.ts`                                  | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/auth/EnvironmentAuth.test.ts`                               | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/cli/config.test.ts`                                         | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/cli/theme.test.ts`                                          | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/cloud/selfUpdate.test.ts`                                   | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/serverRuntimeState.test.ts`                                 | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/server/src/ws.test.ts`                                                 | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/web/src/components/desktop/DesktopWebLinkCoordinator.browser.test.tsx` | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `apps/web/src/components/desktopUpdate.logic.test.ts`                        | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `packages/shared/src/promptLinks.test.ts`                                    | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `packages/shared/src/providerAuthReturnUrl.test.ts`                          | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `packages/shared/src/remote.test.ts`                                         | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
-| `scripts/build-desktop-artifact.test.ts`                                     | Test reads identity or policy instead of upstream literals                                           | 13Z-861 |
+| File                                                                         | Reason                                                                                                                  | Issue   |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------- |
+| `packages/shared/package.json`                                               | Subpath exports for `./fork/identity` and `./fork/policy`                                                               | 13Z-860 |
+| `apps/web/src/index.css`                                                     | Imports `./fork/fork.css`                                                                                               | 13Z-860 |
+| `scripts/build-desktop-artifact.ts`                                          | Bundle id, product name, registered link schemes and package name (which names the update download cache) from identity | 13Z-861 |
+| `apps/desktop/scripts/electron-launcher.mjs`                                 | Dev launcher bundle id and link scheme from identity                                                                    | 13Z-861 |
+| `apps/desktop/src/app/DesktopEnvironment.ts`                                 | Display name and app user model id from identity                                                                        | 13Z-861 |
+| `apps/desktop/src/app/DesktopUserData.ts`                                    | Profile folder names from identity; legacy profile adoption behind `forkPolicy.importLegacyProfiles`                    | 13Z-861 |
+| `apps/desktop/src/app/DesktopLegacyLocalStorage.ts`                          | V1 Local Storage import behind `forkPolicy.importLegacyProfiles`                                                        | 13Z-861 |
+| `apps/desktop/src/app/DesktopStatePaths.ts`                                  | State folder from identity                                                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopStartupRecovery.ts`                             | Releases page from identity                                                                                             | 13Z-861 |
+| `apps/desktop/src/electron/ElectronProtocol.ts`                              | Link schemes from identity                                                                                              | 13Z-861 |
+| `apps/server/src/os-jank.ts`                                                 | Default state folder from identity                                                                                      | 13Z-861 |
+| `apps/server/src/httpCors.ts`                                                | Desktop renderer origins from identity                                                                                  | 13Z-861 |
+| `apps/server/src/cloud/bootService.ts`                                       | launchd label from the bundle id, so it never matches the official app's service                                        | 13Z-861 |
+| `apps/server/src/policy/policyTemplates.ts`                                  | macOS configuration profile targets the fork's bundle id                                                                | 13Z-861 |
+| `apps/web/src/components/desktopUpdate.logic.ts`                             | Default release repository from identity                                                                                | 13Z-861 |
+| `packages/shared/src/managedPolicyFile.ts`                                   | macOS policy folder and managed preferences file from identity                                                          | 13Z-861 |
+| `packages/shared/src/codexAuthHandoff.ts`                                    | ChatGPT sign-in hand-off link scheme from identity                                                                      | 13Z-861 |
+| `packages/shared/src/providerAuthReturnUrl.ts`                               | Provider sign-in return links accept the fork's schemes                                                                 | 13Z-861 |
+| `packages/shared/src/promptLinks.ts`                                         | `new` and `threads` app links use the fork's scheme                                                                     | 13Z-861 |
+| `packages/shared/src/remote.ts`                                              | Pairing app links use the fork's scheme                                                                                 | 13Z-861 |
+| `scripts/dev-runner.ts`                                                      | Dev home from identity; never passes the official `~/.t3` through as an explicit home                                   | 13Z-861 |
+| `apps/desktop/src/app/DesktopCliShim.ts`                                     | `t3` launcher marker names the app, so the two apps never claim each other's `t3`                                       | 13Z-861 |
+| `apps/desktop/src/compileCache.ts`                                           | Compile cache folder from identity                                                                                      | 13Z-861 |
+| `apps/server/src/cliCompileCache.ts`                                         | Compile cache folder from identity                                                                                      | 13Z-861 |
+| `packages/shared/src/cliRelease.ts`                                          | `t3 update`, pinned runtimes and SSH installs read releases from the fork's repository                                  | 13Z-861 |
+| `apps/desktop/src/app/DesktopAppIdentity.test.ts`                            | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopClerk.test.ts`                                  | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopEnvironment.test.ts`                            | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopLifecycle.test.ts`                              | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopLinuxUrlHandler.test.ts`                        | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopPreReadyFileSystem.test.ts`                     | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopPreReadyPlatform.test.ts`                       | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopUserData.test.ts`                               | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/window/DesktopWindow.test.ts`                              | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/cloud/bootService.test.ts`                                  | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/auth/EnvironmentAuth.test.ts`                               | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/cli/config.test.ts`                                         | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/cli/theme.test.ts`                                          | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/cloud/selfUpdate.test.ts`                                   | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/serverRuntimeState.test.ts`                                 | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/ws.test.ts`                                                 | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/web/src/components/desktop/DesktopWebLinkCoordinator.browser.test.tsx` | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/web/src/components/desktopUpdate.logic.test.ts`                        | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `packages/shared/src/promptLinks.test.ts`                                    | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `packages/shared/src/providerAuthReturnUrl.test.ts`                          | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `packages/shared/src/remote.test.ts`                                         | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `scripts/build-desktop-artifact.test.ts`                                     | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/desktop/src/app/DesktopCliCommand.test.ts`                             | Proves the official app's `t3` link survives the fork's Install and Remove                                              | 13Z-861 |
+| `apps/server/src/cli/update.test.ts`                                         | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `apps/server/src/cliCompileCache.test.ts`                                    | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
+| `packages/ssh/src/tunnel.test.ts`                                            | Test reads identity or policy instead of upstream literals                                                              | 13Z-861 |
 
 ## Checking the table after a merge
 

@@ -350,7 +350,7 @@ const nullPath = (
   return undefined;
 };
 
-/** A device configuration profile that installs `document` for the desktop app's bundle id. */
+/** A device configuration profile that installs `document` for `com.t3tools.t3code`. */
 export function macosProfile(
   document: ManagedPolicyDocument,
   uuids: { readonly profile: string; readonly payload: string },

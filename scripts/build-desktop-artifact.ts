@@ -3965,7 +3965,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    // electron-updater caches downloads in ~/Library/Caches/<name>-updater; the official app uses t3code.
+    name: forkIdentity.userDataDirName,
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,

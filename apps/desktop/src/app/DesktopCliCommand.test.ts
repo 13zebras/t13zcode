@@ -205,6 +205,41 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
     }),
   );
 
+  it.effect("leaves the official app's t3 link alone, and the official app leaves ours", () =>
+    Effect.gen(function* () {
+      const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const upstreamMarker = "Written by T3 Code: runs the desktop app's bundled t3 CLI.";
+      const officialLauncher = path.join(home, ".t3", "bin", "t3");
+      const officialScript = `#!/bin/sh\n# ${upstreamMarker}\n`;
+      yield* fs.makeDirectory(path.dirname(officialLauncher), { recursive: true });
+      yield* fs.writeFileString(officialLauncher, officialScript, { mode: 0o755 });
+      const officialLink = path.join(home, ".local", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(officialLink), { recursive: true });
+      yield* fs.symlink(officialLauncher, officialLink);
+      const command = yield* commandIn({ home, baseDir: path.join(home, ".t13z"), env });
+
+      yield* command.installOnFirstLaunch;
+      env.PATH = path.dirname(officialLink);
+      expect((yield* Effect.flip(command.install)).message).toContain("runs first");
+      env.PATH = "";
+      expect((yield* command.install).installedPath).toBe(path.join(home, "bin", "t3"));
+      yield* command.uninstall;
+      expect(yield* fs.readLink(officialLink)).toBe(officialLauncher);
+      expect(yield* fs.readFileString(officialLauncher)).toBe(officialScript);
+
+      const ours = DesktopCliShim.renderCliShim({
+        target: { kind: "direct", executable: "/opt/app", entry: "/opt/app/bin.mjs" },
+        shimPath: path.join(home, ".t13z", "bin", "t3"),
+        t3Home: path.join(home, ".t13z"),
+      });
+      expect(ours).toContain(DesktopCliShim.MARKER);
+      expect(ours).not.toContain(upstreamMarker);
+    }),
+  );
+
   it.effect("finds and removes a link left by a previous T3 home", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };

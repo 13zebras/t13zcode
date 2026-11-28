@@ -1,3 +1,4 @@
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -10,7 +11,8 @@ import { makeComponentLogger } from "./DesktopObservability.ts";
 // AppImage mounts change each run; the launcher must mount the image itself.
 const { logInfo, logWarning } = makeComponentLogger("desktop-cli-shim");
 
-export const MARKER = "Written by T3 Code: runs the desktop app's bundled t3 CLI.";
+// Named for this app, so the official app and the fork never take each other's t3 for their own.
+export const MARKER = `Written by ${forkIdentity.appName}: runs the desktop app's bundled t3 CLI.`;
 
 const SERVER_ENTRY = "apps/server/dist/bin.mjs";
 
