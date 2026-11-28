@@ -489,3 +489,133 @@
 /* ---- Replies and boxes (13Z-885) ---- */
 
 /* ---- Work log (13Z-886) ---- */
+
+/* Every work-log row (WorkLog.tsx) carries data-fork-work-row and marks its icon box and label.
+   A row also carries data-fork-work-kind (fork/workLogKind.ts) and data-fork-work-status when it
+   has one. The kind or status sets --fork-k on the row; the icon, its chip, the label and the
+   chevron read it. A row with neither keeps upstream's neutral colours. Statuses come after the
+   kinds so they win. No rule in index.css sets these properties on these elements. */
+
+:root[data-fork-colors] :where([data-fork-work-row]) {
+  padding-block: calc(var(--fork-work-row-gap) / 2);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="read"]) {
+  --fork-k: var(--fork-work-read);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="edit"]) {
+  --fork-k: var(--fork-work-edit);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="run"]) {
+  --fork-k: var(--fork-work-run);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="search"]) {
+  --fork-k: var(--fork-work-search);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="web"]) {
+  --fork-k: var(--fork-work-web);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="tool"]) {
+  --fork-k: var(--fork-work-tool);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="agent"]) {
+  --fork-k: var(--fork-work-agent);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="thinking"]) {
+  --fork-k: var(--fork-work-thinking);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind="todo"]) {
+  --fork-k: var(--fork-work-todo);
+}
+
+:root[data-fork-colors] :where([data-fork-work-status="running"]) {
+  --fork-k: var(--fork-status-active);
+}
+
+:root[data-fork-colors] :where([data-fork-work-status="failed"]) {
+  --fork-k: var(--fork-status-failed);
+}
+
+:root[data-fork-colors] :where([data-fork-work-status="waiting"]) {
+  --fork-k: var(--fork-status-warning);
+}
+
+:root[data-fork-colors] :where([data-fork-work-kind], [data-fork-work-status]) {
+  & :where([data-fork-work-icon]) {
+    border-radius: 6px;
+    background-color: color-mix(in oklab, var(--fork-k) var(--fork-work-chip), transparent);
+  }
+
+  /* The icon's wrappers carry upstream's text-icon-muted / failure classes, so all of them. */
+  & :where([data-fork-work-icon], [data-fork-work-icon] *) {
+    color: var(--fork-k);
+  }
+
+  /* Upstream mutes fallback icons with opacity-70 and, on light themes, brightness-60. */
+  & :where([data-fork-work-icon] svg) {
+    opacity: 1;
+    filter: none;
+  }
+
+  /* The whole label, except buttons inside it (MCP sign-in) and the running shine below. */
+  &
+    :where(
+      [data-fork-work-label],
+      [data-fork-work-label] :not(button, button *, .live-tool-shine, .live-tool-shine *)
+    ) {
+    color: var(--fork-k);
+  }
+
+  /* live-tool-shine (index.css) paints the text transparent over a gradient whose base is
+     --contrast-secondary-label; tinting that base keeps the shine moving as upstream has it. */
+  & :where([data-fork-work-label] .live-tool-shine) {
+    --contrast-secondary-label: var(--fork-k);
+  }
+
+  & :where([data-fork-work-chevron] svg) {
+    color: var(--fork-k);
+    opacity: 1;
+  }
+}
+
+/* The live Thinking row's shimmer (ActivityShimmerOverlay, the .live-activity-focus sibling of
+   the row) is an unmarked copy of the row laid over it, so it needs the italic too to line up. */
+:root[data-fork-colors]
+  :where(
+    [data-fork-work-kind="thinking"] [data-fork-work-label],
+    [data-fork-work-kind="thinking"] + .live-activity-focus [data-fork-work-label]
+  ) {
+  font-style: italic;
+}
+
+/* The ✗ after a failed tool row's label. */
+:root[data-fork-colors] :where([data-fork-work-fail-mark]) {
+  color: var(--fork-status-failed);
+}
+
+/* "Open subagent" in a subagent notice row. */
+:root[data-fork-colors] :where([data-fork-work-action]) {
+  border: 1px solid color-mix(in oklab, var(--fork-work-agent) 55%, transparent);
+  border-radius: 6px;
+  padding-inline: calc(var(--spacing) * 2);
+  color: var(--fork-work-agent);
+  background-color: color-mix(in oklab, var(--fork-work-agent) 12%, transparent);
+}
+
+/* V2ItemInspector renders the exit code only when it is not 0. */
+:root[data-fork-colors] :where([data-fork-exit-code]) {
+  color: var(--fork-status-failed);
+}
+
+/* File paths in work-log detail: a changed file's name, and file search results. */
+:root[data-fork-colors] :where([data-fork-work-path], [data-fork-work-path] *) {
+  color: var(--fork-path);
+}

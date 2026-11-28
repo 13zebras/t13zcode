@@ -16,6 +16,7 @@ import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
 import { ToolActivityIconView, type WorkEntryIconName } from "./TimelineToolActivityIcon";
 import { TimelineRowCtx } from "./timelineRowContext";
 import { WorkLogRow } from "./WorkLog";
+import { forkWorkKind } from "../../fork/workLogKind";
 
 const APPROVAL_PRESENTATION = {
   command: {
@@ -61,6 +62,8 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
       role="group"
       aria-label={m(label)}
       data-v2-item-type="approval_request"
+      data-fork-work-kind={forkWorkKind(pushHooks ? "terminal" : presentation.icon)}
+      data-fork-work-status="waiting"
       wrapLabel
       icon={
         <ToolActivityIconView

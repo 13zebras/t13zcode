@@ -82,6 +82,7 @@ import {
   sliceThoughtPreviewSource,
   thoughtPreviewMarkdown,
 } from "./TimelineWorkEntryRow.logic";
+import { forkWorkKind } from "../../fork/workLogKind";
 
 export function useThreadReadTarget(entry: TimelineWorkEntry, environmentId: EnvironmentId) {
   const rawThreadId = threadReadTargetId(entry);
@@ -575,6 +576,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       data-work-entry-id={workEntry.id}
       data-v2-item-type={workEntry.projectedItem?.item.type}
       data-v2-item-visibility={workEntry.projectedItem?.visibility}
+      data-fork-work-kind={forkWorkKind(entryIconName, workEntry.itemType)}
+      data-fork-work-status={showFailedIndicator ? "failed" : undefined}
       onClick={canExpandProjectedItem ? toggleExpanded : undefined}
       toggle={rowToggleProps}
       icon={
@@ -672,6 +675,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           ) : null}
           {notifiedSubagentThreadId ? (
             <InlineButton
+              data-fork-work-action
               aria-label={gt("Open subagent thread")}
               onClick={(event) => {
                 event.stopPropagation();
@@ -685,10 +689,18 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           {showFailedIndicator &&
           !showDestructiveRowStyle &&
           !toolIconAcceptsTint(entryToolIcon) ? (
-            <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
+            <XIcon
+              data-fork-work-fail-mark
+              aria-hidden
+              className={cn("size-3 shrink-0", failedToolIconClassName)}
+            />
           ) : null}
           {canExpandProjectedItem ? (
-            <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden>
+            <span
+              data-fork-work-chevron
+              className="flex size-4 shrink-0 items-center justify-center"
+              aria-hidden
+            >
               <ChevronRightIcon
                 className={cn(
                   "size-3 shrink-0 text-icon-muted opacity-70 transition-transform duration-200",

@@ -7,6 +7,7 @@ import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { describe, expect, it } from "vite-plus/test";
 
 import { applyStreamColorsGate, STREAM_COLORS_ATTRIBUTE } from "./streamColors";
+import { FORK_WORK_KINDS } from "./workLogKind";
 
 const sourceDirectory = NodePath.join(import.meta.dirname, "..");
 const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
@@ -135,12 +136,56 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     '<div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">',
   ],
   "components/chat/MessagesTimeline.logic.ts": ['kind: "turn-fold";'],
-  "index.css": ["--color-border:"],
+  // Work log (13Z-886): the fork's markers, and the running shine its label rules step around.
+  "components/chat/WorkLog.tsx": [
+    "data-fork-work-row>",
+    "data-fork-work-icon",
+    "data-fork-work-label",
+  ],
+  "components/chat/TimelineWorkEntryRow.tsx": [
+    "data-fork-work-kind={forkWorkKind(entryIconName, workEntry.itemType)}",
+    'data-fork-work-status={showFailedIndicator ? "failed" : undefined}',
+    "data-fork-work-action",
+    "data-fork-work-fail-mark",
+    "data-fork-work-chevron",
+  ],
+  "components/chat/TimelineWorkGroupRows.tsx": [
+    "data-fork-work-kind={forkKind}",
+    'data-fork-work-kind={forkWorkKind("brain")}',
+    "data-fork-work-kind={forkWorkKind(props.iconName)}",
+    "data-fork-work-fail-mark",
+    'active && "live-tool-shine"',
+  ],
+  "components/chat/TimelineRowParts.tsx": ['className="live-activity-focus pointer-events-none'],
+  "components/chat/TimelinePendingApprovalRow.tsx": ['data-fork-work-status="waiting"'],
+  "components/chat/V2LifecycleRow.tsx": ['data-fork-work-kind={forkWorkKind("t3-code")}'],
+  "components/chat/V2ItemInspector.tsx": [
+    "data-fork-exit-code={props.exitCode}",
+    "data-fork-work-path",
+  ],
+  "components/chat/FileSearchResults.tsx": ["data-fork-work-path"],
+  "index.css": [
+    "--color-border:",
+    "@utility live-tool-shine",
+    "linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label))",
+  ],
 };
 
 describe("upstream markup the colour rules rely on", () => {
   it.each(Object.entries(expectations))("is still in %s", (file, strings) => {
     const source = read(file);
     for (const value of strings) expect(source, value).toContain(value);
+  });
+});
+
+describe("work-log kinds", () => {
+  it.each(FORK_WORK_KINDS)("%s sets the row colour from its own variable", (kind) => {
+    const variable = `--fork-work-${kind}`;
+    expect(forkPaletteEntries.map((entry) => entry.name)).toContain(variable);
+    expect(colourSection()).toMatch(
+      new RegExp(
+        String.raw`:where\(\[data-fork-work-kind="${kind}"\]\)\s*\{\s*--fork-k: var\(${variable}\);`,
+      ),
+    );
   });
 });

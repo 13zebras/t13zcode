@@ -15,6 +15,7 @@ import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import * as DateTime from "effect/DateTime";
 import { WorkLogRow } from "./WorkLog";
+import { forkWorkKind } from "../../fork/workLogKind";
 import {
   resolveHandoffEndpoints,
   type HandoffEndpoints,
@@ -149,6 +150,7 @@ export function V2LifecycleRow(props: {
     return (
       <WorkLogRow
         data-v2-item-type={item.type}
+        data-fork-work-kind={forkWorkKind("t3-code")}
         icon={<T3Wordmark className="size-4 text-icon-muted" aria-hidden />}
         label={
           item.title ? (

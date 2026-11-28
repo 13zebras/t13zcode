@@ -63,6 +63,7 @@ import {
   workEntryIconName,
 } from "./TimelineWorkEntryRow.logic";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
+import { forkWorkKind, forkWorkStatus } from "../../fork/workLogKind";
 
 export const WorkGroupSection = memo(function WorkGroupSection({
   anchorKey,
@@ -561,9 +562,15 @@ function LiveActivityContent({
   const gt = useGT();
   const showTrailingFailureMark =
     failed && iconName !== undefined && !toolIconAcceptsTint(toolIcon);
+  // The shimmer's highlighted copy stays unmarked so the shimmer looks as upstream draws it.
+  const forkKind = highlighted || iconNode ? undefined : forkWorkKind(iconName);
 
   return (
     <WorkLogRow
+      data-fork-work-kind={forkKind}
+      data-fork-work-status={
+        highlighted ? undefined : forkWorkStatus(forkKind, { failed, running: active })
+      }
       icon={
         iconName ? (
           <span
@@ -604,7 +611,11 @@ function LiveActivityContent({
       }
       trailing={
         showTrailingFailureMark ? (
-          <XIcon aria-hidden className={cn("size-3 shrink-0", failedToolIconClassName)} />
+          <XIcon
+            data-fork-work-fail-mark
+            aria-hidden
+            className={cn("size-3 shrink-0", failedToolIconClassName)}
+          />
         ) : null
       }
     />
@@ -654,6 +665,7 @@ export function LiveWorkEntryTimelineRow({
     >
       {thoughtLine ? (
         <WorkLogRow
+          data-fork-work-kind={forkWorkKind("brain")}
           icon={
             <span className="flex size-4 items-center justify-center text-icon-muted">
               <ToolActivityIconView
@@ -750,6 +762,8 @@ function WorkGroupHeader(props: {
   const gt = useGT();
   return (
     <WorkLogButton
+      data-fork-work-kind={forkWorkKind(props.iconName)}
+      data-fork-work-status={props.failed ? "failed" : undefined}
       aria-label={
         props.failed ? gt("{label}, tool call failed", { label: props.label }) : props.label
       }

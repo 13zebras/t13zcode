@@ -63,7 +63,7 @@ function MatchedLine(props: { readonly text: string; readonly matchers: Readonly
 function FilePath(props: { readonly path: string }) {
   const slash = props.path.lastIndexOf("/");
   return (
-    <span className="min-w-0 truncate">
+    <span data-fork-work-path className="min-w-0 truncate">
       {slash >= 0 ? (
         <span className="text-muted-foreground/70">{props.path.slice(0, slash + 1)}</span>
       ) : null}
