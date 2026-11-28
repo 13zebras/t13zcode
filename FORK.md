@@ -105,24 +105,30 @@ The fork's reworded strings get new catalog keys and show in English until trans
 
 ## Region fonts
 
-Five regions of the UI take their own text size and typeface from custom properties on `<html>`, without component edits. The rules are in `apps/web/src/fork/fork.css`:
+Five regions of the UI take their own text size and typeface from `<html>`, without component edits. The rules are in `apps/web/src/fork/fork.css`. Each setting is a custom property plus an attribute that switches its rules on:
 
-| Region           | Size                           | Typeface                   | Container                                                                                                          |
-| ---------------- | ------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Sidebar projects | `--fork-sidebar-projects-size` | `--fork-sidebar-font`      | `[data-testid="sidebar-project-folder"]`                                                                           |
-| Sidebar threads  | `--fork-sidebar-threads-size`  | `--fork-sidebar-font`      | `[data-thread-item]`                                                                                               |
-| Conversation     | `--fork-conversation-size`     | `--fork-conversation-font` | timeline rows of kind `message`, `proposed-plan`, `sent-message`                                                   |
-| Work log         | `--fork-worklog-size`          | `--fork-worklog-font`      | timeline rows of kind `work`, `work-live`, `work-toggle`, `thinking`, `turn-fold`, `working`                       |
-| Menus and chrome | `--fork-chrome-size`           | `--fork-chrome-font`       | `[data-slot="menu-positioner"]`, `[data-slot="command-dialog-popup"]`, `[data-context-menu]`, `[data-chat-header]` |
+| Region           | Size property and attribute                                       | Typeface property and attribute                           | Container                                                                                                          |
+| ---------------- | ----------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Sidebar projects | `--fork-sidebar-projects-size`, `data-fork-sidebar-projects-size` | `--fork-sidebar-font`, `data-fork-sidebar-font`           | `[data-testid="sidebar-project-folder"]`, the whole `li`, so the count badge and new-thread button scale too       |
+| Sidebar threads  | `--fork-sidebar-threads-size`, `data-fork-sidebar-threads-size`   | `--fork-sidebar-font`, `data-fork-sidebar-font`           | `[data-thread-item]`                                                                                               |
+| Conversation     | `--fork-conversation-size`, `data-fork-conversation-size`         | `--fork-conversation-font`, `data-fork-conversation-font` | timeline rows of kind `message`, `assistant-meta`, `proposed-plan`, `sent-message`                                 |
+| Work log         | `--fork-worklog-size`, `data-fork-worklog-size`                   | `--fork-worklog-font`, `data-fork-worklog-font`           | timeline rows of kind `work`, `work-live`, `work-toggle`, `thinking`, `turn-fold`, `working`                       |
+| Menus and chrome | `--fork-chrome-size`, `data-fork-chrome-size`                     | `--fork-chrome-font`, `data-fork-chrome-font`             | `[data-slot="menu-positioner"]`, `[data-slot="command-dialog-popup"]`, `[data-context-menu]`, `[data-chat-header]` |
 
-A size is a length that means what the Interface size means: it is the region's 1rem, so `text-sm` text shows at 0.875 of it. A typeface is a font stack. With a property unset, its region looks exactly as upstream has it. Each container redefines Tailwind's `--text-*` variables and `--font-sans`; code keeps `--font-mono`.
+How to set them (13Z-882 and 13Z-883):
+
+- Set a size as a px length on `document.documentElement.style`, for example `--fork-sidebar-threads-size: 18px`, and add the empty attribute `data-fork-sidebar-threads-size` to `<html>`. To unset it, remove the property (never set it to an empty string) and remove the attribute.
+- A size means what the Interface size means: it is the region's 1rem. `fork.css` already applies Tailwind's steps, so `text-sm` text shows at 0.875 of it. Pass the size the user picked; do not multiply it again.
+- A typeface value carries its own fallback, for example `"Inter", var(--font-sans)`. Code keeps `--font-mono`.
+- With no attribute on `<html>`, no region rule matches and the app looks exactly as upstream has it, theme CSS included. Once an attribute is set, the region's rules are unlayered and start with `:root[data-fork-…]`, so they usually beat a theme's declarations; a theme that must win over them uses `!important`.
 
 Things that are easy to get wrong:
 
-- `text-2xs` and `text-3xs` are declared in `@theme inline` in `index.css`, which compiles them to literal sizes, so they need class rules of their own. So do the markdown heading, table and footnote sizes, which `index.css` sets in rem.
-- Fixed row heights are replaced through selectors on upstream's markup: the sidebar row `data-testid`s with `h-5`, `h-6`, `h-8`, `h-9` and `h-[4.875rem]`, the `contain-intrinsic-size` classes on `[data-thread-item]`, and the `working` row's `h-6`. If upstream changes them, the rule stops matching and the row falls back to its fixed height, clipping at large sizes. After a merge, check that each selector in `fork.css` still matches. The size hints follow the order in which Tailwind emits upstream's classes.
+- Each container redefines Tailwind's `--text-*` variables, whose line heights are ratios and follow. `text-2xs` and `text-3xs` are declared in `@theme inline` in `index.css`, which compiles them to literal sizes, so they need class rules of their own. So do the markdown heading, table and footnote sizes, which `index.css` sets in rem.
+- Fixed row heights get a `min-height` through selectors on upstream's markup: the sidebar row `data-testid`s with `h-5`, `h-6`, `h-8`, `h-9`, `h-[4.875rem]` and `h-auto`, the `contain-intrinsic-size` classes on `[data-thread-item]`, and the `working` row's `h-6`. tailwind-merge keeps one hint class per row; each hint class has its own rule. If upstream changes one of these, the rule stops matching and the row falls back to its fixed height, clipping at large sizes. After a merge, run `vp test run src/fork/regionFonts.test.ts` in `apps/web`: it fails when a string these selectors rely on is gone. The test reads sources as text, so it cannot see a changed parent and child structure (for example `> button.h-8`) or a changed size value in `index.css`; after a merge that touches the sidebar rows or the markdown sizes, also look at the rows at 24px.
+- Below the Interface size, a two-line sidebar row stays as tall as upstream's: its first line keeps `h-6` and its details line keeps the height of its `size-3.5` icon. Its size hint does the same.
 - Right-click menus in the desktop app are native and cannot be restyled. Only the web build draws its own, with inline styles, so `fork.css` overrides them with `!important`.
-- Icons, padding and the 52px top bar keep the Interface size. Tooltips, popovers, hover cards, the sidebar's header and footer, the right-hand panel and the message box are outside every region.
+- Icons, padding and the 52px top bar keep the Interface size. Outside every region: tooltips, popovers, hover cards, select and combobox popups, sidebar search results, the sidebar's header and footer, the right-hand panel, the message box, the timeline rows of kind `context-compaction`, `attempt-fold`, `worktree-setup`, `event`, `viewed-images`, `html-render` and `mcp-app`, and any text set with `text-3xl` and larger or a literal `text-[…]` size.
 
 ### Region fonts: settings
 
