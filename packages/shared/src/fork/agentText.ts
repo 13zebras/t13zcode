@@ -1,10 +1,9 @@
 import { forkPolicy } from "./policy.ts";
 
 /**
- * Passages of upstream agent instructions and tool descriptions that name agent tools a switch
- * removes (`apps/server/src/fork/agentTools.ts`). While the switch is off, each passage is cut
- * whole, or replaced where the sentence also names a kept tool. `agentText.test.ts` fails when an
- * upstream rewrite leaves a passage unmatched.
+ * Passages of upstream agent text naming tools a switch removes (`apps/server/src/fork/agentTools.ts`).
+ * While the switch is off each is cut whole, or replaced where it also names a kept tool.
+ * `apps/server/src/fork/agentTools.upstream.test.ts` fails when an upstream rewrite leaves one unmatched.
  */
 export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
   readonly [keyof typeof forkPolicy, string, string?]
