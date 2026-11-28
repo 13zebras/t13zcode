@@ -12,13 +12,39 @@ export function applyStreamColorsGate(
   root.toggleAttribute(STREAM_COLORS_ATTRIBUTE, enabled);
 }
 
+/** Where an entry of a settled, folded turn sits: under "Worked for …" (a note) or not (the answer). */
+export type ForkFoldPhase = "commentary" | "final_answer";
+
 /**
- * What the provider says an assistant message is, for `data-fork-reply-phase`: "commentary" for a
- * note between tool calls, "final_answer" for the turn's answer. Only some providers say it
- * (Codex both, Claude rarely); without it the reply keeps the theme's colours (13Z-885).
+ * Every entry of the given turn folds (MessagesTimeline.logic.ts, deriveTurnFolds), as a note when
+ * the fold hides it and as the turn's answer when it does not. Built once per derivation.
+ */
+export function forkFoldPhases(
+  folds: Iterable<{
+    readonly hiddenEntryIds: ReadonlySet<string>;
+    readonly entryIds: ReadonlySet<string>;
+  }>,
+): ReadonlyMap<string, ForkFoldPhase> {
+  const phases = new Map<string, ForkFoldPhase>();
+  for (const fold of folds) {
+    for (const id of fold.entryIds) {
+      phases.set(id, fold.hiddenEntryIds.has(id) ? "commentary" : "final_answer");
+    }
+  }
+  return phases;
+}
+
+/**
+ * What an assistant message is, for `data-fork-reply-phase` (13Z-885): "commentary" for a note
+ * between tool calls, "final_answer" for the turn's answer. The provider's own phase wins (Codex
+ * sends both); otherwise the turn's fold decides. A message in a turn without a fold (running,
+ * interrupted, zen) gets none and keeps the theme's colours.
  */
 export function forkReplyPhase(
   projected: OrchestrationV2ProjectedTurnItem | undefined,
+  foldPhase?: ForkFoldPhase,
 ): "commentary" | "partial_answer" | "final_answer" | undefined {
-  return projected?.item.type === "assistant_message" ? projected.item.phase : undefined;
+  return (
+    (projected?.item.type === "assistant_message" ? projected.item.phase : undefined) ?? foldPhase
+  );
 }

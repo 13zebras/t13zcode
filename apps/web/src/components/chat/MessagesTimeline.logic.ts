@@ -15,6 +15,7 @@ import {
 } from "@t3tools/client-runtime/user-message";
 import type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
+import { forkFoldPhases, type ForkFoldPhase } from "~/fork/streamColors";
 import {
   commandDisplayText,
   commandProgramName,
@@ -652,6 +653,8 @@ type MessagesTimelineRowContent =
       showAssistantCopyButton: boolean;
       assistantCopyStreaming: boolean;
       revertTurnCount?: number | undefined;
+      /** Fork (13Z-885): hidden under its turn's fold (a note) or the turn's answer. */
+      forkFoldPhase?: ForkFoldPhase | undefined;
       /** Another of your messages follows directly, so the two sit closer together. */
       groupedWithNext?: boolean;
       /** Another of your messages sits directly above, so the joined corners tighten. */
@@ -1715,6 +1718,7 @@ export function deriveMessagesTimelineRows(
           retainedAssistantReplyEntryIds: retainedAssistantReplyIds,
           resolve,
         });
+  const forkFoldPhaseByEntryId = forkFoldPhases(foldsByAnchorEntryId.values());
   const timelineEntryById = new Map(timelineEntries.map((entry) => [entry.id, entry]));
   const collapsedEntryIds = new Set<string>();
   const collapsedFoldMemberIds = new Set<string>();
@@ -2342,6 +2346,10 @@ export function deriveMessagesTimelineRows(
         timelineEntry.message.runId != null &&
         embeddedResultRunIds.has(timelineEntry.message.runId),
       showAssistantCopyButton: showAssistantMeta,
+      forkFoldPhase:
+        timelineEntry.message.role === "assistant"
+          ? forkFoldPhaseByEntryId.get(timelineEntry.id)
+          : undefined,
       assistantCopyStreaming: timelineEntry.message.streaming || assistantResponseStillInProgress,
       revertTurnCount:
         timelineEntry.message.role === "user"
@@ -2935,6 +2943,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.showAssistantCopyButton === bm.showAssistantCopyButton &&
         a.assistantCopyStreaming === bm.assistantCopyStreaming &&
         a.revertTurnCount === bm.revertTurnCount &&
+        a.forkFoldPhase === bm.forkFoldPhase &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
         a.continuesSteer === bm.continuesSteer

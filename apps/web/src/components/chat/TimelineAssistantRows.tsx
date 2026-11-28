@@ -42,7 +42,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
     <>
       <div
         className="relative min-w-0 px-1 py-0.5"
-        data-fork-reply-phase={forkReplyPhase(row.projectedItem)}
+        data-fork-reply-phase={forkReplyPhase(row.projectedItem, row.forkFoldPhase)}
       >
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
         <div data-thread-find-text="true">

@@ -6,7 +6,12 @@ import { forkPalette, forkPaletteEntries } from "@t3tools/shared/fork/palette";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { describe, expect, it } from "vite-plus/test";
 
-import { applyStreamColorsGate, forkReplyPhase, STREAM_COLORS_ATTRIBUTE } from "./streamColors";
+import {
+  applyStreamColorsGate,
+  forkFoldPhases,
+  forkReplyPhase,
+  STREAM_COLORS_ATTRIBUTE,
+} from "./streamColors";
 
 const sourceDirectory = NodePath.join(import.meta.dirname, "..");
 const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
@@ -161,7 +166,7 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
   ],
   "components/ContextChip.tsx": ["text-(--context-chip-ink)", 'data-slot="context-chip-label"'],
   "components/chat/TimelineAssistantRows.tsx": [
-    "data-fork-reply-phase={forkReplyPhase(row.projectedItem)}",
+    "data-fork-reply-phase={forkReplyPhase(row.projectedItem, row.forkFoldPhase)}",
   ],
   "components/chat/TimelineUserMessageRow.tsx": [
     '<div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">',
@@ -223,5 +228,32 @@ describe("forkReplyPhase", () => {
     expect(forkReplyPhase(projected({ type: "assistant_message" }))).toBeUndefined();
     expect(forkReplyPhase(projected({ type: "user_message" }))).toBeUndefined();
     expect(forkReplyPhase(undefined)).toBeUndefined();
+  });
+
+  it("falls back to the turn's fold, and the provider's phase wins over it", () => {
+    expect(forkReplyPhase(projected({ type: "assistant_message" }), "commentary")).toBe(
+      "commentary",
+    );
+    expect(forkReplyPhase(undefined, "final_answer")).toBe("final_answer");
+    expect(
+      forkReplyPhase(projected({ type: "assistant_message", phase: "final_answer" }), "commentary"),
+    ).toBe("final_answer");
+  });
+});
+
+describe("forkFoldPhases", () => {
+  it("marks what a fold hides as notes and the rest of its turn as the answer", () => {
+    const phases = forkFoldPhases([
+      { hiddenEntryIds: new Set(["note", "work"]), entryIds: new Set(["note", "work", "answer"]) },
+      { hiddenEntryIds: new Set(["note-2"]), entryIds: new Set(["note-2", "answer-2"]) },
+    ]);
+    expect(Object.fromEntries(phases)).toEqual({
+      note: "commentary",
+      work: "commentary",
+      answer: "final_answer",
+      "note-2": "commentary",
+      "answer-2": "final_answer",
+    });
+    expect(phases.get("outside")).toBeUndefined();
   });
 });

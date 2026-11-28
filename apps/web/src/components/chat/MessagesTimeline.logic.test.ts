@@ -1254,6 +1254,18 @@ describe("deriveMessagesTimelineRows", () => {
     expect(
       expandedRows.find((row) => row.kind === "turn-fold" && row.expanded === true),
     ).toBeDefined();
+    // Fork (13Z-885): the fold tells the note from the answer, folded or open.
+    const foldPhases = (rows: typeof expandedRows) =>
+      rows.flatMap((row) => (row.kind === "message" ? [[row.id, row.forkFoldPhase]] : []));
+    expect(foldPhases(collapsedRows)).toEqual([
+      ["user-entry", undefined],
+      ["assistant-final-entry", "final_answer"],
+    ]);
+    expect(foldPhases(expandedRows)).toEqual([
+      ["user-entry", undefined],
+      ["assistant-first-entry", "commentary"],
+      ["assistant-final-entry", "final_answer"],
+    ]);
   });
 
   it.each([1, 2, 3])("folds %i completed activities after the terminal response", (count) => {
