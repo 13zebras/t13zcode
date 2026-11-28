@@ -1,6 +1,3 @@
-> [!IMPORTANT]
-> **T13Z Code is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.** "T3 Code" and the T3 names, logos and icons are trademarks of T3 Tools, Inc.; see [TRADEMARK.md](./TRADEMARK.md). The source code is used under the [MIT License](./LICENSE). What the fork changes is in [FORK.md](./FORK.md); the rest of this README is upstream's.
-
 <p align="center">
   <a href="https://t3.codes">
     <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />

@@ -1,5 +1,6 @@
 // @effect-diagnostics globalTimers:off -- Poll TCC only while the native permission helper is open.
 import * as Electron from "electron";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { msg } from "gt-i18n";
 
 import { m } from "../i18n/messages.ts";
@@ -43,6 +44,7 @@ const escapeHtml = (value: string) =>
 
 function helperHtml(permission: MacPermission, icon: string) {
   const title = escapeHtml(m(MAC_PERMISSION_SETUP_TITLES[permission]));
+  const appName = forkIdentity.appName;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <title>${title}</title><style>
@@ -62,8 +64,8 @@ button:focus-visible { outline: 2px solid #007aff; outline-offset: -2px; }
 img { width: 32px; height: 32px; pointer-events: none; }
 </style></head><body><main id="panel">
 <button id="close" aria-label="${escapeHtml(m(msg("Close permission helper")))}">×</button>
-<header>${escapeHtml(m(msg("↑ Drag T3 Code into the list above")))}</header>
-<button id="app" draggable="true" aria-label="${escapeHtml(m(msg("Drag T3 Code to System Settings, or click to reveal in Finder")))}"><img src="${escapeHtml(icon)}" alt="" draggable="false">T3 Code</button>
+<header>${escapeHtml(m(msg("↑ Drag {appName} into the list above"), { appName }))}</header>
+<button id="app" draggable="true" aria-label="${escapeHtml(m(msg("Drag {appName} to System Settings, or click to reveal in Finder"), { appName }))}"><img src="${escapeHtml(icon)}" alt="" draggable="false">${escapeHtml(appName)}</button>
 </main></body></html>`;
 }
 

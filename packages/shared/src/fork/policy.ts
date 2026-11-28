@@ -11,13 +11,8 @@ export const forkPolicy = {
    */
   importLegacyProfiles: false,
   /**
-   * The phone app and pairing it through T3 Connect. Today this hides the welcome page's
-   * Phone section; 13Z-874 turns off the rest.
+   * Product analytics, which the server still sends, so the welcome page keeps its usage-data
+   * notice. 13Z-869 sets this to false when it stops the server sending analytics.
    */
-  mobileApp: false,
-  /**
-   * Product analytics. Today this hides the welcome page's usage-data notice; 13Z-869 stops
-   * the server sending analytics.
-   */
-  productAnalytics: false,
+  productAnalytics: true,
 } satisfies Readonly<Record<string, boolean>>;

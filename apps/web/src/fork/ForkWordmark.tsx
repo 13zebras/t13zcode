@@ -5,6 +5,8 @@ export function ForkWordmark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       {...props}
+      // Call sites label upstream's "T3" drawing; this one draws "t13z".
+      aria-label={props["aria-label"] === undefined ? undefined : "T13Z"}
       viewBox="-10 -6 272 116"
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
