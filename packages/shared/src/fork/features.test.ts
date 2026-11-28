@@ -145,6 +145,9 @@ describe("fork product areas", () => {
       guestSharingEnabled: false,
       linkedEnvironmentsEnabled: false,
       enablePreviewTunnel: false,
+      enableDeviceSupport: false,
+      enableAgentDeviceAccess: false,
+      simlockDeviceHostsEnabled: false,
       workflowsEnabled: true,
       reviewGuidesEnabled: true,
     };
