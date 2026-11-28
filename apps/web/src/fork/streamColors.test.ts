@@ -1,0 +1,146 @@
+// @effect-diagnostics nodeBuiltinImport:off - a plain test that reads a few source files once.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
+import { forkPalette, forkPaletteEntries } from "@t3tools/shared/fork/palette";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
+import { describe, expect, it } from "vite-plus/test";
+
+import { applyStreamColorsGate, STREAM_COLORS_ATTRIBUTE } from "./streamColors";
+
+const sourceDirectory = NodePath.join(import.meta.dirname, "..");
+const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
+
+const LIGHT_SELECTOR = ":where(:root)";
+const DARK_SELECTOR = ":where(:root.dark)";
+const GATE = `:root[${STREAM_COLORS_ATTRIBUTE}]`;
+
+/** fork.css from its stream colours heading on, without comments. */
+function colourSection(): string {
+  const css = read("fork/fork.css");
+  const start = css.indexOf("/* ================================ Stream colours");
+  expect(start).toBeGreaterThan(-1);
+  return css.slice(start).replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/** The top-level rules of `css` as selector and body, nested blocks kept inside the body. */
+function topLevelRules(css: string): Array<{ selector: string; body: string }> {
+  const rules: Array<{ selector: string; body: string }> = [];
+  let depth = 0;
+  let selectorStart = 0;
+  let bodyStart = 0;
+  for (let index = 0; index < css.length; index++) {
+    if (css[index] === "{") {
+      if (depth === 0) bodyStart = index + 1;
+      depth++;
+    } else if (css[index] === "}") {
+      depth--;
+      if (depth === 0) {
+        rules.push({
+          selector: css.slice(selectorStart, bodyStart - 1).trim(),
+          body: css.slice(bodyStart, index),
+        });
+        selectorStart = index + 1;
+      }
+    }
+  }
+  return rules;
+}
+
+function declaredVariables(body: string): Array<readonly [string, string]> {
+  return [...body.matchAll(/(--fork-[\w-]+)\s*:\s*([^;]+);/g)].map(
+    ([, name, value]) => [name!, value!.trim()] as const,
+  );
+}
+
+describe("stream colour defaults in fork.css", () => {
+  const rules = topLevelRules(colourSection());
+  const block = (selector: string) => {
+    const matching = rules.filter((rule) => rule.selector === selector);
+    expect(matching).toHaveLength(1);
+    return declaredVariables(matching[0]!.body);
+  };
+
+  it("define every palette variable for light themes, in order, with the palette's value", () => {
+    expect(block(LIGHT_SELECTOR)).toEqual(
+      forkPaletteEntries.map((entry) => [entry.name, entry.light]),
+    );
+  });
+
+  it("define every palette variable for dark themes, in order, with the palette's value", () => {
+    expect(block(DARK_SELECTOR)).toEqual(
+      forkPaletteEntries.map((entry) => [entry.name, entry.dark]),
+    );
+  });
+
+  it("gate every other rule on the attribute and colour it only through variables", () => {
+    const colourRules = rules.filter(
+      (rule) => rule.selector !== LIGHT_SELECTOR && rule.selector !== DARK_SELECTOR,
+    );
+    expect(colourRules.length).toBeGreaterThan(0);
+    for (const rule of colourRules) {
+      for (const selector of rule.selector.split(/,(?![^(]*\))/)) {
+        expect(selector.trim().startsWith(GATE), rule.selector).toBe(true);
+      }
+      expect(rule.body, rule.selector).not.toMatch(
+        /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/i,
+      );
+    }
+  });
+});
+
+describe("the palette", () => {
+  it("names each variable once and leaves no group empty", () => {
+    const names = forkPaletteEntries.map((entry) => entry.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const group of forkPalette) expect(group.entries.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the gate", () => {
+  const fakeRoot = () => {
+    const attributes = new Set<string>();
+    return {
+      attributes,
+      toggleAttribute: (name: string, force?: boolean) => {
+        if (force ?? !attributes.has(name)) attributes.add(name);
+        else attributes.delete(name);
+        return attributes.has(name);
+      },
+    };
+  };
+
+  it("follows forkPolicy.streamColors by default", () => {
+    const root = fakeRoot();
+    applyStreamColorsGate(root);
+    expect(root.attributes.has(STREAM_COLORS_ATTRIBUTE)).toBe(forkPolicy.streamColors);
+  });
+
+  it("sets the attribute when on and removes it when off", () => {
+    const root = fakeRoot();
+    applyStreamColorsGate(root, true);
+    expect([...root.attributes]).toEqual(["data-fork-colors"]);
+    applyStreamColorsGate(root, false);
+    expect([...root.attributes]).toEqual([]);
+  });
+});
+
+// Colour rules in fork.css select these strings from upstream markup. If one is gone after an
+// upstream merge, fix the matching fork.css rule (FORK.md, "Stream colours") and then this list.
+const expectations: Record<string, ReadonlyArray<string>> = {
+  "appInit.tsx": ["applyStreamColorsGate(root);"],
+  "components/chat/MessagesTimeline.tsx": [
+    "data-timeline-row-kind={row.kind}",
+    // TurnFoldTimelineRow's outer element: fork.css redraws its line.
+    '<div className="group/timeline-row border-b border-border/60 pb-2 pe-0.5 pt-1">',
+  ],
+  "components/chat/MessagesTimeline.logic.ts": ['kind: "turn-fold";'],
+  "index.css": ["--color-border:"],
+};
+
+describe("upstream markup the colour rules rely on", () => {
+  it.each(Object.entries(expectations))("is still in %s", (file, strings) => {
+    const source = read(file);
+    for (const value of strings) expect(source, value).toContain(value);
+  });
+});

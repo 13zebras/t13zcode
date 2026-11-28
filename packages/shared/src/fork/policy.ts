@@ -80,6 +80,15 @@ const policy = {
   pullRequestPages: false,
   /** Durable workflows from the workflows folder, with their page and webhook triggers. */
   workflows: false,
+
+  // Look
+
+  /**
+   * The fork's stream colours (work log, replies, boxes, status). On, the app sets
+   * `data-fork-colors` on <html> and every colour rule in fork.css applies. Off, none does and
+   * the app keeps upstream's look; the `--fork-*` variables stay defined but unused.
+   */
+  streamColors: true,
 } satisfies Record<string, boolean>;
 
 // Typed as plain booleans so code and tests treat each switch as a setting, not a literal.

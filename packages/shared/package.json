@@ -15,6 +15,10 @@
       "types": "./src/fork/identity.ts",
       "import": "./src/fork/identity.ts"
     },
+    "./fork/palette": {
+      "types": "./src/fork/palette.ts",
+      "import": "./src/fork/palette.ts"
+    },
     "./fork/policy": {
       "types": "./src/fork/policy.ts",
       "import": "./src/fork/policy.ts"

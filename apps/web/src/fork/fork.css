@@ -342,3 +342,150 @@
   --text-2xl: calc(1rem + 6px);
   --text-3xl: calc(1rem + 6px);
 }
+
+/* ================================ Stream colours ================================ */
+
+/*
+ * Stream colours (13Z-891). FORK.md, "Stream colours", has the maintainer notes. The palette's one
+ * source of truth is packages/shared/src/fork/palette.ts; fork/streamColors.test.ts checks that
+ * the defaults below match it.
+ *
+ * How to write a colour rule (every colour rule in this file follows it):
+ *
+ *   :root[data-fork-colors] :where(<target>) {
+ *     color: var(--fork-…);
+ *   }
+ *
+ * - Gate. Start every rule with :root[data-fork-colors]. The app sets that attribute while
+ *   forkPolicy.streamColors is on (fork/streamColors.ts); off, no rule here matches and the app
+ *   looks as upstream has it. The variables themselves are defined ungated.
+ * - Colours only through variables: var(--fork-…), or a theme variable such as
+ *   var(--color-border). Tint with color-mix(in oklab, var(--fork-…) <n>%, transparent).
+ *   No literal colours in rules.
+ * - Why it wins. fork.css is unlayered, while Tailwind's utilities and index.css's @layer rules
+ *   are layered, so an unlayered rule beats them whatever their specificity. The target sits in
+ *   :where(), so the rule's specificity is the gate's alone, (0,2,0): enough to beat most of
+ *   index.css's unlayered rules (for example `.chat-markdown strong` is (0,1,1)).
+ * - Check first. index.css comes after fork.css, so its unlayered rules win at equal or higher
+ *   specificity. Before you write a rule, look there for one that sets the same property on the
+ *   same element, theme rules under html[data-theme-id…] included. If it is (0,2,0) or more,
+ *   move just enough of your target out of :where() to beat it, and name that rule in a comment.
+ *   (`.chat-markdown a:not(.chat-markdown-file-link, :has(…))` is (0,2,1), for example.)
+ *   Tailwind's important (`!`) utilities cannot be beaten this way: leave the element and report it.
+ * - Targets. Prefer data- attributes: upstream's (data-timeline-row-kind, data-v2-item-type…) or a
+ *   data-fork-… marker added to the element that already exists. A class is a last resort, and
+ *   the markup string goes in fork/streamColors.test.ts. No per-row scripts: CSS only.
+ * - Custom CSS (a theme's css, the colour file) changes the variables. To restyle an element, it
+ *   repeats the fork's selector: custom CSS comes later in the cascade, so equal specificity wins.
+ * - Each issue keeps its rules under its own heading below, so branches merge cleanly.
+ */
+
+/* ---- Defaults (13Z-891): light themes, then dark (the .dark class on <html>) ---- */
+
+/* :where() keeps both at zero specificity, so a theme's css or the colour file wins with any
+   selector, `.dark` and `:root:not(.dark)` included. */
+:where(:root) {
+  /* ---- Work log ---- */
+  --fork-work-read: hsl(212 100% 36%);
+  --fork-work-edit: hsl(270 85% 46%);
+  --fork-work-run: hsl(26 100% 34%);
+  --fork-work-search: hsl(328 90% 40%);
+  --fork-work-web: hsl(190 100% 27%);
+  --fork-work-tool: hsl(48 100% 27%);
+  --fork-work-agent: hsl(140 80% 26%);
+  --fork-work-thinking: hsl(292 40% 42%);
+  --fork-work-todo: hsl(245 75% 50%);
+
+  /* ---- Replies ---- */
+  --fork-reply-commentary: hsl(225 25% 35%);
+  --fork-reply-heading: hsl(262 85% 45%);
+  --fork-reply-strong: hsl(32 100% 31%);
+  --fork-reply-code: hsl(334 90% 40%);
+  --fork-reply-link: hsl(208 100% 38%);
+  --fork-path: hsl(176 100% 24%);
+
+  /* ---- Boxes in the stream ---- */
+  --fork-user-bg: hsl(218 95% 90%);
+  --fork-user-accent: hsl(218 95% 38%);
+  --fork-automation-bg: hsl(42 100% 85%);
+  --fork-automation-accent: hsl(32 100% 28%);
+  --fork-agent-bg: hsl(135 60% 88%);
+  --fork-agent-accent: hsl(140 80% 26%);
+  --fork-plan-bg: hsl(262 90% 94%);
+  --fork-plan-accent: hsl(262 85% 45%);
+  --fork-request-bg: hsl(322 90% 93%);
+  --fork-request-accent: hsl(322 90% 36%);
+  --fork-request-button-bg: hsl(322 90% 86%);
+  --fork-request-button-text: hsl(322 90% 24%);
+  --fork-code-bg: hsl(230 30% 95%);
+
+  /* ---- Status and outcomes ---- */
+  --fork-status-done: hsl(155 85% 26%);
+  --fork-status-active: hsl(218 90% 45%);
+  --fork-status-failed: hsl(356 80% 42%);
+  --fork-status-warning: hsl(36 100% 31%);
+  --fork-status-pending: hsl(330 15% 45%);
+
+  /* ---- Not colours, but worth tuning ---- */
+  --fork-work-chip: 14%;
+  --fork-work-row-gap: 4px;
+}
+
+:where(:root.dark) {
+  /* ---- Work log ---- */
+  --fork-work-read: hsl(200 100% 55%);
+  --fork-work-edit: hsl(300 100% 60%);
+  --fork-work-run: hsl(30 100% 60%);
+  --fork-work-search: hsl(335 100% 60%);
+  --fork-work-web: hsl(180 100% 50%);
+  --fork-work-tool: hsl(45 100% 58%);
+  --fork-work-agent: hsl(135 75% 58%);
+  --fork-work-thinking: hsl(280 100% 70%);
+  --fork-work-todo: hsl(345 100% 68%);
+
+  /* ---- Replies ---- */
+  --fork-reply-commentary: hsl(225 30% 80%);
+  --fork-reply-heading: hsl(267 100% 73%);
+  --fork-reply-strong: hsl(40 100% 60%);
+  --fork-reply-code: hsl(335 100% 65%);
+  --fork-reply-link: hsl(190 100% 60%);
+  --fork-path: hsl(180 100% 56%);
+
+  /* ---- Boxes in the stream ---- */
+  --fork-user-bg: hsl(230 100% 17%);
+  --fork-user-accent: hsl(215 100% 60%);
+  --fork-automation-bg: hsl(38 80% 15%);
+  --fork-automation-accent: hsl(45 100% 62%);
+  --fork-agent-bg: hsl(120 100% 8%);
+  --fork-agent-accent: hsl(120 75% 65%);
+  --fork-plan-bg: hsl(258 65% 13%);
+  --fork-plan-accent: hsl(265 100% 75%);
+  --fork-request-bg: hsl(318 75% 10%);
+  --fork-request-accent: hsl(322 100% 65%);
+  --fork-request-button-bg: hsl(318 75% 18%);
+  --fork-request-button-text: hsl(322 100% 90%);
+  --fork-code-bg: hsl(232 30% 11%);
+
+  /* ---- Status and outcomes ---- */
+  --fork-status-done: hsl(152 70% 52%);
+  --fork-status-active: hsl(180 100% 65%);
+  --fork-status-failed: hsl(355 100% 60%);
+  --fork-status-warning: hsl(45 100% 56%);
+  --fork-status-pending: hsl(260 6% 62%);
+
+  /* ---- Not colours, but worth tuning ---- */
+  --fork-work-chip: 18%;
+  --fork-work-row-gap: 4px;
+}
+
+/* ---- Lines (13Z-891) ---- */
+
+/* The line under "Worked for …" (MessagesTimeline.tsx, TurnFoldTimelineRow, border-border/60)
+   at 80% of the border colour instead of 60%. */
+:root[data-fork-colors] :where([data-timeline-row-kind="turn-fold"] > .border-b) {
+  border-color: color-mix(in oklab, var(--color-border) 80%, transparent);
+}
+
+/* ---- Replies and boxes (13Z-885) ---- */
+
+/* ---- Work log (13Z-886) ---- */
