@@ -72,7 +72,11 @@ hdiutil detach "$mnt"
 
 The fork does not use upstream's provisioning profile (`T3CODE_MACOS_PROVISIONING_PROFILE`, the `MACOS_PROVISIONING_PROFILE` secret), its team id (`T3CODE_APPLE_TEAM_ID`), or its Clerk values (`T3CODE_CLERK_PUBLISHABLE_KEY`, `T3CODE_CLERK_PASSKEY_RP_DOMAINS`). They exist only for passkey sign-in to T3 Connect, which the fork turns off. A Developer ID app that claims a profile-only entitlement without the profile fails to launch. Turning `cloudSignIn` on brings back upstream's behaviour, and all of these values are then required.
 
-The nightly workflow passes the GitHub secrets `CSC_LINK` (the `.p12`'s base64 contents), `CSC_KEY_PASSWORD`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` straight through. The `APPLE_API_KEY` secret holds the `.p8` file's contents, so the workflow must first write it to a private file and pass that file's path, as upstream's `release-desktop.yml` does:
+With no profile set, the signing library embeds the first distribution `*.provisionprofile` file it finds in the folder the build runs in, `apps/desktop/`. Keep that folder free of such files.
+
+The first signed build is installed by hand from the DMG. On macOS the updater checks an update against the installed app's code signature, so an app installed from an unsigned local build probably cannot update to a signed one. That is the expected behaviour, but nobody has tested it yet.
+
+The nightly workflow (13Z-867) must pass the GitHub secrets `CSC_LINK` (the `.p12`'s base64 contents), `CSC_KEY_PASSWORD`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` straight through. The `APPLE_API_KEY` secret holds the `.p8` file's contents, so the workflow must first write it to a private file and pass that file's path, as upstream's `release-desktop.yml` does:
 
 ```sh
 key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
@@ -80,7 +84,7 @@ key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
 export APPLE_API_KEY="$key_path"
 ```
 
-The `APPLE_TEAM_ID` variable is not needed for the build, so the workflow need not pass it.
+Nothing in the fork's signed build reads the `APPLE_TEAM_ID` repository variable, because notarising with an API key needs no team id. It does no harm, so you can keep it or delete it. Upstream's `release-desktop.yml` stops a signed build when `APPLE_TEAM_ID` or `MACOS_PROVISIONING_PROFILE` is missing; the fork's workflow must not copy that check.
 
 ## Name and icon
 

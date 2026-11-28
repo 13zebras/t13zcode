@@ -20,11 +20,12 @@ export function resolveForkMacPasskeySigning(
 // Restricted entitlements: macOS kills a Developer ID app at launch that claims one
 // without an embedded provisioning profile allowing it.
 const PROFILE_ENTITLEMENT =
-  /^(?:com\.apple\.application-identifier$|com\.apple\.developer\.|keychain-access-groups$)/u;
+  /^(?:com\.apple\.application-identifier$|com\.apple\.developer\.|keychain-access-groups$|com\.apple\.security\.application-groups$)/u;
 
 /**
- * Upstream's signed entitlements minus every one that needs a provisioning profile. It renders
- * upstream's own plist so entitlements upstream adds later (JIT, microphone, …) carry over.
+ * Upstream's signed entitlements minus every one that needs a provisioning profile. When upstream
+ * adds an entitlement, the test that pins the exact list fails on the nightly merge, and a person
+ * decides whether a Developer ID build may keep it.
  */
 export function renderMacDeveloperIdEntitlements(
   renderPasskeyEntitlements: (

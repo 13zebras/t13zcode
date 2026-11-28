@@ -64,6 +64,17 @@ it.layer(NodeServices.layer)("fork macOS signing", (it) => {
       "com.apple.security.device.camera": true,
       "com.apple.security.device.audio-input": true,
     });
+    assert.deepStrictEqual(
+      Plist.parse(
+        renderMacDeveloperIdEntitlements(() =>
+          Plist.build({
+            "com.apple.security.application-groups": ["ABC1234567.group"],
+            "com.apple.security.cs.allow-jit": true,
+          }),
+        ),
+      ),
+      { "com.apple.security.cs.allow-jit": true },
+    );
     const developerIdKeys = new Set(Object.keys(developerIdEntitlements));
     assert.deepStrictEqual(
       Object.keys(passkeyEntitlements)
