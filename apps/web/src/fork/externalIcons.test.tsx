@@ -6,6 +6,7 @@ import { MarkdownExternalLinkContent } from "../components/chat/MarkdownExternal
 import { ToolActivityIconView } from "../components/chat/TimelineToolActivityIcon";
 import { TimelineRowCtx } from "../components/chat/timelineRowContext";
 import { AcpRegistryAgentIcon } from "../components/settings/AcpRegistryIcon";
+import { allowedAcpRegistryIconUrl } from "./externalIcons";
 
 const imageSources = (html: string) =>
   Array.from(html.matchAll(/<img[^>]*src="([^"]*)"/g), (m) => m[1]);
@@ -71,6 +72,9 @@ describe("external icons off", () => {
       <AcpRegistryAgentIcon icon="https://cdn.agentclientprotocol.com/registry/v1/latest/kilo.svg" />,
     );
     expect(fetchIcon).not.toHaveBeenCalled();
+    expect(
+      allowedAcpRegistryIconUrl("https://cdn.agentclientprotocol.com/registry/v1/latest/kilo.svg"),
+    ).toBeNull();
     expect(imageSources(html)).toEqual([]);
     expect(html).toContain('data-slot="acp-icon-fallback"');
   });
