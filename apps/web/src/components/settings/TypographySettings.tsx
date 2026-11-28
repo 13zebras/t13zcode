@@ -43,6 +43,7 @@ import {
   revealSettingsSearchTarget,
   useSearchableSetting,
 } from "./settingsSearch";
+import { ChromeFontRow, ConversationFontRows, SidebarFontRows } from "~/fork/RegionFontRows";
 
 let fontDefaultFamilies: { readonly sans: string | null; readonly code: string | null } | undefined;
 
@@ -286,12 +287,16 @@ function WordWrapRow() {
 }
 
 function FontSettingsGroup() {
+  const { interfaceFamily } = useFontDefaultFamilies();
   return (
     <>
       <InterfaceFontRow />
+      <SidebarFontRows Row={FontFamilySettingsRow} interfaceFamily={interfaceFamily} />
       <PromptFontRow />
+      <ConversationFontRows Row={FontFamilySettingsRow} interfaceFamily={interfaceFamily} />
       <CodeFontRow />
       <TerminalFontRow />
+      <ChromeFontRow Row={FontFamilySettingsRow} interfaceFamily={interfaceFamily} />
     </>
   );
 }
@@ -309,7 +314,7 @@ function SeparateFontsRow({
     <SettingsRow
       {...searchableSetting("separate-fonts")}
       description={gt(
-        "Set the prompt, code, and terminal fonts separately instead of one monospace font.",
+        "Set fonts separately for the prompt, code, terminal, sidebar, conversation, work log, and menus.",
       )}
       control={
         <Switch

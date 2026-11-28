@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
+import { createRegionFontApplier } from "./fork/regionFontVariables";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
 import { startPreviewTitleRecording } from "./browserHistoryStore";
@@ -74,6 +75,7 @@ function startClientAppearance(): void {
   const root = document.documentElement;
   let applied: ClientSettings | null = null;
   let appliedSeparateFonts: boolean | null = null;
+  const applyRegionFonts = createRegionFontApplier(root);
   const apply = () => {
     const settings = getClientSettings();
     const previous = applied;
@@ -126,6 +128,7 @@ function startClientAppearance(): void {
         separate: separateFonts,
       });
     }
+    applyRegionFonts(settings, separateFonts);
   };
   subscribeClientSettings(apply);
   subscribeLocalStorageKey(TYPOGRAPHY_ADVANCED_STORAGE_KEY, apply);
