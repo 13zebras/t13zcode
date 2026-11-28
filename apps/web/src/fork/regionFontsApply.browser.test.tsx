@@ -149,7 +149,8 @@ describe("region fonts in the app", () => {
     });
     await using _app = await renderAt(`/${ENVIRONMENT_ID}/${thread.id}`);
 
-    await vi.waitFor(() => measure());
+    // The first app render can take longer than the default second when files run together.
+    await vi.waitFor(() => measure(), { timeout: 10_000 });
     const before = measure();
     const scale = 24 / rootFontSize();
 
@@ -184,11 +185,14 @@ describe("region fonts in the app", () => {
       .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId);
     await using _app = await renderAt(`/draft/${draftId}`);
 
-    const placeholder = await vi.waitFor(() => {
-      const element = document.querySelector<HTMLElement>("[data-composer-placeholder]");
-      if (!element) throw new Error("The composer placeholder did not render.");
-      return element;
-    });
+    const placeholder = await vi.waitFor(
+      () => {
+        const element = document.querySelector<HTMLElement>("[data-composer-placeholder]");
+        if (!element) throw new Error("The composer placeholder did not render.");
+        return element;
+      },
+      { timeout: 10_000 },
+    );
     expect(getComputedStyle(placeholder).opacity).toBe("0.5");
     const editor = document.querySelector<HTMLElement>(".composer-tiptap");
     expect(editor && getComputedStyle(editor).opacity).toBe("1");
