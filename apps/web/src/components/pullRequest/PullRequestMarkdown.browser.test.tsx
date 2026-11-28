@@ -20,15 +20,18 @@ function setup() {
   requested.length = 0;
 }
 
-async function renderBody(
-  host: string,
-  options: {
-    lineBreaks?: boolean;
-    repository?: string;
-    text?: string;
-    allowExternalMedia?: boolean;
-  } = {},
-) {
+type BodyOptions = {
+  lineBreaks?: boolean;
+  repository?: string;
+  text?: string;
+  allowExternalMedia?: boolean;
+};
+
+function renderBody(host: string, options: BodyOptions = {}) {
+  return render(body(host, options));
+}
+
+function body(host: string, options: BodyOptions) {
   const {
     repository = null,
     text = "first line\nsecond line",
@@ -42,7 +45,7 @@ async function renderBody(
     repository,
   };
   // The fork holds remote media back until the user allows it; most tests cover what loads then.
-  return render(
+  return (
     <ExternalMediaAllowedContext value={allowExternalMedia}>
       <PullRequestMarkdownContext value={context}>
         <PullRequestMarkdown
@@ -52,7 +55,7 @@ async function renderBody(
           {...props}
         />
       </PullRequestMarkdownContext>
-    </ExternalMediaAllowedContext>,
+    </ExternalMediaAllowedContext>
   );
 }
 
@@ -108,10 +111,11 @@ it("holds back the body's videos and host attachments until each is asked for", 
   const video = "https://videos.example/demo.mp4";
   const attachment =
     "https://github.com/user-attachments/assets/2f8c1a90-1b2c-4d5e-8f90-abcdef123456";
-  await using screen = await renderBody("github", {
+  const options = {
     allowExternalMedia: false,
     text: `${video}\n\n<video src="https://videos.example/tagged.mp4"></video>\n\n${attachment}`,
-  });
+  };
+  await using screen = await renderBody("github", options);
   const videos = screen.getByRole("group", { name: "Video from videos.example" });
   // The first render can take longer than the default second when many files run together.
   await vi.waitFor(() => expect(videos.all()).toHaveLength(2), { timeout: 10_000 });
@@ -120,10 +124,21 @@ it("holds back the body's videos and host attachments until each is asked for", 
   expect(requested).toEqual([]);
 
   await userEvent.click(videos.first().getByRole("button", { name: "Load video" }));
-  await vi.waitFor(() =>
-    expect(screen.container.querySelector("video")?.getAttribute("src")).toBe(video),
-  );
+  // `videos.example` never resolves, so the player swaps its <video> for "Video unavailable" as
+  // soon as the metadata load fails; either one means the gate opened.
+  const opened = () => {
+    expect(videos.all()).toHaveLength(1);
+    const player = screen.container.querySelector(`video[src="${video}"]`);
+    expect(player !== null || screen.container.textContent?.includes("Video unavailable")).toBe(
+      true,
+    );
+  };
+  await vi.waitFor(opened, { timeout: 10_000 });
   expect(requested).toEqual([]);
+
+  // A re-render of the same body keeps what was loaded.
+  await screen.rerender(body("github", options));
+  opened();
 
   await userEvent.click(screen.getByRole("button", { name: "Load image" }));
   await vi.waitFor(() =>
