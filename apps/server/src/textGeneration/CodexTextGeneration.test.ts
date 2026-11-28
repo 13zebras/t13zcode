@@ -32,9 +32,10 @@ import * as TextGeneration from "./TextGeneration.ts";
 import * as TextGenerators from "./TextGenerators.ts";
 import { makeCodexTextGeneration } from "./CodexTextGeneration.ts";
 
-vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetry: true },
-}));
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, forkPolicy: { ...original.forkPolicy, providerTelemetry: true } };
+});
 import { writeFakeCli } from "@t3tools/provider-testing/fakeCli";
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 

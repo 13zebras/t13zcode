@@ -29,9 +29,10 @@ import { getTelemetryIdentity } from "./Identify.ts";
 import * as AnalyticsService from "./AnalyticsService.ts";
 
 // Fork: these tests cover analytics switched back on; apps/server/src/fork covers it off.
-vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, productAnalytics: true },
-}));
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, forkPolicy: { ...original.forkPolicy, productAnalytics: true } };
+});
 
 interface RecordedBatchRequest {
   readonly path: string;

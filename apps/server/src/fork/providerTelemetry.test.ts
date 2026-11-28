@@ -13,10 +13,11 @@ import { mergeClaudeProcessEnvironment } from "../provider/Drivers/ClaudeHome.ts
 const telemetry = vi.hoisted(() => ({ on: false }));
 
 vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
-  const { forkPolicy } = await importOriginal();
+  const original = await importOriginal();
   return {
+    ...original,
     forkPolicy: {
-      ...forkPolicy,
+      ...original.forkPolicy,
       get providerTelemetry() {
         return telemetry.on;
       },

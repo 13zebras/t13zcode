@@ -4,9 +4,10 @@ import { vi } from "vite-plus/test";
 import { faviconUrlForOrigin, toolActivityFaviconUrl } from "./favicon.ts";
 
 // Fork: these tests cover external icons switched back on; fork/fork.test.ts covers them off.
-vi.mock(import("./fork/policy.ts"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, externalIcons: true },
-}));
+vi.mock(import("./fork/policy.ts"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, forkPolicy: { ...original.forkPolicy, externalIcons: true } };
+});
 
 describe("faviconUrlForOrigin", () => {
   it("sends only the public hostname and requested size, never the port", () => {

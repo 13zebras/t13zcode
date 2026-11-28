@@ -18,8 +18,8 @@ const FORGE_PULL_REQUEST_TOOLS = [
 ];
 
 /**
- * Agent MCP tools of features a switch turns off. Scheduled tasks, the pull request tools that
- * feed the sidebar badge (link, unlink, list and watch), the browser preview and the rest stay.
+ * Agent MCP tools of features a switch turns off. Scheduled tasks, the badge's pull request
+ * tools (link, unlink, watch, `list_thread_pull_requests`), the browser preview and the rest stay.
  */
 const SWITCHED_AGENT_TOOLS: ReadonlyArray<
   readonly [keyof typeof forkPolicy, ReadonlyArray<string>]

@@ -9,9 +9,10 @@ import { vi } from "vite-plus/test";
 
 import { mergeProviderInstanceEnvironment } from "./instanceEnvironment.ts";
 
-vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetry: true },
-}));
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, forkPolicy: { ...original.forkPolicy, providerTelemetry: true } };
+});
 
 describe("mergeProviderInstanceEnvironment", () => {
   it.effect.each([
