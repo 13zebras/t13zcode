@@ -715,10 +715,17 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
               <T>Create pairing link</T>
             </DialogTitle>
             <DialogDescription>
-              <T>
-                Generate a one-time link that another device can use to pair with this backend as an
-                authorized client.
-              </T>
+              {forkPolicy.networkAccess ? (
+                <T>
+                  Generate a one-time link that another device can use to pair with this backend as
+                  an authorized client.
+                </T>
+              ) : (
+                <T>
+                  Generate a one-time link that a browser on this Mac can use to pair with this
+                  backend as an authorized client.
+                </T>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>

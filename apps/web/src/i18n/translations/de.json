@@ -7699,6 +7699,7 @@
   "fd10d26cf062a1f3": "Link erstellen",
   "1565dfce5dec4b82": "Kopplungslink erstellen",
   "b40e476b23c85e10": "Einen Einmal-Link erzeugen, mit dem sich ein anderes Gerät als autorisierter Client mit diesem Backend koppeln kann.",
+  "d086a4e6e1e94a3b": "Einen Einmal-Link erzeugen, mit dem sich ein Browser auf diesem Mac als autorisierter Client mit diesem Backend koppeln kann.",
   "f9688fef8cc2ff10": "Client-Bezeichnung (optional)",
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
   "4e3d361728cb9b37": "Nur lesen",

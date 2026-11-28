@@ -10,6 +10,7 @@ import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import type { ManagedPolicyDocument } from "@t3tools/contracts";
 
+import { base64UrlDecodeUtf8 } from "../auth/utils.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import { forkKeepsConnectOff } from "./connectSecrets.ts";
 
@@ -24,6 +25,23 @@ export const forkAllowsSession = (session: {
   readonly ipAddress: string | undefined;
   readonly viaConnect: boolean;
 }) => !(session.viaConnect && forkKeepsConnectOff) && forkAllowsClientAddress(session.ipAddress);
+
+/** Whether any stored session can be one the fork refuses. */
+export const forkRefusesSomeSessions = !forkPolicy.networkAccess || forkKeepsConnectOff;
+
+/** The session id a session token names. Unverified: the store checks the signature on use. */
+export const claimedSessionId = (token: string): string | undefined => {
+  try {
+    const claims: unknown = JSON.parse(base64UrlDecodeUtf8(token.split(".")[0] ?? ""));
+    return typeof claims === "object" && claims !== null && "sid" in claims
+      ? typeof claims.sid === "string"
+        ? claims.sid
+        : undefined
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const isLoopbackUrl = (url: string) => {
   try {

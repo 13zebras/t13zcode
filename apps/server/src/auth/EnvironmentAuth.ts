@@ -1148,6 +1148,16 @@ export const make = Effect.gen(function* () {
   const renewAccessToken: EnvironmentAuth["Service"]["renewAccessToken"] = Effect.fn(
     "EnvironmentAuth.renewAccessToken",
   )(function* (accessToken, proofKeyThumbprint, consumeProof) {
+    // Fork hook: a session the fork refuses is not renewed, so its stored expiry stays as it is.
+    if (ForkAccess.forkRefusesSomeSessions) {
+      const sessionId = ForkAccess.claimedSessionId(accessToken);
+      const stored = (yield* sessions
+        .listActive()
+        .pipe(Effect.mapError(toSessionVerificationError))).find(
+        (active) => active.sessionId === sessionId,
+      );
+      if (stored) yield* refuseSessionTheForkTurnsOff(stored);
+    }
     const session = yield* sessions
       .renew(accessToken, {
         proofKeyThumbprint,

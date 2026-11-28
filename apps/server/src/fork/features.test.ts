@@ -131,6 +131,8 @@ it.effect.skipIf(!forkKeepsConnectOff)(
       for (const name of [
         ...Object.values(CloudConfig).filter((value) => typeof value === "string"),
         CLOUD_CLI_DESIRED_LINK_SECRET,
+        // Not exported from `CliTokenManager.ts`.
+        "cloud-cli-oauth-token",
       ]) {
         yield* secrets.set(name, new TextEncoder().encode("stored"));
         assert.isTrue(Option.isNone(yield* secrets.get(name)), name);

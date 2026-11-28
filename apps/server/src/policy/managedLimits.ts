@@ -126,7 +126,8 @@ export const closeTailscaleServeTo = Effect.fn("managedLimits.closeTailscaleServ
   policy: PolicyDocument,
   target: { readonly host: string; readonly port: number },
 ) {
-  if (allowsRemoteClients(policy)) return;
+  // Fork hook: only a managed-policy file closes routes, so a fork switch never edits Tailscale's config.
+  if (policyAllowsRemoteClients(policy)) return;
   // Another app holds the port, so its routes are not ours to remove. It could let go before the
   // bind, which would then take over those routes, so the server does not start.
   if (!(yield* (yield* NetService.NetService).canListenOnHost(target.port, target.host))) {

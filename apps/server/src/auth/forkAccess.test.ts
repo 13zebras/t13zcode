@@ -2,6 +2,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -138,6 +139,42 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork access", (i
           (yield* pairingLinks.listActive()).map((active) => active.id),
           link.id,
         );
+      }
+    }).pipe(Effect.provide(layerEnvironmentAuth)),
+  );
+
+  it.effect("renews a session on this Mac and leaves a refused session's expiry alone", () =>
+    Effect.gen(function* () {
+      const auth = yield* EnvironmentAuth.EnvironmentAuth;
+      const sessions = yield* SessionStore.SessionStore;
+      const renewable = (client: typeof onThisMac | typeof onThePhone) =>
+        sessions.issue({
+          subject: "one-time-token",
+          client,
+          proofKeyThumbprint: "fork-test-thumbprint",
+          ttl: Duration.minutes(5),
+          renewalWindow: Duration.days(1),
+        });
+      const expiryOf = (sessionId: string) =>
+        sessions
+          .listActive()
+          .pipe(
+            Effect.map(
+              (active) => active.find((session) => session.sessionId === sessionId)?.expiresAt,
+            ),
+          );
+      const phone = yield* renewable(onThePhone);
+      const browser = yield* renewable(onThisMac);
+      const phoneExpiry = yield* expiryOf(phone.sessionId);
+
+      const phoneExit = yield* auth
+        .renewAccessToken(phone.token, "fork-test-thumbprint", Effect.void)
+        .pipe(Effect.exit);
+      yield* auth.renewAccessToken(browser.token, "fork-test-thumbprint", Effect.void);
+
+      assert.equal(phoneExit._tag === "Success", forkPolicy.networkAccess);
+      if (!forkPolicy.networkAccess) {
+        assert.deepEqual(yield* expiryOf(phone.sessionId), phoneExpiry);
       }
     }).pipe(Effect.provide(layerEnvironmentAuth)),
   );

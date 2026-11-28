@@ -7706,6 +7706,7 @@
   "fd10d26cf062a1f3": "Create link",
   "1565dfce5dec4b82": "Create pairing link",
   "b40e476b23c85e10": "Generate a one-time link that another device can use to pair with this backend as an authorized client.",
+  "d086a4e6e1e94a3b": "Generate a one-time link that a browser on this Mac can use to pair with this backend as an authorized client.",
   "f9688fef8cc2ff10": "Client label (optional)",
   "f65d50129cd76fd7": "Limit what the paired client can do.",
   "4e3d361728cb9b37": "Read only",
