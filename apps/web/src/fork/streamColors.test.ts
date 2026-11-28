@@ -162,6 +162,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
   "components/chat/V2ItemInspector.tsx": [
     "data-fork-exit-code={props.exitCode}",
     "data-fork-work-path",
+    "data-fork-todo-status={forkTodoStatus(step.status)}",
   ],
   "components/chat/FileSearchResults.tsx": ["data-fork-work-path"],
   "index.css": [

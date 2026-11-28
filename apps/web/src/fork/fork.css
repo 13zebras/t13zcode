@@ -619,3 +619,16 @@
 :root[data-fork-colors] :where([data-fork-work-path], [data-fork-work-path] *) {
   color: var(--fork-path);
 }
+
+/* Todo steps in an expanded Tasks row (V2ItemInspector.tsx), glyph and text. */
+:root[data-fork-colors] :where([data-fork-todo-status="done"]) {
+  color: var(--fork-status-done);
+}
+
+:root[data-fork-colors] :where([data-fork-todo-status="active"]) {
+  color: var(--fork-status-active);
+}
+
+:root[data-fork-colors] :where([data-fork-todo-status="pending"]) {
+  color: var(--fork-status-pending);
+}

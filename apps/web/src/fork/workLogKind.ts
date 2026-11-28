@@ -65,3 +65,8 @@ export function forkWorkStatus(
   if (state.running && kind !== "thinking") return "running";
   return undefined;
 }
+
+/** A todo step's status colour: done, active (running) or pending (anything else). */
+export function forkTodoStatus(status: string): "done" | "active" | "pending" {
+  return status === "completed" ? "done" : status === "running" ? "active" : "pending";
+}

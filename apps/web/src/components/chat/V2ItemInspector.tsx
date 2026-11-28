@@ -38,6 +38,7 @@ import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ShellCommandBlock } from "./ShellCommandBlock";
 import { useInitialOutputReady, type TurnItemSource } from "./timelineRowContext";
 import { formatFileChangeLine } from "./V2ItemInspector.logic";
+import { forkTodoStatus } from "../../fork/workLogKind";
 
 interface V2ItemInspectorProps {
   readonly onInitialOutputReady?: (() => void) | undefined;
@@ -80,10 +81,13 @@ function StructuredValue({
   value,
   highlightJson = false,
   language,
+  children,
 }: {
   readonly value: unknown;
   readonly highlightJson?: boolean;
   readonly language?: "typescript" | "html" | "json";
+  /** Replaces the plain text of `value` with marked-up lines that read the same (fork). */
+  readonly children?: ReactNode;
 }) {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
   const isJson = highlightJson && isJsonToolText(text);
@@ -97,10 +101,14 @@ function StructuredValue({
           </Suspense>
         </RenderErrorBoundary>
       ) : (
-        text
+        (children ?? text)
       )}
     </pre>
   );
+}
+
+function todoStepLine(step: { readonly status: string; readonly text: string }): string {
+  return `${step.status === "completed" ? "✓" : step.status === "running" ? "◉" : "○"} ${step.text}`;
 }
 
 function useFetchedTurnItem(
@@ -455,14 +463,14 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
       {item.type === "system_notice" ? <StructuredValue value={item.message} /> : null}
       {item.type === "error" ? <StructuredValue value={item.failure.message} /> : null}
       {item.type === "todo_list" ? (
-        <StructuredValue
-          value={item.steps
-            .map(
-              (step) =>
-                `${step.status === "completed" ? "✓" : step.status === "running" ? "◉" : "○"} ${step.text}`,
-            )
-            .join("\n")}
-        />
+        <StructuredValue value={item.steps.map(todoStepLine).join("\n")}>
+          {item.steps.map((step, index) => (
+            <span key={step.id} data-fork-todo-status={forkTodoStatus(step.status)}>
+              {index > 0 ? "\n" : ""}
+              {todoStepLine(step)}
+            </span>
+          ))}
+        </StructuredValue>
       ) : null}
     </div>
   );

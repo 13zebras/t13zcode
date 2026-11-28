@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { toolGroupSummaryIconName } from "../components/chat/TimelineWorkEntryRow.logic";
-import { forkWorkKind, forkWorkStatus } from "./workLogKind";
+import { forkTodoStatus, forkWorkKind, forkWorkStatus } from "./workLogKind";
 
 describe("forkWorkKind", () => {
   it.each([
@@ -59,5 +59,14 @@ describe("forkWorkStatus", () => {
   it("keeps a running thinking row in its own colour", () => {
     expect(forkWorkStatus("thinking", { running: true })).toBeUndefined();
     expect(forkWorkStatus(undefined, { running: true })).toBe("running");
+  });
+});
+
+describe("forkTodoStatus", () => {
+  it("maps completed to done, running to active and anything else to pending", () => {
+    expect(forkTodoStatus("completed")).toBe("done");
+    expect(forkTodoStatus("running")).toBe("active");
+    expect(forkTodoStatus("pending")).toBe("pending");
+    expect(forkTodoStatus("cancelled")).toBe("pending");
   });
 });
