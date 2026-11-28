@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- T13Z Code placeholder icon. macOS safe area: an 824x824 body inset 100px on every side. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a51d1d"/>
+      <stop offset="1" stop-color="#6e0d0d"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+  <rect id="shadow" x="100" y="110" width="824" height="824" rx="185" fill="#000" opacity="0.3" filter="url(#blur)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#body)"/>
+  <!-- "t13z": the same strokes as apps/web/src/fork/ForkWordmark.tsx and dmg-background.svg. -->
+  <g transform="translate(224.7 393.4) scale(2.28)" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4V84Q12 100 28 100M0 32H30"/>
+    <path d="M66 18L82 4V100"/>
+    <path d="M122 4H168L142 44C160 44 172 56 172 72C172 88 160 100 144 100C134 100 125 96 120 88"/>
+    <path d="M210 32H252L210 100H252"/>
+  </g>
+</svg>
