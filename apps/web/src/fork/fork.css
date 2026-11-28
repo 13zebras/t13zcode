@@ -566,10 +566,37 @@
   :where(a:not(.chat-markdown-file-link):not(:has([data-slot="context-chip-label"]))) {
   color: var(--fork-reply-link);
 
+  &:hover,
+  &:focus-visible {
+    color: color-mix(in oklab, var(--fork-reply-link), var(--color-foreground) 35%);
+  }
+
   &:not([data-footnote-ref]):not([data-footnote-backref]):not([data-markdown-image-link]) {
     text-decoration-line: underline;
     text-underline-offset: 3px;
+
+    /* One underline: this drops index.css's dotted hover underline, a background image. */
+    &:hover,
+    &:focus-visible {
+      background-image: none;
+    }
   }
+}
+
+/* Room between the header's tint and the first column's text. .chat-markdown and :first-child sit
+   outside :where() to beat index.css's `.chat-markdown :is(th, td):first-child`, (0,2,1); body
+   cells take the same padding so the columns still line up. */
+:root[data-fork-colors]
+  :where(
+    :is(
+      [data-message-role="assistant"],
+      [data-timeline-row-kind="sent-message"],
+      [data-timeline-row-kind="proposed-plan"]
+    )
+  )
+  .chat-markdown
+  :where(th, td):first-child {
+  padding-inline-start: calc(var(--spacing) * 2);
 }
 
 /* The scope's .chat-markdown and the code block class are outside :where() to beat index.css's
@@ -589,20 +616,31 @@
   background-color: var(--fork-code-bg);
 }
 
-/* Notes between tool calls and the final answer, where the provider names the message's phase
-   (fork/streamColors.ts, forkReplyPhase). A reply without a phase keeps the theme's colours. */
+/* Notes between tool calls and the final answer: the provider's phase, or else the turn's
+   "Worked for …" fold (fork/streamColors.ts, forkReplyPhase and forkFoldPhases). A reply with
+   neither keeps the theme's colours. */
 :root[data-fork-colors] :where([data-fork-reply-phase="commentary"] .chat-markdown) {
   color: var(--fork-reply-commentary);
 }
 
+/* The answer's edge is an inset shadow, painted inside the row's own start padding (px-1), so the
+   text keeps its box and wrapping and nothing is drawn outside the row. */
 :root[data-fork-colors] :where([data-fork-reply-phase="final_answer"]) {
-  border-inline-start: 2px solid var(--fork-reply-heading);
-  padding-inline-start: calc(var(--spacing) * 3);
+  box-shadow: inset 2px 0 0 var(--fork-reply-heading);
+
+  &:dir(rtl) {
+    box-shadow: inset -2px 0 0 var(--fork-reply-heading);
+  }
 }
 
-/* "Worked for …" (TurnFoldTimelineRow): its text and chevron. */
+/* "Worked for …" (TurnFoldTimelineRow): its text and chevron. Hover mixes in the foreground, as
+   upstream's hover:text-foreground does. */
 :root[data-fork-colors] :where([data-timeline-row-kind="turn-fold"] button[aria-expanded]) {
   color: var(--fork-reply-link);
+
+  &:hover {
+    color: color-mix(in oklab, var(--fork-reply-link), var(--color-foreground) 35%);
+  }
 }
 
 /* Boxes. Each has its background, a 1px border tinted from its accent and a 3px accent edge:
@@ -662,6 +700,11 @@
   & [data-fork-box-title],
   & > svg:last-child {
     color: var(--fork-agent-accent);
+  }
+
+  /* Upstream brightens the chevron with group-hover/subagent:text-foreground. */
+  &:is(button):hover > svg:last-child {
+    color: color-mix(in oklab, var(--fork-agent-accent), var(--color-foreground) 35%);
   }
 }
 

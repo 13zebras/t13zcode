@@ -158,7 +158,11 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     "aria-expanded={row.expanded}",
   ],
   "components/chat/MessagesTimeline.logic.ts": ['kind: "proposed-plan";', 'kind: "sent-message";'],
-  "index.css": ["--color-background: var(--background);"],
+  "index.css": [
+    "--color-background: var(--background);",
+    // The hover rules mix in the foreground that text-foreground paints with.
+    "--color-foreground: var(--contrast-foreground);",
+  ],
   "components/ChatMarkdown.tsx": ['"chat-markdown w-full min-w-0'],
   "components/chat/MarkdownCodeBlock.tsx": ['className="chat-markdown-codeblock '],
   "components/chat/MarkdownFileLink.tsx": [
@@ -166,6 +170,8 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
   ],
   "components/ContextChip.tsx": ["text-(--context-chip-ink)", 'data-slot="context-chip-label"'],
   "components/chat/TimelineAssistantRows.tsx": [
+    // The final answer's edge is an inset shadow inside this row's px-1 start padding.
+    'className="relative min-w-0 px-1 py-0.5"',
     "data-fork-reply-phase={forkReplyPhase(row.projectedItem, row.forkFoldPhase)}",
   ],
   "components/chat/TimelineUserMessageRow.tsx": [
