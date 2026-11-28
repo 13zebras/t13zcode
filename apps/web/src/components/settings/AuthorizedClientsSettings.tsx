@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -672,10 +673,12 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <Button size="xs" variant="outline" onClick={() => openUseInAnotherApp(environmentId)}>
-        <PlugIcon className="size-3" />
-        <T>Use in another app (MCP)</T>
-      </Button>
+      {forkPolicy.mcpForOtherApps ? (
+        <Button size="xs" variant="outline" onClick={() => openUseInAnotherApp(environmentId)}>
+          <PlugIcon className="size-3" />
+          <T>Use in another app (MCP)</T>
+        </Button>
+      ) : null}
       <Button
         size="xs"
         variant="destructive-outline"
@@ -684,7 +687,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
       >
         {isRevokingOtherClients ? gt("Revoking…") : gt("Revoke others")}
       </Button>
-      {pairingDenial !== undefined ? (
+      {forkPolicy.networkAccess && pairingDenial !== undefined ? (
         <ManagedControl reason={pairingDenial}>
           <Button size="xs" variant="default" disabled>
             <PlusIcon className="size-3" />
@@ -696,7 +699,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
         open={dialogOpen && pairingDenial === undefined}
         onOpenChange={handlePairingDialogOpenChange}
       >
-        {pairingDenial === undefined ? (
+        {forkPolicy.networkAccess && pairingDenial === undefined ? (
           <DialogTrigger
             render={
               <Button size="xs" variant="default">

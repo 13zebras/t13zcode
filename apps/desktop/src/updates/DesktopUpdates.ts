@@ -9,6 +9,8 @@ import {
   type DesktopUpdateCheckResult,
   type DesktopUpdateState,
 } from "@t3tools/contracts";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { errorTag } from "@t3tools/shared/observability";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -1411,6 +1413,15 @@ export const make = Effect.gen(function* () {
       options?: { readonly minimumVersion?: string | undefined },
     ) {
       yield* Effect.annotateCurrentSpan({ channel: nextChannel });
+      if (
+        !forkPolicy.updateTrackSwitch &&
+        nextChannel !== desktopUpdateChannelOf(environment.appVersion)
+      ) {
+        return yield* new DesktopUpdateChannelManagedError({
+          channel: nextChannel,
+          policyMessage: `${forkIdentity.appName} keeps the update track it was built for.`,
+        });
+      }
       if (Option.isSome(channelBlockedReason(nextChannel))) {
         return yield* new DesktopUpdateChannelManagedError({
           channel: nextChannel,

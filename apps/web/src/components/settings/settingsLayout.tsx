@@ -12,7 +12,14 @@ import {
 import * as Equal from "effect/Equal";
 import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { createContext, type ComponentPropsWithoutRef, type ReactNode, useContext } from "react";
+import {
+  createContext,
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+  useContext,
+} from "react";
+import { forkShowsSetting } from "../../fork/featureGates";
 
 import {
   PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
@@ -311,7 +318,12 @@ function projectOverrides(
   });
 }
 
-export function SettingsRow({
+/** Hides rows of features the fork turns off; see `apps/web/src/fork/featureGates.ts`. */
+export function SettingsRow(props: ComponentProps<typeof UpstreamSettingsRow>) {
+  return forkShowsSetting(props.id) ? <UpstreamSettingsRow {...props} /> : null;
+}
+
+function UpstreamSettingsRow({
   title,
   description,
   status,

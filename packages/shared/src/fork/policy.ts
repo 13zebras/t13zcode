@@ -15,10 +15,31 @@ export const forkPolicy = {
    * notice. 13Z-869 sets this to false when it stops the server sending analytics.
    */
   productAnalytics: true,
+
+  // Features
+  // Upstream counts mobile pairing, Tailscale Serve, guest links, T3 Connect, MCP approval
+  // codes and linked-environment codes as remote clients, so they also need `networkAccess`.
+
   /**
-   * Cloud sign-in to T3 Connect, with its passkeys. Off, signed macOS builds need only a
-   * Developer ID certificate: no provisioning profile, Clerk settings or passkey entitlements.
-   * Only the desktop build script reads it so far; 13Z-874 turns the app's sign-in off with it.
+   * Cloud sign-in to T3 Connect, with its passkeys and the Connect onboarding. Off, builds
+   * carry no Clerk or relay settings, and signed macOS builds need only a Developer ID
+   * certificate: no provisioning profile or passkey entitlements.
    */
   cloudSignIn: false,
+  /** Pairing the mobile app, and the App Store and Google Play links. */
+  mobileApp: false,
+  /** Publishing the server over HTTPS with Tailscale Serve. */
+  tailscaleServe: false,
+  /** Guest links that share a thread with someone without an account. */
+  guestLinks: false,
+  /** Linked environments, SSH environments and other saved remote environments. */
+  remoteEnvironments: false,
+  /** The preview tunnel that opens a thread's dev server on other devices. */
+  previewTunnel: false,
+  /** Listening beyond 127.0.0.1, and pairing other devices with links or codes. */
+  networkAccess: false,
+  /** "Use T3 Code in another app": outside agents connecting over MCP. */
+  mcpForOtherApps: false,
+  /** Switching between the Stable and Nightly update tracks; the app keeps its own. */
+  updateTrackSwitch: false,
 } satisfies Readonly<Record<string, boolean>>;
