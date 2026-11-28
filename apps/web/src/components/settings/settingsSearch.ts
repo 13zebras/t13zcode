@@ -15,6 +15,7 @@ import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
 import { writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import type { MessageResolver } from "../../i18n/messages";
 import { commandLabel } from "./KeybindingsSettings.logic";
+import { REGION_FONT_SEARCH_IDS, REGION_FONT_SEARCH_ITEMS } from "~/fork/regionFontSettings";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
@@ -454,6 +455,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
     searchTerms: [msg("typography family size monospace output")],
   },
+  ...REGION_FONT_SEARCH_ITEMS,
   {
     id: "separate-fonts",
     title: msg("Separate fonts"),
@@ -1781,6 +1783,7 @@ export function searchSettings(
 const ADVANCED_TYPOGRAPHY_TARGET_IDS: ReadonlySet<string> = new Set([
   "prompt-font",
   "terminal-font",
+  ...REGION_FONT_SEARCH_IDS,
 ]);
 
 export function isAdvancedTypographyTarget(targetId: string): boolean {

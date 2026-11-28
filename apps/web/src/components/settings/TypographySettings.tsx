@@ -43,6 +43,7 @@ import {
   revealSettingsSearchTarget,
   useSearchableSetting,
 } from "./settingsSearch";
+import { ChromeFontRow, ConversationFontRows, SidebarFontRows } from "~/fork/RegionFontRows";
 
 let fontDefaultFamilies: { readonly sans: string | null; readonly code: string | null } | undefined;
 
@@ -56,7 +57,7 @@ function resolveFontDefaultFamilies() {
   return families;
 }
 
-function useFontDefaultFamilies() {
+export function useFontDefaultFamilies() {
   const gt = useGT();
   const settings = useScopedSettings();
   const [defaults] = useState(resolveFontDefaultFamilies);
@@ -289,9 +290,12 @@ function FontSettingsGroup() {
   return (
     <>
       <InterfaceFontRow />
+      <SidebarFontRows />
       <PromptFontRow />
+      <ConversationFontRows />
       <CodeFontRow />
       <TerminalFontRow />
+      <ChromeFontRow />
     </>
   );
 }
@@ -386,7 +390,7 @@ export function TypographySection() {
   );
 }
 
-function FontFamilySettingsRow({
+export function FontFamilySettingsRow({
   id,
   title,
   resetLabel,

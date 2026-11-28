@@ -1,6 +1,8 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { RegionFontSettingsFields, RegionFontSettingsPatchFields } from "./regionFonts.ts";
+
 /**
  * Device-local defaults the fork changes from upstream. Upstream's value is noted on each line;
  * put it back here to restore upstream's default. A stored value always wins over a default.
@@ -19,9 +21,11 @@ export const ForkClientSettingsFields = {
   threadRowDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
+  ...RegionFontSettingsFields,
 };
 
 /** Patch keys for `ForkClientSettingsFields`, spread into `ClientSettingsPatch`. */
 export const ForkClientSettingsPatchFields = {
   threadRowDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),
+  ...RegionFontSettingsPatchFields,
 };
