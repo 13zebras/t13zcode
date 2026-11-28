@@ -623,14 +623,14 @@
   color: var(--fork-reply-commentary);
 }
 
-/* The answer's edge is an inset shadow, painted inside the row's own start padding (px-1), so the
-   text keeps its box and wrapping and nothing is drawn outside the row. */
-:root[data-fork-colors] :where([data-fork-reply-phase="final_answer"]) {
-  box-shadow: inset 2px 0 0 var(--fork-reply-heading);
-
-  &:dir(rtl) {
-    box-shadow: inset -2px 0 0 var(--fork-reply-heading);
-  }
+/* The answer's edge sits on the reply's text block (the data-thread-find-text child), not on the
+   row, so it ends with the text and not under the row's timestamp line. The text moves 12px in;
+   without a provider phase that happens when the turn settles, in the same frame as the work log
+   folds away above it. The lane (.chat-content-lane) clips at the row's own start edge, so the
+   edge cannot be drawn in the gutter instead. */
+:root[data-fork-colors] :where([data-fork-reply-phase="final_answer"] > [data-thread-find-text]) {
+  border-inline-start: 2px solid var(--fork-reply-heading);
+  padding-inline-start: 10px;
 }
 
 /* "Worked for …" (TurnFoldTimelineRow): its text and chevron. Hover mixes in the foreground, as

@@ -218,8 +218,8 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
   ],
   "components/ContextChip.tsx": ["text-(--context-chip-ink)", 'data-slot="context-chip-label"'],
   "components/chat/TimelineAssistantRows.tsx": [
-    // The final answer's edge is an inset shadow inside this row's px-1 start padding.
-    'className="relative min-w-0 px-1 py-0.5"',
+    // The final answer's edge is drawn on the reply's text block.
+    '<div data-thread-find-text="true">',
     "data-fork-reply-phase={forkReplyPhase(row.projectedItem, row.forkFoldPhase)}",
   ],
   "components/chat/TimelineUserMessageRow.tsx": [
