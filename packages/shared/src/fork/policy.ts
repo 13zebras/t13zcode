@@ -48,4 +48,13 @@ export const forkPolicy = {
   snapShot: false,
   /** The Device panel, device settings, device hosts and agent device access. */
   devices: false,
+  /** The Issues page and panels, Linear and Jira trackers, and Triage. */
+  issues: false,
+  /**
+   * The Pull requests page, pull request panels and review guides. The pull request badge on
+   * thread rows, its status polling and auto-settle of merged threads stay.
+   */
+  pullRequestPages: false,
+  /** Durable workflows from the workflows folder, with their page and webhook triggers. */
+  workflows: false,
 } satisfies Readonly<Record<string, boolean>>;

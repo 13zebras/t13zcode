@@ -420,6 +420,7 @@ import {
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
+import { forkAllowsRoute, forkShowsPanelSurface } from "../fork/featureGates";
 import {
   isCompactCommandMessage,
   type LocalThreadErrorEntry,
@@ -1003,7 +1004,7 @@ export default function ChatView(props: ChatViewProps) {
     }
     // An agent step of a workflow run leads back to the run, which is where its work is read.
     const workflowRun = activeThread?.workflowRun ?? null;
-    if (workflowRun !== null) {
+    if (workflowRun !== null && forkAllowsRoute("/workflows")) {
       return {
         title: `${workflowRun.workflow} · ${workflowRun.step}`,
         relation: { label: gt("Step of the workflow run"), actionLabel: gt("Open run") },
@@ -2136,8 +2137,9 @@ export default function ChatView(props: ChatViewProps) {
   const pullRequestsSurfaceAvailable =
     isServerThread && supportsThreadPullRequests && visiblePullRequestCount > 0;
   const linkedItemsSurfaceAvailable =
-    pullRequestsSurfaceAvailable ||
-    (isServerThread && (activeThreadShell?.issues?.length ?? 0) > 0);
+    forkShowsPanelSurface({ kind: "pull-requests" }) &&
+    (pullRequestsSurfaceAvailable ||
+      (isServerThread && (activeThreadShell?.issues?.length ?? 0) > 0));
   const { state: deviceState, loaded: deviceStateLoaded } = useDeviceState(
     activeThreadRef?.environmentId ?? null,
   );
@@ -2586,7 +2588,10 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     onDiffPanelOpen,
   });
-  const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
+  const pullRequestSurfaceAvailable =
+    forkShowsPanelSurface({ kind: "pull-request" }) &&
+    supportsPullRequests &&
+    pullRequestPanelTarget !== null;
   const {
     acknowledgeActiveThreadWoke,
     activeBranchMismatchKey,
