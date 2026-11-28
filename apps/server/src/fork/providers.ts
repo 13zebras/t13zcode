@@ -27,10 +27,15 @@ export const forkBlockedProviderReason =
   (driver: ProviderDriverKind) =>
     forkProviderOffReason(driver, labelFor(driver), devServer) ?? managedReason(driver);
 
+/** Whether the Usage page reads a driver's local transcripts or usage stores. */
+export const forkReadsUsageOf = (driver: { readonly driverKind: ProviderDriverKind }) =>
+  forkKeepsProvider(driver.driverKind);
+
 /** The managed allow-list narrowed to the providers the fork keeps. */
 export const withForkDriverCheck =
-  (isDriverAllowed: (driver: ProviderDriverKind) => boolean) => (driver: ProviderDriverKind) =>
-    forkKeepsProvider(driver) && isDriverAllowed(driver);
+  (isDriverAllowed: (driver: ProviderDriverKind) => boolean, devServer: boolean) =>
+  (driver: ProviderDriverKind) =>
+    forkKeepsProvider(driver, devServer) && isDriverAllowed(driver);
 
 /**
  * The ACP registry catalog as the browser's RPC methods see it. While the fork hides the ACP

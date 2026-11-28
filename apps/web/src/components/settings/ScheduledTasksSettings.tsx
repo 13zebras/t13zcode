@@ -51,6 +51,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
+import { forkHiddenProviderNotice } from "../../fork/providers";
 
 import { formatRelativeTime } from "../../timestampFormat";
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
@@ -1608,6 +1609,7 @@ function ScheduledTaskEditorForm({
     : { instanceId: activeInstanceId, model: activeModel };
   const shownInstanceId = shownSelection?.instanceId ?? activeInstanceId;
   const shownModel = shownSelection?.model ?? "";
+  const hiddenProviderNotice = forkHiddenProviderNotice(instanceEntries, shownInstanceId, m);
   const activeEntry = instanceEntries.find((entry) => entry.instanceId === activeInstanceId);
   const modelOptionsByInstance = getCustomModelOptionsByInstance(
     settings,
@@ -2011,6 +2013,11 @@ function ScheduledTaskEditorForm({
                 />
               ) : null}
             </div>
+            {hiddenProviderNotice ? (
+              <p className="text-xs text-muted-foreground" role="status">
+                {hiddenProviderNotice}
+              </p>
+            ) : null}
           </Field>
 
           <div className="space-y-3">

@@ -1,19 +1,35 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, expect, it } from "@effect/vitest";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind, VcsProcessSpawnError } from "@t3tools/contracts";
 import type { AcpRegistryCatalog } from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 
-import { BUILT_IN_DRIVERS } from "../provider/builtInDrivers.ts";
-import { BUILT_IN_SOURCE_CONTROL_DRIVER_LIST } from "../sourceControl/sourceControlDefinitions.ts";
-import { forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
+import { BUILT_IN_DRIVERS, BUILT_IN_USAGE_DRIVERS } from "../provider/builtInDrivers.ts";
+import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+import * as Layer from "effect/Layer";
+import { FetchHttpClient } from "effect/http";
+import * as ServerSettings from "../serverSettings.ts";
+import * as SourceControlBuiltInDrivers from "../sourceControl/builtInDrivers.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
+import * as VcsProcess from "../vcs/VcsProcess.ts";
 import {
   forkBlockedProviderReason,
+  forkReadsUsageOf,
   withForkAcpRegistryRefusals,
   withForkDriverCheck,
 } from "./providers.ts";
 
 const driver = ProviderDriverKind.make;
+// Building the host reads every method of these services up front; none of them runs.
+const unusedService = <I, S>(service: Context.Key<I, S>) =>
+  Layer.succeed(
+    service,
+    new Proxy({}, { get: (_, name) => () => Effect.die(`unused ${String(name)}`) }) as S,
+  );
 const noManagedPolicy = () => undefined;
 
 it("lets the provider registry run only the providers the fork keeps", () => {
@@ -42,19 +58,53 @@ it("runs a provider only when the managed policy allows it too", () => {
   expect(blocked(driver("claudeAgent"))).toBeUndefined();
   expect(blocked(driver("cursor"))).toBe("T13Z Code has the Cursor provider turned off.");
 
-  const allowed = withForkDriverCheck((candidate) => candidate !== "codex");
+  const allowed = withForkDriverCheck((candidate) => candidate !== "codex", false);
   expect(allowed(driver("codex"))).toBe(false);
   expect(allowed(driver("claudeAgent"))).toBe(true);
   expect(allowed(driver("cursor"))).toBe(false);
+  expect(allowed(driver("acpRegistry"))).toBe(false);
 });
 
-it("lists only GitHub and GitLab among the server's source-control drivers", () => {
-  expect(
-    BUILT_IN_SOURCE_CONTROL_DRIVER_LIST.filter((entry) =>
-      forkKeepsSourceControlHost(entry.kind),
-    ).map((entry) => entry.kind),
-  ).toEqual(["github", "gitlab"]);
+it("keeps a text-generation setting on Replay (dev) on a dev server", () => {
+  const allowed = withForkDriverCheck(() => true, true);
+  expect(allowed(driver("acpRegistry"))).toBe(true);
+  expect(allowed(driver("cursor"))).toBe(false);
 });
+
+it("leaves the Cursor, Grok and Muse usage readers unread", () => {
+  const read = BUILT_IN_USAGE_DRIVERS.filter(forkReadsUsageOf).map((entry) => entry.driverKind);
+  expect(read).toEqual(["claudeAgent", "codex", "pi", "opencode", "antigravity"]);
+});
+
+it.effect("builds source-control drivers only for GitHub and GitLab", () =>
+  Effect.gen(function* () {
+    const drivers = yield* SourceControlBuiltInDrivers.SourceControlDrivers;
+    assert.deepEqual(
+      drivers.map((entry) => entry.driver.kind),
+      ["github", "gitlab"],
+    );
+  }).pipe(
+    Effect.provide(
+      SourceControlBuiltInDrivers.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            FeatureFlags.layerTest({ tanstackSource: true }),
+            FetchHttpClient.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+            ServerSettings.layerTest({}),
+            Layer.mock(VcsProcess.VcsProcess)({
+              run: (input) =>
+                Effect.fail(new VcsProcessSpawnError({ ...input, cause: "no processes here" })),
+            }),
+            unusedService(GitVcsDriver.GitVcsDriver),
+            unusedService(VcsDriverRegistry.VcsDriverRegistry),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
 
 it.effect("refuses ACP registry searches and installs, so nothing fetches its index", () =>
   Effect.gen(function* () {
