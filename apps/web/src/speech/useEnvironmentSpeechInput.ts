@@ -525,6 +525,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
             (status?.prepared === prepared && status.value?.supported !== false)));
   return {
     available:
+      // forkPolicy values have literal types; uncast, TypeScript narrows `available` to `false`.
       (forkPolicy.voice as boolean) &&
       destinationReady &&
       !busyElsewhere &&
