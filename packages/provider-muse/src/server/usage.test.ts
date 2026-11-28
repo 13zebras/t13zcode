@@ -17,6 +17,9 @@ import * as MuseUsageHome from "./MuseUsageHome.ts";
 import { museUsageFormat, museUsageReader } from "./usage.ts";
 
 vi.mock("./sdk.ts", { spy: true });
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetryOptOut: false },
+}));
 
 const entry = () => ({
   schema_version: 1,

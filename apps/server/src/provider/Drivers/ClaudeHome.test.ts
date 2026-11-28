@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import { vi } from "vite-plus/test";
 
 import {
   makeClaudeCapabilitiesCacheKey,
@@ -13,6 +14,10 @@ import {
   mergeClaudeProcessEnvironment,
   resolveClaudeHomePath,
 } from "./ClaudeHome.ts";
+
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetryOptOut: false },
+}));
 
 it.layer(NodeServices.layer)("ClaudeHome", (it) => {
   describe("Claude home resolution", () => {

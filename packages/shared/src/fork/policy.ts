@@ -36,6 +36,13 @@ const policy = {
    * built-in browser captured from pages you opened stay.
    */
   externalIcons: false,
+  /**
+   * Telemetry opt-outs for the provider CLIs the app starts: Claude Code's usage metrics, error
+   * reports and session surveys, Pi's install ping and attribution headers, and Codex's analytics
+   * for `codex exec`. On, they are defaults: the host environment, an instance's environment
+   * settings and its launch args still win. Off, nothing is added.
+   */
+  providerTelemetryOptOut: true,
 } satisfies Record<string, boolean>;
 
 // Typed as plain booleans so code and tests treat each switch as a setting, not a literal.

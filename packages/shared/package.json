@@ -11,6 +11,10 @@
       "types": "./src/fork/policy.ts",
       "import": "./src/fork/policy.ts"
     },
+    "./fork/providerTelemetry": {
+      "types": "./src/fork/providerTelemetry.ts",
+      "import": "./src/fork/providerTelemetry.ts"
+    },
     "./png": {
       "types": "./src/png.ts",
       "import": "./src/png.ts"

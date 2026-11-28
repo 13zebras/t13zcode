@@ -5,7 +5,13 @@ import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
+import { vi } from "vite-plus/test";
+
 import { mergeProviderInstanceEnvironment } from "./instanceEnvironment.ts";
+
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
+  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetryOptOut: false },
+}));
 
 describe("mergeProviderInstanceEnvironment", () => {
   it.effect.each([
