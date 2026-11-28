@@ -8,7 +8,7 @@ export const THREAD_ROW_DETAILS_ITEMS = [
   { id: "model", label: msg("Model"), defaultVisible: true },
   { id: "providerIcon", label: msg("Provider icon"), defaultVisible: true },
   { id: "worktree", label: msg("Worktree folder"), defaultVisible: false },
-  // Off by default, but shown while more than one machine is connected; see `defaultVisible`.
+  // Off by default, but shown while more than one machine is added; see `defaultVisible`.
   { id: "machine", label: msg("Machine name"), defaultVisible: false },
   { id: "terminal", label: msg("Terminal activity"), defaultVisible: true },
   { id: "badges", label: msg("Pull request and issue badges"), defaultVisible: true },

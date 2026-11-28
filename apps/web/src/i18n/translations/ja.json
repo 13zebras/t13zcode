@@ -12987,7 +12987,7 @@
   "4a12506938295127": "先に {field} を入力してください。",
   "5807c08e225c6b3d": "ダウンロード",
   "0d50b5bfe7151ece": "ファイルをダウンロードできませんでした",
-  "59073389651c4d48": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is connected.",
+  "04b1b582563013fb": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "01d21233d6d9fd41": "Reset thread row details to default",
   "83ef8be858482e49": "Thread row details: {enabled} of {total} on",
   "5e08262f8d51a7e5": "Show on the second line",

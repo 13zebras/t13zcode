@@ -1,3 +1,4 @@
+// Client setting defaults the fork changes live in packages/contracts/src/fork/clientSettings.ts.
 /**
  * The fork's privacy and feature switches, one boolean per switch: `true` keeps the
  * feature, `false` turns it off. To change one, flip it here and rebuild; the fork has

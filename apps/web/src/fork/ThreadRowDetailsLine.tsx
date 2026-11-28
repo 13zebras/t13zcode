@@ -44,7 +44,11 @@ export function ThreadRowDetailsLine(props: {
 }) {
   const { shown } = props;
   const providerIcon = shown.providerIcon ? (
-    <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
+    <span
+      aria-hidden
+      data-row-detail="providerIcon"
+      className="pointer-events-none inline-flex shrink-0 items-center gap-1"
+    >
       {props.providerIcon}
     </span>
   ) : null;
@@ -53,7 +57,7 @@ export function ThreadRowDetailsLine(props: {
     groups.push({
       key: "branch",
       node: (
-        <span className="flex min-w-0 items-center gap-1">
+        <span data-row-detail="branch" className="flex min-w-0 items-center gap-1">
           <GitBranchIcon aria-hidden className="size-3 shrink-0 text-icon-muted" />
           <MiddleTruncate value={props.branch} />
         </span>
@@ -65,7 +69,9 @@ export function ThreadRowDetailsLine(props: {
       key: "model",
       node: (
         <span className="flex min-w-0 items-center gap-1">
-          <span className="min-w-0 truncate">{props.modelLabel}</span>
+          <span data-row-detail="model" className="min-w-0 truncate">
+            {props.modelLabel}
+          </span>
           {providerIcon}
         </span>
       ),
@@ -77,7 +83,7 @@ export function ThreadRowDetailsLine(props: {
     groups.push({
       key: "worktree",
       node: (
-        <span className="flex min-w-0 items-center gap-1">
+        <span data-row-detail="worktree" className="flex min-w-0 items-center gap-1">
           <FolderGit2Icon aria-hidden className="size-3 shrink-0 text-icon-muted" />
           <MiddleTruncate value={formatWorktreePathForDisplay(props.worktreePath.trim())} />
         </span>
@@ -88,7 +94,7 @@ export function ThreadRowDetailsLine(props: {
     groups.push({
       key: "machine",
       node: (
-        <span className="flex min-w-0 items-center gap-1">
+        <span data-row-detail="machine" className="flex min-w-0 items-center gap-1">
           <EnvironmentMachineIcon
             aria-hidden
             kind={props.machineKind}

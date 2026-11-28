@@ -38,7 +38,7 @@ export function ThreadRowDetailsRow() {
       {...searchableSetting("thread-row-details")}
       devicePreference
       description={gt(
-        "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is connected.",
+        "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
       )}
       resetAction={
         isDefault ? null : (

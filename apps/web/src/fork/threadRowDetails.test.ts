@@ -61,7 +61,7 @@ describe("thread row details", () => {
     });
   });
 
-  it("shows the machine name by itself while more than one machine is connected", () => {
+  it("shows the machine name by itself while more than one machine is added", () => {
     const one = resolveThreadRowDetailsVisibility({ threadRowDetailsItems: {} }, false);
     const two = resolveThreadRowDetailsVisibility({ threadRowDetailsItems: {} }, true);
     expect(one.machine).toBe(false);
