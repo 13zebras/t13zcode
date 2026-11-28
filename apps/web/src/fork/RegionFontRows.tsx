@@ -1,13 +1,10 @@
 import type { ClientSettingsPatch } from "@t3tools/contracts";
+import type { ReactNode } from "react";
 import { FORK_MAX_FONT_SIZE, MIN_REGION_FONT_SIZE } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 
 import { SettingResetButton, SettingsRow } from "~/components/settings/settingsLayout";
 import { useSearchableSetting } from "~/components/settings/settingsSearch";
-import {
-  FontFamilySettingsRow,
-  useFontDefaultFamilies,
-} from "~/components/settings/TypographySettings";
 import {
   useScopedSettings,
   useUpdateScopedSettings,
@@ -38,15 +35,47 @@ const REGION_FONT_SIZES = Array.from(
   (_, index) => MIN_REGION_FONT_SIZE + index,
 );
 
+/** The props of upstream's `FontFamilySettingsRow` these rows use. */
+interface FontFamilyRowProps {
+  id?: string;
+  title: string;
+  resetLabel: string;
+  description: string;
+  defaultFamily: string;
+  defaultValue: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  onReset: () => void;
+  size: {
+    label: string;
+    min: number;
+    max: number;
+    value: number;
+    defaultValue: number;
+    onChange: (value: number) => void;
+  };
+}
+
+/**
+ * `TypographySettings.tsx` passes in its row component and the Interface typeface, so this file
+ * never imports it back.
+ */
+interface RegionRowsProps {
+  Row: (props: FontFamilyRowProps) => ReactNode;
+  interfaceFamily: string;
+}
+
 /** A region row with a typeface and a size. null in either means "Follow Interface". */
 function RegionFontRow({
+  Row,
+  interfaceFamily,
   searchId,
   description,
   resetLabel,
   sizeLabel,
   sizeKey,
   familyKey,
-}: {
+}: RegionRowsProps & {
   searchId: (typeof REGION_FONT_SEARCH_IDS)[number];
   description: string;
   resetLabel: string;
@@ -57,7 +86,6 @@ function RegionFontRow({
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const defaults = useFontDefaultFamilies();
   const size = settings[sizeKey];
   const family = settings[familyKey];
   const shownSize = size ?? settings.fontSizeInterface;
@@ -65,11 +93,11 @@ function RegionFontRow({
     patch: Partial<Record<RegionSizeKey | RegionFamilyKey, number | string | null>>,
   ) => updateSettings(patch as ClientSettingsPatch);
   return (
-    <FontFamilySettingsRow
+    <Row
       {...searchableSetting(searchId)}
       resetLabel={resetLabel}
       description={description}
-      defaultFamily={defaults.interfaceFamily}
+      defaultFamily={interfaceFamily}
       defaultValue=""
       value={family ?? ""}
       onValueChange={(next) => update({ [familyKey]: next.trim() === "" ? null : next })}
@@ -139,11 +167,12 @@ function SidebarThreadsFontRow() {
   );
 }
 
-export function SidebarFontRows() {
+export function SidebarFontRows(props: RegionRowsProps) {
   const gt = useGT();
   return (
     <>
       <RegionFontRow
+        {...props}
         searchId="sidebar-projects-font"
         description={gt(
           "Project and folder names in the sidebar. The typeface also applies to sidebar threads.",
@@ -158,11 +187,12 @@ export function SidebarFontRows() {
   );
 }
 
-export function ConversationFontRows() {
+export function ConversationFontRows(props: RegionRowsProps) {
   const gt = useGT();
   return (
     <>
       <RegionFontRow
+        {...props}
         searchId="conversation-font"
         description={gt("Agent replies and your sent messages.")}
         resetLabel={gt("Reset conversation font to follow the interface")}
@@ -171,6 +201,7 @@ export function ConversationFontRows() {
         familyKey="fontFamilyConversation"
       />
       <RegionFontRow
+        {...props}
         searchId="work-log-font"
         description={gt("Tool call rows, such as file reads and commands, and their details.")}
         resetLabel={gt("Reset work log font to follow the interface")}
@@ -182,10 +213,11 @@ export function ConversationFontRows() {
   );
 }
 
-export function ChromeFontRow() {
+export function ChromeFontRow(props: RegionRowsProps) {
   const gt = useGT();
   return (
     <RegionFontRow
+      {...props}
       searchId="chrome-font"
       description={gt("Menus, the command palette, and the top bar.")}
       resetLabel={gt("Reset menus and chrome font to follow the interface")}

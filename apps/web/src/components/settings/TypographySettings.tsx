@@ -57,7 +57,7 @@ function resolveFontDefaultFamilies() {
   return families;
 }
 
-export function useFontDefaultFamilies() {
+function useFontDefaultFamilies() {
   const gt = useGT();
   const settings = useScopedSettings();
   const [defaults] = useState(resolveFontDefaultFamilies);
@@ -287,15 +287,16 @@ function WordWrapRow() {
 }
 
 function FontSettingsGroup() {
+  const { interfaceFamily } = useFontDefaultFamilies();
   return (
     <>
       <InterfaceFontRow />
-      <SidebarFontRows />
+      <SidebarFontRows Row={FontFamilySettingsRow} interfaceFamily={interfaceFamily} />
       <PromptFontRow />
-      <ConversationFontRows />
+      <ConversationFontRows Row={FontFamilySettingsRow} interfaceFamily={interfaceFamily} />
       <CodeFontRow />
       <TerminalFontRow />
-      <ChromeFontRow />
+      <ChromeFontRow Row={FontFamilySettingsRow} interfaceFamily={interfaceFamily} />
     </>
   );
 }
@@ -390,7 +391,7 @@ export function TypographySection() {
   );
 }
 
-export function FontFamilySettingsRow({
+function FontFamilySettingsRow({
   id,
   title,
   resetLabel,

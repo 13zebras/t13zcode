@@ -129,8 +129,9 @@ Things that are easy to get wrong:
 The settings are device-local client settings in `packages/contracts/src/fork/regionFonts.ts`: `fontSizeSidebarProjects`, `fontSizeSidebarThreads`, `fontSizeConversation`, `fontSizeWorkLog` and `fontSizeChrome` (whole pixels, 12 to 24), and `fontFamilySidebar`, `fontFamilyConversation`, `fontFamilyWorkLog` and `fontFamilyChrome` (a font stack as typed). `null` means "Follow Interface", and is also what a missing key decodes to. The typeface on the Sidebar projects row is the one shared by both sidebar regions.
 
 - The rows sit behind Separate fonts, like upstream's Prompt and Terminal rows. With the switch off they are hidden, and the code that applies them must treat every region as Follow Interface, the way upstream ignores the prompt font then.
-- The four upstream size maximums read `FORK_MAX_FONT_SIZE` (24). Lowering it again makes a stored larger size fail to decode, and with it the whole client settings file.
-- While a region follows the Interface, its size menu shows the Interface size. The row's reset appears whenever a value is stored, even one equal to the Interface size.
+- While a region follows the Interface, its size menu shows the Interface size as selected, so choosing that same size stores nothing. To pin a region to the current Interface size, pick another size first, then the one you want. The row's reset appears whenever a value is stored, even one equal to the Interface size.
+- The four upstream size maximums read `FORK_MAX_FONT_SIZE` (24). Upstream T3 Code fails to decode a profile with Interface, Prompt or Terminal above 20, or Code above 18, and the whole client settings file with it. The fork keeps its own data folder, so this only matters if a fork profile is opened in upstream's app: don't, after setting a size above upstream's limits.
+- Lowering `FORK_MAX_FONT_SIZE` again makes a stored larger size fail to decode, and with it the whole client settings file.
 
 ## Project-organised sidebar
 
@@ -268,7 +269,7 @@ It refuses to run while either app runs. A running server (the desktop app's bac
 | `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`               | "Thread row details" settings row from `fork/ThreadRowDetailsRow.tsx`                                                                                                                                                                                          | 13Z-880                   |
 | `apps/web/src/components/settings/settingsSearch.ts`                         | Search entries for "Thread row details" and the region font rows, which also open Separate fonts                                                                                                                                                               | 13Z-880, 13Z-882          |
 | `apps/web/src/components/settings/SettingsPanels.tsx`                        | Restore defaults also resets "Thread row details" and the region fonts                                                                                                                                                                                         | 13Z-880, 13Z-882          |
-| `apps/web/src/components/settings/TypographySettings.tsx`                    | Region font rows from `fork/RegionFontRows.tsx`; exports `FontFamilySettingsRow` and `useFontDefaultFamilies` for them                                                                                                                                         | 13Z-882                   |
+| `apps/web/src/components/settings/TypographySettings.tsx`                    | Region font rows from `fork/RegionFontRows.tsx`, given the row component and the Interface typeface as props                                                                                                                                                   | 13Z-882                   |
 
 ## Checking the table after a merge
 
