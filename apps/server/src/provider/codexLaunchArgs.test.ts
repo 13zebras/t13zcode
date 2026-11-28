@@ -10,7 +10,7 @@ import {
 } from "./codexLaunchArgs.ts";
 
 vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetryOptOut: false },
+  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetry: true },
 }));
 
 describe("codexAppServerArgs", () => {

@@ -16,7 +16,7 @@ import {
 } from "./ClaudeHome.ts";
 
 vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => ({
-  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetryOptOut: false },
+  forkPolicy: { ...(await importOriginal()).forkPolicy, providerTelemetry: true },
 }));
 
 it.layer(NodeServices.layer)("ClaudeHome", (it) => {

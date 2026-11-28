@@ -37,12 +37,12 @@ const policy = {
    */
   externalIcons: false,
   /**
-   * Telemetry opt-outs for the provider CLIs the app starts: Claude Code's usage metrics, error
-   * reports and session surveys, Pi's install ping and attribution headers, and Codex's analytics
-   * for `codex exec`. On, they are defaults: the host environment, an instance's environment
-   * settings and its launch args still win. Off, nothing is added.
+   * The provider CLIs' own telemetry: Claude Code's usage metrics, error reports and session
+   * surveys, Pi's install ping and attribution headers, and Codex's analytics for `codex exec`.
+   * Off, the app passes their opt-outs as defaults that the host environment, an instance's
+   * environment settings and its launch args still override. On, nothing is added.
    */
-  providerTelemetryOptOut: true,
+  providerTelemetry: false,
 } satisfies Record<string, boolean>;
 
 // Typed as plain booleans so code and tests treat each switch as a setting, not a literal.

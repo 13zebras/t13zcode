@@ -10,22 +10,22 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { codexExecLaunchArgs } from "../provider/codexLaunchArgs.ts";
 import { mergeClaudeProcessEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 
-const optOut = vi.hoisted(() => ({ on: true }));
+const telemetry = vi.hoisted(() => ({ on: false }));
 
 vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
   const { forkPolicy } = await importOriginal();
   return {
     forkPolicy: {
       ...forkPolicy,
-      get providerTelemetryOptOut() {
-        return optOut.on;
+      get providerTelemetry() {
+        return telemetry.on;
       },
     },
   };
 });
 
 afterEach(() => {
-  optOut.on = true;
+  telemetry.on = false;
 });
 
 const claudeOptOuts = {
@@ -81,9 +81,9 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
       }),
     );
 
-    it.effect("adds nothing with the switch off", () =>
+    it.effect("adds nothing with the switch on", () =>
       Effect.gen(function* () {
-        optOut.on = false;
+        telemetry.on = true;
         expect(yield* merge(undefined, { PATH: "/usr/bin" })).toEqual({ PATH: "/usr/bin" });
         expect(
           yield* merge([{ name: "CUSTOM", value: "x", sensitive: false }], { PATH: "/usr/bin" }),
@@ -110,7 +110,7 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
             ),
           ).toMatchObject({ DISABLE_TELEMETRY: "", DISABLE_ERROR_REPORTING: "1" });
 
-          optOut.on = false;
+          telemetry.on = true;
           const environment = yield* mergeClaudeProcessEnvironment({ homePath }, undefined, {
             KEEP: "1",
           });
@@ -132,7 +132,7 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
           "--strict-config",
         ]);
 
-        optOut.on = false;
+        telemetry.on = true;
         expect(codexExecLaunchArgs("--strict-config")).toEqual(["--strict-config"]);
       }),
     );

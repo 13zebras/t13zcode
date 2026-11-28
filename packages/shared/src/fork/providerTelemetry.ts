@@ -14,9 +14,7 @@ const providerTelemetryOptOutEnvironment: Readonly<Record<string, string>> = {
 
 /** `env` with the opt-outs filled in wherever it does not set them itself. */
 export function withProviderTelemetryOptOuts(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return forkPolicy.providerTelemetryOptOut
-    ? { ...providerTelemetryOptOutEnvironment, ...env }
-    : env;
+  return forkPolicy.providerTelemetry ? env : { ...providerTelemetryOptOutEnvironment, ...env };
 }
 
 /**
@@ -25,5 +23,5 @@ export function withProviderTelemetryOptOuts(env: NodeJS.ProcessEnv): NodeJS.Pro
  * args, where a later `-c` for the same key wins.
  */
 export function codexExecTelemetryOptOutArgs(): ReadonlyArray<string> {
-  return forkPolicy.providerTelemetryOptOut ? ["-c", "analytics.enabled=false"] : [];
+  return forkPolicy.providerTelemetry ? [] : ["-c", "analytics.enabled=false"];
 }
