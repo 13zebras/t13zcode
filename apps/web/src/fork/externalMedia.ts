@@ -2,6 +2,7 @@ import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@t3tools/contrac
 import type { MarkdownImageSource } from "@t3tools/shared/markdownLinks";
 import { msg } from "gt-react";
 
+import { resolveProtocolRelativeMediaUrl } from "../components/media/mediaContent";
 import type { MessageResolver } from "../i18n/messages";
 import type { SettingsSearchItem } from "../components/settings/settingsSearch";
 
@@ -15,10 +16,13 @@ export function isExternalMediaSource(
   return source._tag === "Direct" && !/^(?:data|blob):/i.test(source.uri);
 }
 
-/** The host a remote media source names, shown so the user knows who a click would contact. */
-export function externalMediaHost(uri: string): string {
+/**
+ * The host a click would contact, resolved as the renderer's `src` is against the page's `base`:
+ * `https:evil.com` is another host only when the page is not itself on `https:`.
+ */
+export function externalMediaHost(uri: string, base: string): string {
   try {
-    return new URL(uri, "https://localhost").host || uri;
+    return new URL(resolveProtocolRelativeMediaUrl(uri), base).host || uri;
   } catch {
     return uri;
   }
