@@ -8,24 +8,26 @@ import * as Path from "effect/Path";
 import { makeGitExecute } from "../../apps/server/src/fork/worktreeRemoval.ts";
 import { removeWorktrees } from "./removeWorktrees.ts";
 
-it.live("lists what it would remove, removes only with --yes, and refuses a path outside", () =>
+// 2000-01-01, in seconds: older than any grace period.
+const longAgo = 946_684_800;
+
+// The script's own git calls inherit this, so git never walks up into a real repository.
+const setGitCeiling = (value: string | undefined) => {
+  const before = process.env.GIT_CEILING_DIRECTORIES;
+  if (value === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
+  else process.env.GIT_CEILING_DIRECTORIES = value;
+  return before;
+};
+
+it.live("lists what it would remove, removes only with --yes, keeps work without --force", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const execute = yield* makeGitExecute;
     const tmp = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "t13z-rmwt-" }));
-    // The script's own git calls inherit this, so git never walks up into a real repository.
     yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const before = process.env.GIT_CEILING_DIRECTORIES;
-        process.env.GIT_CEILING_DIRECTORIES = tmp;
-        return before;
-      }),
-      (before) =>
-        Effect.sync(() => {
-          if (before === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
-          else process.env.GIT_CEILING_DIRECTORIES = before;
-        }),
+      Effect.sync(() => setGitCeiling(tmp)),
+      (before) => Effect.sync(() => setGitCeiling(before)),
     );
     // The fixture's own commits must not reach the owner's git config (signing, hooks).
     const gitEnv = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -66,7 +68,6 @@ it.live("lists what it would remove, removes only with --yes, and refuses a path
     });
     const edit = (worktree: string) =>
       fs.writeFileString(path.join(worktree, "tracked.txt"), "uncommitted\n");
-    const longAgo = new Date("2000-01-01T00:00:00Z");
     const age = (worktree: string) => fs.utimes(worktree, longAgo, longAgo);
 
     // Worktrees with work merged into main, which then moved on.
@@ -99,6 +100,7 @@ it.live("lists what it would remove, removes only with --yes, and refuses a path
       merged: true,
       base: "main",
       yes: false,
+      force: false,
     };
 
     const expected = [
@@ -108,7 +110,7 @@ it.live("lists what it would remove, removes only with --yes, and refuses a path
       [
         halfDone,
         "leftover",
-        "git's record is gone, so it may hold uncommitted work; remove it with --path",
+        "git's record is gone, so it may hold uncommitted work; remove it with --path and --force",
       ],
       [merged, "would remove", "merged into main"],
       [mergedRecent, "skipped", "changed in the last hour; it may be in use"],
@@ -131,19 +133,33 @@ it.live("lists what it would remove, removes only with --yes, and refuses a path
     for (const [target] of expected.filter(([target]) => target !== merged))
       assert.isTrue(yield* fs.exists(target), target);
 
-    // Named by --path, a leftover or a changed worktree is removed only with --yes, after a dry
-    // run that says what is discarded.
-    for (const [target, reason] of [
-      [halfDone, "git's record is gone, so it may hold uncommitted work; --yes discards it"],
-      [dirty, "has uncommitted changes (1 file); --yes discards them"],
+    // Named by --path, a leftover or a changed worktree is refused, even with --yes, until
+    // --force is added. With --force the dry run says what is discarded.
+    for (const [target, reason, refusal, discards] of [
+      [
+        halfDone,
+        "git's record is gone, so it may hold uncommitted work",
+        "add --force to remove it",
+        "--force discards it",
+      ],
+      [
+        dirty,
+        "has uncommitted changes (1 file)",
+        "add --force to discard them",
+        "--force discards them",
+      ],
     ] as const) {
       const one = { ...input, merged: false, path: Option.some(target) };
-      assert.deepStrictEqual(yield* removeWorktrees(one), [
-        { path: target, outcome: "would remove", reason },
+      for (const yes of [false, true])
+        assert.deepStrictEqual(yield* removeWorktrees({ ...one, yes }), [
+          { path: target, outcome: "skipped", reason: `${reason}; ${refusal}` },
+        ]);
+      assert.deepStrictEqual(yield* removeWorktrees({ ...one, force: true }), [
+        { path: target, outcome: "would remove", reason: `${reason}; ${discards}` },
       ]);
       assert.isTrue(yield* fs.exists(path.join(target, "tracked.txt")), target);
       assert.deepStrictEqual(
-        (yield* removeWorktrees({ ...one, yes: true })).map((entry) => entry.outcome),
+        (yield* removeWorktrees({ ...one, yes: true, force: true })).map((entry) => entry.outcome),
         ["removed"],
       );
       assert.isFalse(yield* fs.exists(target), target);

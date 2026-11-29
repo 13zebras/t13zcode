@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Removes worktrees completely, folder and git record: one by `--path`, or every merged one with
-// `--merged`. A dry run unless `--yes`. See FORK.md, "Removing worktrees completely".
+// `--merged`. A dry run unless `--yes`; uncommitted work is kept unless `--force`. See FORK.md,
+// "Removing worktrees completely".
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Clock from "effect/Clock";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -29,6 +31,8 @@ export interface RemoveWorktreesInput {
   /** The branch a merged worktree's commit must be in. */
   readonly base: string;
   readonly yes: boolean;
+  /** With `path`: also discard uncommitted changes, or a folder whose git record is gone. */
+  readonly force: boolean;
 }
 
 export interface Outcome {
@@ -80,7 +84,7 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
   )).stdout.trim();
   if (input.merged && baseTip === "")
     return yield* new RemoveWorktreesError({ detail: `${input.base} is not a branch of ${repo}.` });
-  const now = Date.now();
+  const now = yield* Clock.currentTimeMillis;
 
   // `git worktree list` names each registered worktree with its commit, and marks detached ones.
   const registered = new Map<string, { head: string; detached: boolean }>();
@@ -94,7 +98,7 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
     else if (current !== undefined && line === "detached") registered.get(current)!.detached = true;
   }
 
-  // `force` is set only for a worktree named by `--path`, whose dry run said what `--yes` discards.
+  // `force` is set only for a worktree named by `--path` together with `--force`.
   const describe = Effect.fnUntraced(function* (target: string) {
     const plan = (outcome: Outcome["outcome"], reason: string, force = false) => ({
       path: target,
@@ -126,7 +130,9 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
       if (!input.merged)
         return changes === null
           ? remove("asked for")
-          : remove(`${changes}; --yes discards them`, true);
+          : input.force
+            ? remove(`${changes}; --force discards them`, true)
+            : skip(`${changes}; add --force to discard them`);
       if (changes !== null) return skip(changes);
       if (entry.detached) return skip("detached; it has no branch to check");
       if (entry.head === baseTip) return skip(`at the tip of ${input.base}; it may be new`);
@@ -143,9 +149,10 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
     }
     if (yield* isRecordGoneLeftover(target, recordsDir)) {
       const reason = "git's record is gone, so it may hold uncommitted work";
-      return input.merged
-        ? plan("leftover", `${reason}; remove it with --path`)
-        : remove(`${reason}; --yes discards it`, true);
+      if (input.merged) return plan("leftover", `${reason}; remove it with --path and --force`);
+      return input.force
+        ? remove(`${reason}; --force discards it`, true)
+        : skip(`${reason}; add --force to remove it`);
     }
     return exists ? skip("not a worktree of this repository") : skip("nothing there");
   });
@@ -208,7 +215,7 @@ const command = Command.make(
     ),
     path: Flag.String("path").pipe(
       Flag.withDescription(
-        "Remove this one worktree. With --yes this discards its uncommitted changes; the dry run lists them.",
+        "Remove this one worktree. One with uncommitted changes, or whose git record is gone, also needs --force.",
       ),
       Flag.optional,
     ),
@@ -226,6 +233,12 @@ const command = Command.make(
       Flag.withDescription("Remove for real. Without it, only print what would be removed."),
       Flag.withDefault(false),
     ),
+    force: Flag.Boolean("force").pipe(
+      Flag.withDescription(
+        "With --path: discard the worktree's uncommitted changes, or a folder whose git record is gone.",
+      ),
+      Flag.withDefault(false),
+    ),
   },
   (input) =>
     Effect.gen(function* () {
@@ -237,7 +250,7 @@ const command = Command.make(
         yield* Console.log(`${outcome.padEnd(12)} ${path}  (${reason})`);
       if (leftovers.length > 0)
         yield* Console.log(
-          "\nLeftovers git no longer lists. Check each, then remove it with --path:",
+          "\nLeftovers git no longer lists. Check each, then remove it with --path and --force:",
         );
       for (const { path, reason } of leftovers) yield* Console.log(`  ${path}  (${reason})`);
       if (outcomes.length === 0) yield* Console.log("Nothing to remove.");

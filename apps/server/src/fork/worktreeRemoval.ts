@@ -55,7 +55,7 @@ export const isRecordGoneLeftover = Effect.fn("ForkWorktreeRemoval.isRecordGoneL
 
 /** The script command that removes one worktree, named in refusals that only force overrides. */
 const scriptCommand = (repo: string, worktreePath: string, path: Path.Path) =>
-  `node scripts/fork/removeWorktrees.ts --repo '${repo}' --worktrees '${path.dirname(worktreePath)}' --path '${worktreePath}' --yes`;
+  `node scripts/fork/removeWorktrees.ts --repo '${repo}' --worktrees '${path.dirname(worktreePath)}' --path '${worktreePath}' --yes --force`;
 
 export interface RemoveWorktreeInput<A, E, R> {
   readonly operation: string;

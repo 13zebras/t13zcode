@@ -303,7 +303,7 @@ describe("removeWorktreeCompletely", () => {
       assert.include(detail, `failed to delete '${worktree}' after 6 tries`);
       assert.match(detail, /still there: .*node_modules\/\.pnpm\/\.DS_Store/);
       assert.include(detail, "Git still lists it");
-      assert.include(detail, `--path '${worktree}' --yes`);
+      assert.include(detail, `--path '${worktree}' --yes --force`);
       assert.isTrue(yield* f.listed(worktree));
       assert.isTrue(yield* f.fs.exists(record));
 
