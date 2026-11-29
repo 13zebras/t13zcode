@@ -3,13 +3,12 @@
 
 // The mechanical steps of the nightly upstream merge: `preflight`, `catalogs`, `report`, `land`.
 // The judgement steps stay with the agent; see FORK.md, "Keeping up with upstream".
+// No package imports: the doer runs `catalogs` before its worktree has node_modules.
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
-
-import { forkIdentity } from "@t3tools/shared/fork/identity";
 
 /** 0: go or done. 10: nothing to do. 20: stop, with the reason printed. 1: the script itself failed. */
 const EXIT = { ok: 0, nothingToDo: 10, stop: 20, error: 1 } as const;
@@ -741,6 +740,11 @@ interface LandResult {
   readonly next?: ReadonlyArray<string>;
 }
 
+function githubRepository(git: Git) {
+  const url = git.out(["remote", "get-url", "origin"]).trim();
+  return /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? url;
+}
+
 export function land(repo: string, branch: string): LandResult {
   const git = gitIn(repo);
   const stop = (reason: string): LandResult => ({ status: "stop", reason });
@@ -784,7 +788,7 @@ export function land(repo: string, branch: string): LandResult {
     next: [
       ...(lockfileChanged ? ["vp i"] : []),
       "git push origin main",
-      `gh workflow run fork-nightly.yml --repo ${forkIdentity.updateRepository} --ref main -f force=true`,
+      `gh workflow run fork-nightly.yml --repo ${githubRepository(git)} --ref main -f force=true`,
       ...(worktree ? [`git worktree remove ${JSON.stringify(worktree)}`] : []),
       `git branch -d ${branch}`,
     ],
