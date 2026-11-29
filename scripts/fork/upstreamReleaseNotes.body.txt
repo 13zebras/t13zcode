@@ -1,0 +1,28 @@
+**v0.1.15-nightly.20261130.7** · 201 changes in 3 T3 Code nightlies
+
+- **Smaller macOS updates.** macOS updates download faster by reusing unchanged fonts and models.
+- **Markdown table copying.** Copying a selection across Markdown table rows now preserves every selected cell.
+- **MCP credentials.** Use environment variables for MCP server credentials without writing keys in settings.json.
+- **Project MCP servers.** Ask agents to add or switch MCP servers for a single project.
+- **Sidebar thread rows.** Customize the layout of thread rows in the sidebar.
+- **GitLab CI jobs.** Agents can read GitLab CI job logs and retry jobs.
+- **Forgejo and Gitea auto-merge.** Set pull requests to merge automatically once checks pass.
+- **Hide machine warnings.** Dismiss a machine load warning until it clears.
+- **Switch providers during background work.** Switch providers and send messages while the previous provider still has background work running.
+- **Select text in previews.** Select All now targets content in PDF, notebook, and PowerPoint speaker notes previews instead of the entire app.
+- **Copy complete previews.** Select All and Copy now includes offscreen content in CSV and plain-text previews.
+
+### Plus 186 more bug fixes and performance improvements.
+
+<details>
+<summary>Full changelog</summary>
+
+Release notes of the upstream T3 Code nightlies in this build:
+
+- [v0.1.14-nightly.20261129.5452](https://github.com/pingdotgg/t3code/releases/tag/v0.1.14-nightly.20261129.5452) · 48 changes from 11 contributors
+- [v0.1.14-nightly.20261129.5438](https://github.com/pingdotgg/t3code/releases/tag/v0.1.14-nightly.20261129.5438) · 95 changes from 13 contributors
+- [v0.1.14-nightly.20261129.5425](https://github.com/pingdotgg/t3code/releases/tag/v0.1.14-nightly.20261129.5425) · 58 changes from 9 contributors
+
+</details>
+
+Nightly build of `main` at 0123456789abcdef0123456789abcdef01234567. Based on upstream T3 Code nightly v0.1.14-nightly.20261129.5452. macOS Apple Silicon only.
