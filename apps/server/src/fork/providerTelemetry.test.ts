@@ -104,11 +104,13 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
           const fileSystem = yield* FileSystem.FileSystem;
           const homePath = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-claude-home-" });
           expect(
-            yield* mergeClaudeProcessEnvironment({ homePath }, undefined, { KEEP: "1" }),
+            yield* mergeClaudeProcessEnvironment({ homePath, enabled: true }, undefined, {
+              KEEP: "1",
+            }),
           ).toMatchObject({ KEEP: "1", ...claudeOptOuts });
           expect(
             yield* mergeClaudeProcessEnvironment(
-              { homePath },
+              { homePath, enabled: true },
               [{ name: "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY", value: "", sensitive: false }],
               { KEEP: "1" },
             ),
@@ -118,9 +120,13 @@ it.layer(NodeServices.layer)("fork provider telemetry opt-outs", (it) => {
           });
 
           telemetry.on = true;
-          const environment = yield* mergeClaudeProcessEnvironment({ homePath }, undefined, {
-            KEEP: "1",
-          });
+          const environment = yield* mergeClaudeProcessEnvironment(
+            { homePath, enabled: true },
+            undefined,
+            {
+              KEEP: "1",
+            },
+          );
           for (const name of Object.keys(claudeOptOuts))
             expect(environment).not.toHaveProperty(name);
         }),
