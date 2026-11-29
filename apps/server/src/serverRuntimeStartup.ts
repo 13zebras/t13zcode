@@ -29,6 +29,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
+import { mayRunAutomaticPull } from "./fork/automaticPull.ts";
 import * as ServerConfig from "./config.ts";
 import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import { flushCompileCache } from "./compileCache.ts";
@@ -596,7 +597,7 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       yield* Effect.sleep(
         Duration.isZero(interval) ? DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL : interval,
       );
-      if (!Duration.isZero(interval) && (yield* backgroundPolicy.shouldRunHostWork)) {
+      if (!Duration.isZero(interval) && (yield* mayRunAutomaticPull(backgroundPolicy))) {
         yield* autoPullEnabledProjects;
       }
     }).pipe(Effect.forever);
