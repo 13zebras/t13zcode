@@ -103,7 +103,7 @@ The welcome page's usage-data notice follows `forkPolicy.productAnalytics`, so f
 
 ## Translations
 
-The fork's reworded strings get new catalog keys and show in English until translated. A full `gt generate` reorders whole catalogs, so after a merge apply the fork's key changes by hand, keeping upstream's order, and run `vp run i18n:check`.
+The fork's reworded strings get new catalog keys and show in English until translated. A full `gt generate` reorders whole catalogs. So after a merge, take upstream's catalog and apply the fork's key changes, keeping upstream's order, then run `vp run i18n:check`. `node scripts/fork/merge-upstream.ts catalogs` does this during a merge: each key the fork added goes right after the key that precedes it in the fork's file. A language upstream adds gets the fork's English keys. The script refuses, rather than guesses, when a key the fork added now exists upstream with another value, or when the key before it is gone. Those files are then resolved by hand.
 
 ## Region fonts
 
@@ -753,6 +753,44 @@ Only the upstream files the fork edits, deletes or renames, which should match t
 git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!FORK.md' ':!*/fork/*' ':!.github/workflows/fork-*'
 ```
 
+`node scripts/fork/merge-upstream.ts report --from <old upstream commit> --to <new upstream commit>` runs this check, and the workflow check under [Inherited workflows](#inherited-workflows), along with the rest of [Keeping up with upstream](#keeping-up-with-upstream).
+
+## Keeping up with upstream
+
+Every night a scheduled agent on the owner's Mac merges upstream's newest nightly tag into `main`, has the merge reviewed, pushes `main` and starts the [nightly build](#nightly-build). Upstream's tags look like `v<version>-nightly.<YYYYMMDD>.<run>`. They are read from the `upstream` remote and never stored in this repository (see [Tag rules](#tag-rules)).
+
+**Where it lives.**
+
+- The agent follows the skill `.agents/skills/upstream-nightly-merge/SKILL.md`, which holds the steps, the models, the briefs and the stop rules.
+- `scripts/fork/merge-upstream.ts` does the mechanical steps. Its unit tests are beside it.
+- `scripts/fork/known-test-failures.md` lists the tests that fail on `main` on this Mac whatever the merge. Both the agent and a maintainer read it.
+
+**What happens each night.**
+
+1. **Preflight.** `merge-upstream.ts preflight` finds the newest tag and fetches its commit by id. It ends the night when `main` already holds that commit. It stops when the main checkout is not on a clean `main`, `main` differs from `origin/main`, a merge is in progress, the `upstream` remote is missing, or the branch for this tag is left over from an earlier night.
+2. **Merge.** A doer agent (Claude Opus 5.5, high effort) merges the tag's commit in its own worktree on branch `upstream-nightly-<date>.<run>`.
+   - `merge-upstream.ts catalogs` resolves the catalogs; the doer resolves the other conflicts using the table above.
+   - The doer repairs the fork's hooks in files that merged on their own, runs typecheck and the fork's tests, and extends the fork's lists for new upstream things an existing switch clearly covers.
+   - The merge commit ends with the trailer `Upstream-Nightly: <tag>`, which the nightly build puts in its release notes.
+3. **Checks.** The coordinating agent installs packages and runs `vp run check:changed`, the web browser tests the fork owns or changes, and `merge-upstream.ts report`, all outside the sandbox.
+   - The report lists new workflows, URL hosts, network call sites, settings ids, palette items, routes, RPC methods, MCP tools, packages and provider drivers.
+   - It also runs this table's check and lists the `file:line` references in this file whose line moved.
+4. **Review.** A reviewer agent (Claude Opus 5.5, medium effort) checks the conflicts, the hooks, the repair commits, what upstream added and this file. It answers `PASS` or `FAIL`, with at most two rounds.
+5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. The coordinator then pushes `main`, starts `fork-nightly.yml` with `force=true`, and removes the worktree and branch.
+
+**When it stops, it pushes nothing.** No new build is published and no issue is opened; the agent's final message says why. It stops for:
+
+- a conflict the doer is not confident about;
+- a check failure that is not in `known-test-failures.md`;
+- `FAIL` after the second review;
+- anything upstream added that no existing switch covers: a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, or a workflow file.
+
+For a new workflow file, the message gives the `gh workflow disable` command to run once the merge is on GitHub. The branch and its worktree stay for the owner. The owner can ask an agent to finish that branch, or wait: the next night starts fresh from the newest tag and reports the unfinished branch instead of reusing it. A branch left over for the same tag stops the next night too, until the owner deletes it or lands it.
+
+**To run it by hand**, ask an agent in the main checkout, in T3 Code or T13Z Code, to follow the `upstream-nightly-merge` skill. To see what it would do first, run `node scripts/fork/merge-upstream.ts preflight` (exit 0: go, 10: nothing to do, 20: stop).
+
+**To switch it off**, disable the scheduled task that starts it in the app's scheduled tasks. Nothing in the repository needs to change.
+
 ## GitHub repository setup
 
 This prepares the fork's GitHub repository, `13zebras/t13zcode`, for the nightly build. There are two jobs: delete the git tags copied from upstream, and disable the workflows copied from upstream. Both are done on GitHub, never by editing files, so nothing here can conflict in a merge.
@@ -806,7 +844,7 @@ The decision is to disable every inherited workflow. None is worth keeping: the 
 | `web-preview.yml`                   | Vercel preview for a labelled pull request                                         | Blacksmith runner; Vercel secrets                                         |
 | `windows-tests.yml`                 | Run by hand: Windows tests                                                         | Blacksmith Windows runner                                                 |
 
-**After each merge from upstream**, before pushing it to GitHub, check for a workflow that is not in the table. This prints nothing when every inherited workflow is listed:
+**After each merge from upstream**, before pushing it to GitHub, check for a workflow that is not in the table. The nightly merge runs this check through `merge-upstream.ts report` and stops on a new workflow. This prints nothing when every inherited workflow is listed:
 
 ```sh
 git ls-files .github/workflows | grep -v '^.github/workflows/fork-' | while read -r f; do grep -qF "| \`${f##*/}\`" FORK.md || echo "Not in FORK.md: $f"; done
@@ -916,7 +954,7 @@ Without `-f force=true` (`gh workflow run fork-nightly.yml --repo 13zebras/t13zc
 
 **What a run does**, in three jobs:
 
-1. **Check** (Ubuntu, read-only): decides whether there is anything to build, and takes the date the run started.
+1. **Check** (Ubuntu, read-only): decides whether there is anything to build, takes the date the run started, and reads the newest `Upstream-Nightly:` trailer from `main`'s commit messages for the release notes.
 2. **Build** (GitHub's `macos-26` runner, read-only): stops if a signing secret is empty, installs the pinned Node and pnpm through upstream's `.github/actions/setup-ci-deps`, Rust, and uses the runner's Xcode for the Apple Speech helper. Upstream's `scripts/resolve-nightly-release.ts` makes the version: the desktop app's version with its patch number plus one, then `-nightly.<UTC date>.<run number>`, as in `0.1.14-nightly.20261127.12`, tagged `v0.1.14-nightly.20261127.12`. `scripts/build-desktop-artifact.ts --signed` builds, signs and notarises the app. The build has no `.env` and no Clerk, relay or cloud values. Because it runs in this repository's Actions, the app's updater and the web build's release links point at `13zebras/t13zcode`. The job checks that `nightly-mac.yml` names this version, then unzips the build, starts it on the runner and waits up to two minutes for its log line `backend ready`; a build that does not start fails the run and is never published. It keeps the files as a run artifact for three days.
 3. **Publish** (Ubuntu, the only job that can write): makes a draft prerelease with the `.dmg`, `.zip`, both `.blockmap` files and `nightly-mac.yml`, and publishes it once every file is attached. A draft has no git tag and the updater cannot see it, so publishing also makes the tag. Only then does it write `nightly.json` (the release's `tag_name`, `name` and `body`, the shape upstream's `update_feed` job writes) to the `update-feed` release, which it makes the first time, and keeps that release public, a prerelease and never "latest".
 
@@ -959,4 +997,4 @@ The update from one nightly to the next works: on 2026-11-28 an app installed fr
 - **Runner assumptions.** The build needs GitHub's `macos-26` image with Xcode 26 or later as its selected Xcode; the Apple Speech helper fails to build otherwise. If GitHub retires that image, change `runs-on`.
 - **Schedules pause.** GitHub turns off a public repository's scheduled workflows after 60 days without activity. Pushing a merge counts as activity; if it does turn off, `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode` turns it back on.
 - **Do not turn on immutable releases.** With GitHub's "immutable releases" repository setting on, every run after the first would probably fail when it replaces `nightly.json` on the `update-feed` release, after the nightly is already public. Not tested.
-- **Release notes** are one line naming the commit. The update dialog shows that line.
+- **Release notes** are one line naming the commit and, when `main`'s history has an `Upstream-Nightly:` trailer, the upstream nightly it sits on (see [Keeping up with upstream](#keeping-up-with-upstream)). The update dialog shows that line.

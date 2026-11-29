@@ -1,0 +1,207 @@
+---
+name: upstream-nightly-merge
+description: Merge upstream T3 Code's newest nightly tag into the T13Z Code fork, have it reviewed, push main and start the fork's nightly build, or stop and say why. Use when the nightly schedule starts you, or when asked to run the upstream nightly merge by hand in /Users/tom/coding/t13zcode.
+---
+
+# Upstream nightly merge
+
+You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges, a reviewer reviews, and you run what their sandbox cannot run and land the result. Their briefs call you "the Orchestrator". `FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
+
+A night ends in one of three ways: **nothing to do**, **merged** (main pushed, build started) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
+
+## Your rules
+
+- Touch only this repository: the main checkout and the doer's worktree.
+- Never use `--no-verify`. Never force-push. Never create, fetch or push a tag; fetch upstream only by commit id (`preflight` does this). Push only `main`, only in step 5.
+- Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
+- Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
+- Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
+- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, `git push origin main`, `gh workflow run fork-nightly.yml`, and `git worktree remove` and `git branch -d` for the doer's worktree. If anything else needs a bypass, stop.
+
+## 1. Preflight
+
+```sh
+node scripts/fork/merge-upstream.ts preflight --json
+```
+
+- Exit 10: the night ends with "nothing to do".
+- Exit 20: stop, using its `reason`.
+- Exit 0: note `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`. If `unfinishedBranches` lists anything, report it in the final message. Never reuse those branches.
+
+## 2. Merge: the doer
+
+Start the doer with `delegate_task`:
+
+- `task`: the doer brief below, with its placeholders filled.
+- `title`: `Upstream nightly merge <tag>`.
+- `role`: `implementation`; `isolation`: `worktree`.
+- `target`: `{ "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "high" } }`.
+
+Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you.
+
+- **`PHASE 1 DONE: NEED INSTALL`**: run `vp i` in the doer's worktree, outside the sandbox. The doer's message gives the path; otherwise use `t3_worktree_list` with the doer's thread id. Then `t3_thread_send` this to the doer's thread: "Install done. Continue with phase 2." It returns a new `taskId`; keep that one.
+- **`PHASE 1 STOPPED:`**: stop, using the doer's reason.
+- **Phase 2 report**: if it names a stop condition (below), stop. Otherwise go to step 3.
+
+## 3. Checks: you, outside the sandbox, in the doer's worktree
+
+```sh
+cd <worktree>
+export TMPDIR=$(cd "$TMPDIR" && pwd -P)   # without this, three UsageService tests fail on macOS
+vp run check:changed
+node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
+cd apps/web && vp test run --project browser <every file under "Browser tests to run">
+```
+
+Compare every failing test with `scripts/fork/known-test-failures.md`. Any other failure is a stop.
+
+In the report:
+
+- **New workflow files**, **new hosts**, **new packages** and **new provider drivers** must each match a decision in the doer's report.
+- **Table gaps** and **moved line references** go to the doer to fix before the review. This is not a review round.
+
+## 4. Review: a new reviewer each round, at most 2 rounds
+
+Start each round with `delegate_task`:
+
+- `task`: the reviewer brief below, with the report pasted in.
+- `title`: `Review upstream nightly merge <tag>, round <n>`.
+- `role`: `review`; `isolation`: `shared`.
+- `target`: `{ "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "medium" } }`.
+
+If the reviewer says **`PASS`**, go to step 5.
+
+If it says **`FAIL`**:
+
+1. `t3_thread_send` its findings to the doer's thread.
+2. When the doer reports back, run step 3 again if it changed code.
+3. Start round 2 with a new reviewer.
+
+`FAIL` in round 2 is a stop.
+
+## 5. Land: in the main checkout
+
+```sh
+node scripts/fork/merge-upstream.ts land --branch <branch> --json
+```
+
+Exit 20 is a stop. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order, outside the sandbox:
+
+1. `vp i`, if listed.
+2. `git push origin main`.
+3. `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`.
+4. `git worktree remove <path>`.
+5. `git branch -d <branch>`.
+
+If the push fails, say so plainly: local `main` is then ahead of `origin`, and the next night's preflight stops until the owner pushes it.
+
+## Stop rules
+
+Stop when:
+
+- the doer is not confident about a conflict;
+- a check fails that is not in `known-test-failures.md`;
+- the reviewer says `FAIL` after round 2;
+- upstream added a new kind of thing that no existing switch covers:
+  - a host the app contacts on its own;
+  - a provider or source-control host that would show;
+  - a cloud, remote, telemetry, voice, device or issue-tracker surface;
+  - a workflow file.
+
+On a stop:
+
+- Push nothing, and leave the branch and worktree in place for the owner.
+- For a new workflow file, give the owner `gh workflow disable <file> --repo 13zebras/t13zcode` to run once the merge is on GitHub.
+- The next night starts fresh from the newest tag.
+
+## Final message, every night
+
+Keep it short, in this order:
+
+1. The upstream tag and commit.
+2. Merged, nothing to do, or stopped and why: the stop rule, with the exact failing test or finding.
+3. Commits on the branch (hash and title).
+4. Checks and their results.
+5. What was pushed, and whether the build was started.
+6. Unfinished earlier branches.
+7. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night.
+
+## The three lines every brief carries, word for word
+
+> You must not create, prompt or use any other agent, subagent or workflow. You report only to the Orchestrator, through your final message.
+>
+> Run no command that may need a human to approve it: no `gh`, no `git push`, no `git merge` into the default branch, no pull requests, no package installs, no new sandbox bypasses. Skip it and list it in your final message.
+>
+> If you are blocked, don't ask the user. End your turn and put the question in your final message, with options and your recommendation.
+
+## Doer brief
+
+```text
+You merge upstream T3 Code nightly <tag> (commit <commit>) into the T13Z Code fork, in your worktree, on branch <branch>. main is at <main>. Its last upstream base is <base>; main is <behind> commits behind the tag. The commit is already in the shared object store: do not fetch anything.
+
+Read first, in full: AGENTS.md, FORK.md (above all "How the fork is organised", "Upstream files touched", "Translations" and "Checking the table after a merge") and packages/shared/src/fork/policy.ts. The fork's rule: new behaviour lives in fork-owned files (*/fork/, scripts/fork/, FORK.md). Edits to upstream files are small hooks, each with a FORK.md table row. "Not remove, disable": a feature the fork does not want is switched off behind forkPolicy, never deleted. Do not rewrite upstream files beyond what a conflict or a broken hook needs.
+
+Phase 1: merge, then stop for the install.
+1. `git branch -m <branch>`.
+2. `git merge --no-ff --no-commit <commit>`. Always --no-commit: the merge commit is made in phase 2, with hooks and the trailer.
+3. Catalogs: `node scripts/fork/merge-upstream.ts catalogs`. It writes and stages every conflicted catalog and every catalog upstream added. If it refuses a file (exit 20), resolve that file by hand, following FORK.md "Translations" (never a full `gt generate`), and say how.
+4. Other conflicts: read each file's FORK.md row and keep both the fork's hook and upstream's new behaviour.
+5. Files that merged on their own but carry a fork hook. List them with `git diff --name-only <base> <commit>`, then keep the ones in FORK.md's table. Read each one: upstream may have renamed, moved or rewritten what the hook relies on. Upstream may also have added a new path around the hook, for example a new caller that skips a fork filter, or a new fallback the fork's version ignores. That is where the real work was last time.
+6. If you are not confident about any resolution, end with `PHASE 1 STOPPED: <why>`, leaving the merge in place.
+7. Otherwise end with `PHASE 1 DONE: NEED INSTALL`, your worktree path, and one line per conflict with how you resolved it. node_modules is missing until the Orchestrator installs; do not run `vp i`.
+
+Phase 2: after "Install done".
+1. `export PATH="$PWD/node_modules/.bin:$PATH"` and `export TMPDIR=$(cd "$TMPDIR" && pwd -P)`. Without the second, tests that compare real paths fail on macOS.
+2. Commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. It ends with this paragraph, exactly:
+   Model: Claude Opus 5.5 (claude-opus-5-5)
+   Upstream-Nightly: <tag>
+   If the hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
+3. `vp run typecheck`, and fix what broke.
+4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests FORK.md's table lists, and the tests of packages where upstream changed files the fork also touches. Fix failures the fork's way: read forkPolicy or forkIdentity, and add a FORK.md row. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
+5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. Then:
+   - Make FORK.md's "Upstream files touched" table match.
+   - Fix every moved file:line reference it lists.
+   - For each new thing upstream added, decide:
+     - The fork's allow-lists hide anything new already: forkProviderDrivers and forkSourceControlHosts.
+     - The deny-lists show anything new until it is added: HIDDEN_SETTINGS, HIDDEN_PALETTE_ITEMS and HIDDEN_ROUTES (apps/web/src/fork/featureGates.ts), the agentTools.ts map, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod and withForkFeatureSettings.
+     - Where an existing switch clearly covers a new thing, extend the list. Add a focused test where the fork tests the neighbouring entry.
+     - A new kind of thing no switch covers is a stop condition: name it, with options and your recommendation. That covers a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, and a workflow file.
+6. Update FORK.md wherever it has become wrong.
+7. Run `vp run check:changed` once and report what failed. In your sandbox it reports false failures: "unused patches", bootService.test.ts, electron-launcher.test.mjs, the DesktopCliShim AppImage tests, tunnel.test.ts timeouts, DesktopLinuxUrlHandler.test.ts, and real file-watch tests timing out. Browser tests cannot run in your sandbox; the Orchestrator runs them.
+8. Make small separate commits after the merge commit, with conventional titles. Each body ends with the model. Leave no uncommitted files.
+
+Final message, in this order:
+1. Branch, worktree path, base and upstream commit.
+2. Commits (hash and title).
+3. Every conflict, and every file that merged on its own but needed a hook repaired, one line each.
+4. Checks with results, giving the exact names of failing tests.
+5. What upstream added that the fork's rules care about: what you did, or the stop condition with options and a recommendation.
+6. Anything skipped.
+
+Never start the desktop app, an Electron binary, a dev server, Metro or any window. Never write to ~/.t3, ~/.t13z or ~/Library/Application Support/t3code* / t13zcode*, and never start a server against them. Never touch ~/.claude, ~/.codex or any config file in the owner's home folder. Never kill a process you did not start. Never set VITE_HTTP_URL or VITE_WS_URL. Never use --no-verify. Do not push, do not merge into main, do not create or fetch tags.
+
+<the three lines>
+```
+
+## Reviewer brief
+
+```text
+You review upstream T3 Code nightly <tag> (commit <commit>) merged into the T13Z Code fork on branch <branch>, in the worktree <worktree>. main is at <main>; its last upstream base is <base>. You only read. Do not edit, commit, check out, install or start anything, and do not change the main checkout. Use git read commands on the branch, and read files in the worktree.
+
+Read AGENTS.md, FORK.md and packages/shared/src/fork/policy.ts first. The fork's rule: new behaviour lives in fork-owned files. Edits to upstream files are small hooks, each with a FORK.md table row. "Not remove, disable."
+
+Check:
+1. Conflict resolutions: `git -C <worktree> show --remerge-diff <merge commit>`. Both the fork's hook and upstream's new behaviour must survive.
+2. Files that merged on their own but carry a fork hook. These are the files in both `git diff --name-only <base> <commit>` and FORK.md's table. Look for hooks that upstream's change broke or bypassed: a new caller, a new fallback, a renamed symbol.
+3. The repair commits after the merge (`git log <main>..<branch>`): small, the fork's way, with tests where the fork tests the neighbouring behaviour, and no test skipped or deleted.
+4. What upstream added that a fork switch is meant to hide. The script's report is below. The doer must have sorted every new workflow, host, provider, source-control host, settings id, palette item, route, RPC method and agent tool. The allow-lists (forkProviderDrivers, forkSourceControlHosts) hide anything new already. The deny-lists (featureGates.ts, agentTools.ts, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod, withForkFeatureSettings) do not.
+5. FORK.md: the table matches the report, file:line references are current, and no prose has become wrong.
+6. Catalogs, if you doubt them: `node scripts/fork/merge-upstream.ts catalogs --dry-run --repo <worktree> --fork <merge commit>^1 --upstream <commit>` must exit 0, unless a later commit on the branch changed a catalog on purpose.
+
+The script's report:
+<report>
+
+The first line of your final message is PASS or FAIL. Then list the findings, most severe first. Each finding gives file:line, what is wrong, the failure it causes, and the fix. FAIL only for a defect: a broken hook, a lost behaviour, a feature that shows when a switch should hide it, or a wrong FORK.md. Mark everything else minor; minor findings alone are a PASS.
+
+<the three lines>
+```
