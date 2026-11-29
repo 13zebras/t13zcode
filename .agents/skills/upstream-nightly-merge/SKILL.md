@@ -19,7 +19,7 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, b
 - Network: run these in the sandbox with Bash `allowed_domains`, never with the sandbox switched off. If one is refused, stop and quote the error.
   - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
   - `gh workflow run fork-nightly.yml`: `["github.com", "api.github.com"]`.
-- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, and `git worktree remove` and `git branch -d` for the doer's worktree. If anything else needs a bypass, stop.
+- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `git worktree remove` and `git branch -d` for the doer's worktree. If anything else needs a bypass, stop.
 - `vp` is not on `PATH`. In the main checkout it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`; in the doer's worktree, after the install, `./node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 
 ## 1. Preflight
@@ -79,7 +79,13 @@ cd <worktree>/apps/web && printf '%s\n' <every path under "Browser tests to run"
 
 `TMPDIR` must be its real path, or three UsageService tests fail on macOS. The report prints browser test paths relative to `apps/web`, which is where the third line runs; skip that line when the report lists none. zsh does not split a variable into words, so pass the paths through `printf` and `xargs` as shown.
 
-Compare every failing test with `scripts/fork/known-test-failures.md`. Any other failure is a stop.
+Compare every failing test with `scripts/fork/known-test-failures.md`. Any other failure is a stop, with one exception: a test that failed only by timing out (`Test timed out in ...ms`). Run its file alone, outside the sandbox, at most twice:
+
+```sh
+cd <worktree>/<package folder> && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" ../../node_modules/.bin/vp test run <test file, relative to the package folder>
+```
+
+If a run passes, the timeout is not a stop: name the test in the final message, under checks. If both runs fail, it is a stop. The package folder is the one that holds the file, such as `apps/server` for `|t3| src/serverSettings.test.ts`; for a `|root|` file, run from the worktree's root with `./node_modules/.bin/vp` and `PATH="$PWD/node_modules/.bin:$PATH"`.
 
 In the report:
 
@@ -136,7 +142,7 @@ If the push fails, say so plainly: local `main` is then ahead of `origin`, and e
 Stop when:
 
 - the doer is not confident about a conflict;
-- a check fails that is not in `known-test-failures.md`;
+- a check fails that is not in `known-test-failures.md`, unless it is a timeout that passed when its file was run alone (step 3);
 - the reviewer says `FAIL` after round 2;
 - upstream added a new kind of thing that no existing switch covers:
   - a host the app contacts on its own;

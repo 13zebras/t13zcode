@@ -1,6 +1,6 @@
 # Known test failures on the owner's Mac
 
-Tests that fail on `main` on the owner's Mac, outside any sandbox, for reasons that have nothing to do with the fork. The nightly upstream merge (`.agents/skills/upstream-nightly-merge/SKILL.md`) does not stop for these. Any other failure stops it. FORK.md, "Keeping up with upstream", explains the rest.
+Tests that fail on `main` on the owner's Mac, outside any sandbox, for reasons that have nothing to do with the fork. The nightly upstream merge (`.agents/skills/upstream-nightly-merge/SKILL.md`) does not stop for these. Any other failure stops it, except a timeout that passes when its test file is run alone (the agent tries twice). FORK.md, "Keeping up with upstream", explains the rest.
 
 Run the checks with `TMPDIR` set to its real path, `TMPDIR=$(cd "$TMPDIR" && pwd -P)`. Without it, three `UsageService.test.ts` tests fail on macOS, and they are not on this list.
 

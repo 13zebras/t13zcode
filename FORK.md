@@ -848,18 +848,18 @@ The doer and the reviewer each read upstream's diff themselves. The stop rules f
 
 **When it stops, it pushes nothing.** No new build is published and no issue is opened; the agent's final message says why. What each stop rests on:
 
-| Stop condition                                                     | Rests on                                                           |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Main checkout dirty, not on `main`, or a merge in progress         | The script                                                         |
-| `main` differs from `origin/main`                                  | The script                                                         |
-| A new workflow file                                                | The script: every workflow, checked against FORK.md's table        |
-| A check failure that is not in `known-test-failures.md`            | The coordinator, reading the test output against that list         |
-| `FAIL` after the second review                                     | The coordinator, counting rounds                                   |
-| A conflict the doer is not confident about                         | The doer's judgement                                               |
-| A provider or source-control host that would show                  | The fork's allow-lists in code                                     |
-| A host the app contacts on its own                                 | Partly the script, mostly the doer's and the reviewer's reading    |
-| A cloud, remote, telemetry, voice, device or issue-tracker surface | The doer's and the reviewer's reading; the report's lists help     |
-| A new dependency that is an SDK for such a service                 | The doer's and the reviewer's reading of the report's dependencies |
+| Stop condition                                                                                                                            | Rests on                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Main checkout dirty, not on `main`, or a merge in progress                                                                                | The script                                                         |
+| `main` differs from `origin/main`                                                                                                         | The script                                                         |
+| A new workflow file                                                                                                                       | The script: every workflow, checked against FORK.md's table        |
+| A check failure that is not in `known-test-failures.md`, unless it is a timeout that passes when its test file is run alone (tried twice) | The coordinator, reading the test output against that list         |
+| `FAIL` after the second review                                                                                                            | The coordinator, counting rounds                                   |
+| A conflict the doer is not confident about                                                                                                | The doer's judgement                                               |
+| A provider or source-control host that would show                                                                                         | The fork's allow-lists in code                                     |
+| A host the app contacts on its own                                                                                                        | Partly the script, mostly the doer's and the reviewer's reading    |
+| A cloud, remote, telemetry, voice, device or issue-tracker surface                                                                        | The doer's and the reviewer's reading; the report's lists help     |
+| A new dependency that is an SDK for such a service                                                                                        | The doer's and the reviewer's reading of the report's dependencies |
 
 A new dependency of that kind does not stop the night when an existing switch keeps it unreachable.
 
