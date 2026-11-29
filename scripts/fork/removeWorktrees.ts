@@ -129,7 +129,7 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
           : remove(`${changes}; --yes discards them`, true);
       if (changes !== null) return skip(changes);
       if (entry.detached) return skip("detached; it has no branch to check");
-      if (entry.head === baseTip) return skip(`no commits of its own; it may be new`);
+      if (entry.head === baseTip) return skip(`at the tip of ${input.base}; it may be new`);
       const merged = yield* git(repo, "merge-base", "--is-ancestor", entry.head, input.base);
       if (merged.exitCode !== 0) return skip(`not merged into ${input.base}`);
       // Storage cleanup's grace period for orphans: a folder this new may have an agent starting.

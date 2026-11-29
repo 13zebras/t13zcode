@@ -104,7 +104,7 @@ it.live("lists what it would remove, removes only with --yes, and refuses a path
     const expected = [
       [detached, "skipped", "detached; it has no branch to check"],
       [dirty, "skipped", "has uncommitted changes (1 file)"],
-      [fresh, "skipped", "no commits of its own; it may be new"],
+      [fresh, "skipped", "at the tip of main; it may be new"],
       [
         halfDone,
         "leftover",
