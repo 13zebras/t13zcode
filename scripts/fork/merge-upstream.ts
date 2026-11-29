@@ -86,83 +86,123 @@ export function sortNightlyTags(tags: ReadonlyArray<NightlyTag>): NightlyTag[] {
 
 const branchForTag = (tag: NightlyTag) => `${BRANCH_PREFIX}${tag.date}.${tag.run}`;
 
+interface LeftoverBranch {
+  readonly branch: string;
+  readonly worktree?: string;
+  /** Why it is still here: not in main, a merge or edits left in its worktree, or a cleanup that did not finish. */
+  readonly state: ReadonlyArray<string>;
+}
+
 interface PreflightResult {
   readonly status: "go" | "nothing-to-do" | "stop";
   readonly reason?: string;
+  /** main's commit when preflight ran: the briefs' `<main>`. */
+  readonly main?: string;
   readonly tag?: string;
   readonly commit?: string;
   readonly behind?: number;
   /** The upstream commit main last merged: `report --from`. */
   readonly base?: string;
   readonly branch?: string;
-  /** Earlier nights' branches not in `main`: reported, never reused. */
-  readonly unfinishedBranches: ReadonlyArray<string>;
+  /** Earlier nights' branches: reported, never reused. */
+  readonly unfinishedBranches: ReadonlyArray<LeftoverBranch>;
+}
+
+const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+/** Every `upstream-nightly-*` branch is a leftover: `land` deletes the branch it lands. */
+function leftoverBranches(git: Git): LeftoverBranch[] {
+  const worktrees = new Map<string, string>();
+  for (const entry of git.out(["worktree", "list", "--porcelain"]).split("\n\n")) {
+    const path = /^worktree (.+)$/m.exec(entry)?.[1];
+    const branch = /^branch refs\/heads\/(.+)$/m.exec(entry)?.[1];
+    if (path && branch) worktrees.set(branch, path);
+  }
+  return git
+    .lines(["branch", "--format=%(refname:short)", "--list", `${BRANCH_PREFIX}*`])
+    .map((line) => line.trim())
+    .map((branch) => {
+      const worktree = worktrees.get(branch);
+      const state: string[] = [];
+      if (!git.ok(["merge-base", "--is-ancestor", branch, "main"])) state.push("not in main");
+      if (worktree) {
+        const inside = gitIn(worktree);
+        if (inside.ok(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"])) {
+          state.push("merge in progress in its worktree");
+        }
+        if (inside.run(["status", "--porcelain"]).stdout.trim()) {
+          state.push("uncommitted changes in its worktree");
+        }
+      }
+      if (state.length === 0) state.push("already in main; last night's cleanup did not finish");
+      return { branch, ...(worktree ? { worktree } : {}), state };
+    });
 }
 
 export function preflight(repo: string): PreflightResult {
   const git = gitIn(repo);
+  if (!git.ok(["remote", "get-url", "upstream"])) {
+    return { status: "stop", reason: "There is no `upstream` remote.", unfinishedBranches: [] };
+  }
+  const unfinishedBranches = leftoverBranches(git);
   const stop = (reason: string, extra: Partial<PreflightResult> = {}): PreflightResult => ({
     status: "stop",
     reason,
-    unfinishedBranches: [],
     ...extra,
+    unfinishedBranches,
   });
 
-  if (!git.ok(["remote", "get-url", "upstream"])) return stop("There is no `upstream` remote.");
-  const listed = git.run(["ls-remote", "--tags", "--refs", "upstream", "v*-nightly.*"]);
-  if (listed.status !== 0) return stop(`Could not list upstream's tags: ${listed.stderr.trim()}`);
-  const tag = sortNightlyTags(parseNightlyTags(listed.stdout)).at(-1);
-  if (!tag) return stop("Upstream has no nightly tag.");
-  // By object id, never by tag name: a tag in this repository would break the fork's updates.
-  const fetched = git.run(["fetch", "--no-tags", "--quiet", "upstream", tag.object]);
-  if (fetched.status !== 0) return stop(`Could not fetch ${tag.name}: ${fetched.stderr.trim()}`);
-  const commit = git.out(["rev-parse", `${tag.object}^{commit}`]).trim();
-  const found = { tag: tag.name, commit };
-
-  const unfinishedBranches = git
-    .lines([
-      "branch",
-      "--format=%(refname:short)",
-      "--no-merged",
-      "main",
-      "--list",
-      `${BRANCH_PREFIX}*`,
-    ])
-    .map((line) => line.trim());
-
-  if (git.ok(["merge-base", "--is-ancestor", commit, "main"])) {
-    return { status: "nothing-to-do", ...found, behind: 0, unfinishedBranches };
-  }
-  const current = git.run(["symbolic-ref", "--quiet", "--short", "HEAD"]).stdout.trim();
-  if (current !== "main")
-    return stop(`The checkout is on ${current || "a detached HEAD"}, not main.`, found);
-  if (git.ok(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"])) {
-    return stop("A merge is already in progress in the checkout.", found);
-  }
-  const dirty = git.out(["status", "--porcelain"]).trim();
-  if (dirty) return stop(`The checkout has uncommitted or untracked files:\n${dirty}`, found);
+  // Every night, so a push that failed last night is never passed over.
   const fetchedOrigin = git.run(["fetch", "--no-tags", "--quiet", "origin", "main"]);
   if (fetchedOrigin.status !== 0) {
-    return stop(`Could not fetch origin's main: ${fetchedOrigin.stderr.trim()}`, found);
+    return stop(`Could not fetch origin's main: ${fetchedOrigin.stderr.trim()}`);
   }
-  const local = git.out(["rev-parse", "main"]).trim();
-  const remote = git.out(["rev-parse", "refs/remotes/origin/main"]).trim();
-  if (local !== remote) {
+  const main = git.out(["rev-parse", "main"]).trim();
+  if (main !== git.out(["rev-parse", "refs/remotes/origin/main"]).trim()) {
     const [ahead, behindOrigin] = git
       .out(["rev-list", "--left-right", "--count", "main...refs/remotes/origin/main"])
       .trim()
       .split(/\s+/);
     return stop(
       `main differs from origin/main (${ahead} unpushed, ${behindOrigin} unpulled commits).`,
-      found,
+      { main },
     );
   }
+
+  const listed = git.run(["ls-remote", "--tags", "--refs", "upstream", "v*-nightly.*"]);
+  if (listed.status !== 0) {
+    return stop(`Could not list upstream's tags: ${listed.stderr.trim()}`, { main });
+  }
+  const tag = sortNightlyTags(parseNightlyTags(listed.stdout)).at(-1);
+  if (!tag) return stop("Upstream has no nightly tag.", { main });
+  if (!OBJECT_ID.test(tag.object)) {
+    return stop(`${tag.name} points at ${JSON.stringify(tag.object)}, not an object id.`, { main });
+  }
+  // By object id, never by tag name: a tag in this repository would break the fork's updates.
+  const fetched = git.run(["fetch", "--no-tags", "--quiet", "upstream", tag.object]);
+  if (fetched.status !== 0) {
+    return stop(`Could not fetch ${tag.name}: ${fetched.stderr.trim()}`, { main });
+  }
+  const commit = git.out(["rev-parse", `${tag.object}^{commit}`]).trim();
+  const found = { main, tag: tag.name, commit };
+
+  if (git.ok(["merge-base", "--is-ancestor", commit, "main"])) {
+    return { status: "nothing-to-do", ...found, behind: 0, unfinishedBranches };
+  }
+  const current = git.run(["symbolic-ref", "--quiet", "--short", "HEAD"]).stdout.trim();
+  if (current !== "main") {
+    return stop(`The checkout is on ${current || "a detached HEAD"}, not main.`, found);
+  }
+  if (git.ok(["rev-parse", "--quiet", "--verify", "MERGE_HEAD"])) {
+    return stop("A merge is already in progress in the checkout.", found);
+  }
+  const dirty = git.out(["status", "--porcelain"]).trim();
+  if (dirty) return stop(`The checkout has uncommitted or untracked files:\n${dirty}`, found);
   const branch = branchForTag(tag);
   if (git.ok(["rev-parse", "--quiet", "--verify", `refs/heads/${branch}`])) {
     return stop(`${branch} already exists from an earlier night on the same tag.`, {
       ...found,
       branch,
-      unfinishedBranches,
     });
   }
   const behind = Number(git.out(["rev-list", "--count", `main..${commit}`]).trim());
@@ -336,7 +376,7 @@ interface CatalogFileResult {
   readonly dropped?: number;
 }
 
-function catalogs(
+export function catalogs(
   repo: string,
   options: { base?: string; fork?: string; upstream?: string; dryRun: boolean },
 ): { readonly ok: boolean; readonly files: ReadonlyArray<CatalogFileResult> } {
@@ -745,7 +785,15 @@ function githubRepository(git: Git) {
   return /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? url;
 }
 
-export function land(repo: string, branch: string): LandResult {
+/** What the reviewer passed: `land` refuses anything else. */
+interface Reviewed {
+  readonly branch: string;
+  readonly tip: string;
+  readonly commit: string;
+  readonly tag: string;
+}
+
+export function land(repo: string, { branch, tip, commit, tag }: Reviewed): LandResult {
   const git = gitIn(repo);
   const stop = (reason: string): LandResult => ({ status: "stop", reason });
   if (!git.ok(["rev-parse", "--quiet", "--verify", `refs/heads/${branch}`]))
@@ -762,15 +810,21 @@ export function land(repo: string, branch: string): LandResult {
   const from = git.out(["rev-parse", "main"]).trim();
   if (from !== git.out(["rev-parse", "refs/remotes/origin/main"]).trim())
     return stop("main differs from origin/main.");
+  const actual = git.out(["rev-parse", `refs/heads/${branch}`]).trim();
+  if (actual !== tip)
+    return stop(`${branch} is at ${actual}, not the reviewed ${tip}: it changed after review.`);
   if (!git.ok(["merge-base", "--is-ancestor", "main", branch]))
     return stop(`${branch} does not descend from main.`);
-  const trailers = git.out([
+  if (!git.ok(["merge-base", "--is-ancestor", commit, branch]))
+    return stop(`${branch} does not contain upstream's ${commit}.`);
+  const trailers = git.lines([
     "log",
     "--first-parent",
     `--format=%(trailers:key=${TRAILER},valueonly)`,
     `main..${branch}`,
   ]);
-  if (!trailers.trim()) return stop(`No commit on ${branch} carries an ${TRAILER}: trailer.`);
+  if (!trailers.some((line) => line.trim() === tag))
+    return stop(`No first-parent commit on ${branch} carries \`${TRAILER}: ${tag}\`.`);
 
   git.out(["merge", "--ff-only", "--quiet", branch]);
   const to = git.out(["rev-parse", "main"]).trim();
@@ -810,6 +864,9 @@ function main(argv: ReadonlyArray<string>): number {
       branch: { type: "string" },
       before: { type: "string" },
       repo: { type: "string" },
+      tip: { type: "string" },
+      commit: { type: "string" },
+      tag: { type: "string" },
     },
   });
   const repo = gitIn(values.repo ?? process.cwd())
@@ -828,8 +885,10 @@ function main(argv: ReadonlyArray<string>): number {
             `upstream ${result.tag} (${result.commit}), main is ${result.behind ?? "?"} commits behind`,
           );
         if (result.branch) console.log(`branch ${result.branch}`);
-        for (const branch of result.unfinishedBranches)
-          console.log(`unfinished earlier branch: ${branch}`);
+        for (const left of result.unfinishedBranches)
+          console.log(
+            `unfinished earlier branch: ${left.branch}${left.worktree ? ` (${left.worktree})` : ""}: ${left.state.join(", ")}`,
+          );
       });
       return result.status === "go"
         ? EXIT.ok
@@ -866,8 +925,10 @@ function main(argv: ReadonlyArray<string>): number {
       return EXIT.ok;
     }
     case "land": {
-      if (!values.branch) throw new Error("land needs --branch");
-      const result = land(repo, values.branch);
+      const { branch, tip, commit, tag } = values;
+      if (!branch || !tip || !commit || !tag)
+        throw new Error("land needs --branch, --tip, --commit and --tag");
+      const result = land(repo, { branch, tip, commit, tag });
       emit(result, () => {
         if (result.status === "stop") return console.log(`stop: ${result.reason}`);
         console.log(

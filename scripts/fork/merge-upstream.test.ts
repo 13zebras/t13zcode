@@ -6,6 +6,7 @@ import * as NodePath from "node:path";
 import { describe, expect, it, onTestFinished } from "@effect/vitest";
 
 import {
+  catalogs,
   extractHosts,
   forkTableFiles,
   gitIn,
@@ -286,10 +287,10 @@ function makeRepos() {
   fork.git.out(["fetch", "--quiet", "--no-tags", "upstream", "main"]);
   fork.git.out(["reset", "--quiet", "--hard", first]);
   fork.git.out(["push", "--quiet", "origin", "main"]);
-  return { upstream, fork, commit };
+  return { root, upstream, fork, commit };
 }
 
-describe("preflight and land in throwaway repositories", () => {
+describe("preflight in throwaway repositories", () => {
   it("goes when upstream has a newer nightly, and has nothing to do once main holds it", () => {
     const { upstream, fork, commit } = makeRepos();
     expect(preflight(fork.path)).toMatchObject({ status: "nothing-to-do" });
@@ -298,10 +299,12 @@ describe("preflight and land in throwaway repositories", () => {
     upstream.git.out(["tag", "-a", "-m", "annotated", "v0.1.0-nightly.20261128.2"]);
     expect(preflight(fork.path)).toMatchObject({
       status: "go",
+      main: fork.git.out(["rev-parse", "main"]).trim(),
       tag: "v0.1.0-nightly.20261128.2",
       commit: second,
       behind: 1,
       branch: "upstream-nightly-20261128.2",
+      unfinishedBranches: [],
     });
     expect(fork.git.lines(["tag"])).toEqual([]);
 
@@ -309,27 +312,191 @@ describe("preflight and land in throwaway repositories", () => {
     expect(preflight(fork.path)).toMatchObject({ status: "stop" });
   });
 
-  it("lands only a branch that carries the trailer, and prints the push for the caller", () => {
+  it("stops every night main differs from origin, even with no new tag", () => {
     const { fork, commit } = makeRepos();
-    fork.git.out(["switch", "--quiet", "-c", "upstream-nightly-20261128.2"]);
-    commit(fork, "fork.txt", "no trailer");
-    fork.git.out(["switch", "--quiet", "main"]);
-    expect(land(fork.path, "upstream-nightly-20261128.2")).toMatchObject({ status: "stop" });
+    commit(fork, "fork.txt", "landed but never pushed");
+    expect(preflight(fork.path)).toMatchObject({
+      status: "stop",
+      reason: expect.stringContaining("differs from origin/main (1 unpushed"),
+    });
+  });
 
-    fork.git.out(["switch", "--quiet", "upstream-nightly-20261128.2"]);
-    NodeFS.writeFileSync(NodePath.join(fork.path, "fork.txt"), "merged\n");
+  it("stops when a branch for the same tag is left from an earlier night", () => {
+    const { upstream, fork, commit } = makeRepos();
+    commit(upstream, "up.txt", "second");
+    upstream.git.out(["tag", "v0.1.0-nightly.20261128.2"]);
+    fork.git.out(["branch", "upstream-nightly-20261128.2"]);
+    expect(preflight(fork.path)).toMatchObject({
+      status: "stop",
+      reason: expect.stringContaining("already exists"),
+    });
+  });
+
+  it("names a half-merged branch with its worktree, and a merged one whose cleanup did not finish", () => {
+    const { root, upstream, fork, commit } = makeRepos();
+    const second = commit(upstream, "up.txt", "second");
+    fork.git.out(["fetch", "--quiet", "--no-tags", "upstream", second]);
+    fork.git.out(["branch", "upstream-nightly-20261126.1"]);
+    const worktree = NodePath.join(root, "half");
+    fork.git.out(["worktree", "add", "--quiet", "-b", "upstream-nightly-20261127.1", worktree]);
+    gitIn(worktree).out(["merge", "--quiet", "--no-ff", "--no-commit", second]);
+
+    expect(preflight(fork.path).unfinishedBranches).toEqual([
+      {
+        branch: "upstream-nightly-20261126.1",
+        state: ["already in main; last night's cleanup did not finish"],
+      },
+      {
+        branch: "upstream-nightly-20261127.1",
+        worktree: expect.stringMatching(/half$/),
+        state: ["merge in progress in its worktree", "uncommitted changes in its worktree"],
+      },
+    ]);
+  });
+});
+
+describe("catalogs in a throwaway repository", () => {
+  const catalog = (keys: ReadonlyArray<string>) =>
+    `{\n${keys.map((key) => `  "${key}": "${key.toUpperCase()}"`).join(",\n")}\n}\n`;
+  const path = "apps/web/src/i18n/translations/en.json";
+
+  function conflictedCatalog() {
+    const { fork } = makeRepos();
+    const write = (keys: ReadonlyArray<string>, message: string) => {
+      NodeFS.mkdirSync(NodePath.join(fork.path, NodePath.dirname(path)), { recursive: true });
+      NodeFS.writeFileSync(NodePath.join(fork.path, path), catalog(keys));
+      fork.git.out(["add", path]);
+      fork.git.out(["commit", "--quiet", "-m", message]);
+    };
+    write(["a", "b"], "base");
+    fork.git.out(["switch", "--quiet", "-c", "up"]);
+    write(["a", "upstream", "b"], "upstream adds a key");
+    fork.git.out(["switch", "--quiet", "main"]);
+    write(["a", "fork", "b"], "the fork adds a key");
+    expect(fork.git.run(["merge", "--no-ff", "--no-commit", "up"]).status).not.toBe(0);
+    return fork;
+  }
+
+  it("writes and stages nothing on a dry run", () => {
+    const fork = conflictedCatalog();
+    const before = NodeFS.readFileSync(NodePath.join(fork.path, path), "utf8");
+    const result = catalogs(fork.path, { dryRun: true });
+    expect(result.files).toContainEqual(expect.objectContaining({ path, status: "would write" }));
+    expect(NodeFS.readFileSync(NodePath.join(fork.path, path), "utf8")).toBe(before);
+    expect(fork.git.lines(["diff", "--name-only", "--diff-filter=U"])).toEqual([path]);
+  });
+
+  it("writes and stages a conflicted catalog with both sides' keys", () => {
+    const fork = conflictedCatalog();
+    const result = catalogs(fork.path, { dryRun: false });
+    expect(result).toMatchObject({ ok: true });
+    expect(result.files).toContainEqual(expect.objectContaining({ path, status: "written" }));
+    expect(fork.git.lines(["diff", "--name-only", "--diff-filter=U"])).toEqual([]);
+    const staged = JSON.parse(fork.git.out(["show", `:${path}`]));
+    expect(Object.keys(staged).sort()).toEqual(["a", "b", "fork", "upstream"]);
+  });
+});
+
+describe("land in throwaway repositories", () => {
+  const tag = "v0.1.0-nightly.20261128.2";
+  const branch = "upstream-nightly-20261128.2";
+
+  function reviewedBranch() {
+    const repos = makeRepos();
+    const { upstream, fork, commit } = repos;
+    const upstreamCommit = commit(upstream, "up.txt", "second");
+    fork.git.out(["fetch", "--quiet", "--no-tags", "upstream", upstreamCommit]);
+    fork.git.out(["switch", "--quiet", "-c", branch]);
     fork.git.out([
-      "commit",
+      "merge",
       "--quiet",
-      "-am",
-      "merge\n\nUpstream-Nightly: v0.1.0-nightly.20261128.2",
+      "--no-ff",
+      "-m",
+      `Merge upstream\n\nUpstream-Nightly: ${tag}`,
+      upstreamCommit,
     ]);
     fork.git.out(["switch", "--quiet", "main"]);
-    const result = land(fork.path, "upstream-nightly-20261128.2");
-    expect(result).toMatchObject({ status: "landed", lockfileChanged: false });
+    const tip = fork.git.out(["rev-parse", branch]).trim();
+    return { ...repos, reviewed: { branch, tip, commit: upstreamCommit, tag } };
+  }
+
+  it("lands the reviewed tip and prints the push for the caller", () => {
+    const { fork, reviewed } = reviewedBranch();
+    const result = land(fork.path, reviewed);
+    expect(result).toMatchObject({ status: "landed", lockfileChanged: false, to: reviewed.tip });
     expect(result.next).toContain("git push origin main");
-    expect(fork.git.out(["rev-parse", "main"])).toBe(
-      fork.git.out(["rev-parse", "upstream-nightly-20261128.2"]),
-    );
+  });
+
+  const refusals: ReadonlyArray<
+    [string, (setup: ReturnType<typeof reviewedBranch>) => Parameters<typeof land>[1], string]
+  > = [
+    [
+      "the checkout is dirty",
+      ({ fork, reviewed }) => {
+        NodeFS.writeFileSync(NodePath.join(fork.path, "stray.txt"), "x");
+        return reviewed;
+      },
+      "uncommitted",
+    ],
+    [
+      "the checkout is not on main",
+      ({ fork, reviewed }) => {
+        fork.git.out(["switch", "--quiet", "--detach", "main"]);
+        return reviewed;
+      },
+      "not main",
+    ],
+    [
+      "main differs from origin",
+      ({ fork, commit, reviewed }) => {
+        commit(fork, "fork.txt", "unpushed");
+        return reviewed;
+      },
+      "differs from origin/main",
+    ],
+    [
+      "the branch does not descend from main",
+      ({ fork, commit, reviewed }) => {
+        commit(fork, "fork.txt", "on main");
+        fork.git.out(["push", "--quiet", "origin", "main"]);
+        return reviewed;
+      },
+      "does not descend from main",
+    ],
+    [
+      "the branch moved after review",
+      ({ fork, commit, reviewed }) => {
+        fork.git.out(["switch", "--quiet", branch]);
+        commit(fork, "fork.txt", "after the PASS");
+        fork.git.out(["switch", "--quiet", "main"]);
+        return reviewed;
+      },
+      "changed after review",
+    ],
+    [
+      "the branch lacks the upstream commit",
+      ({ fork, commit, reviewed }) => {
+        const elsewhere = commit(fork, "other.txt", "not on the branch");
+        fork.git.out(["reset", "--quiet", "--hard", "HEAD~1"]);
+        return { ...reviewed, commit: elsewhere };
+      },
+      "does not contain upstream's",
+    ],
+    [
+      "the trailer names another tag",
+      ({ reviewed }) => ({ ...reviewed, tag: "v0.1.0-nightly.20261129.1" }),
+      "Upstream-Nightly: v0.1.0-nightly.20261129.1",
+    ],
+  ];
+
+  it.each(refusals)("refuses when %s", (_name, arrange, reason) => {
+    const setup = reviewedBranch();
+    const reviewed = arrange(setup);
+    const mainBefore = setup.fork.git.out(["rev-parse", "main"]);
+    expect(land(setup.fork.path, reviewed)).toMatchObject({
+      status: "stop",
+      reason: expect.stringContaining(reason),
+    });
+    expect(setup.fork.git.out(["rev-parse", "main"])).toBe(mainBefore);
   });
 });
