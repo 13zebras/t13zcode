@@ -16,7 +16,11 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, b
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
 - Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
-- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, `git push origin main`, `gh workflow run fork-nightly.yml`, and `git worktree remove` and `git branch -d` for the doer's worktree. If anything else needs a bypass, stop.
+- Network: run these in the sandbox with Bash `allowed_domains`, never with the sandbox switched off. If one is refused, stop and quote the error.
+  - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
+  - `gh workflow run fork-nightly.yml`: `["github.com", "api.github.com"]`.
+- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, and `git worktree remove` and `git branch -d` for the doer's worktree. If anything else needs a bypass, stop.
+- `vp` is not on `PATH`. In the main checkout it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`; in the doer's worktree, after the install, `./node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 
 ## 1. Preflight
 
@@ -26,9 +30,13 @@ node scripts/fork/merge-upstream.ts preflight --json
 
 - Exit 10: the night ends with "nothing to do".
 - Exit 20: stop, using its `reason`.
-- Exit 0: note `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`. If `unfinishedBranches` lists anything, report it in the final message. Never reuse those branches.
+- Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
+
+Whatever the exit, if `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches.
 
 ## 2. Merge: the doer
+
+Call `orchestrator_capabilities` once, before the first `delegate_task`. If it does not offer `claude-opus-5-5` for `claudeAgent`, stop. Never switch to another model or provider.
 
 Start the doer with `delegate_task`:
 
@@ -37,28 +45,47 @@ Start the doer with `delegate_task`:
 - `role`: `implementation`; `isolation`: `worktree`.
 - `target`: `{ "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "high" } }`.
 
-Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you.
+Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you. The doer ends in one of three ways:
 
-- **`PHASE 1 DONE: NEED INSTALL`**: run `vp i` in the doer's worktree, outside the sandbox. The doer's message gives the path; otherwise use `t3_worktree_list` with the doer's thread id. Then `t3_thread_send` this to the doer's thread: "Install done. Continue with phase 2." It returns a new `taskId`; keep that one.
+- **`PHASE 1 DONE: NEED INSTALL`**: install in the doer's worktree, outside the sandbox. The doer's message gives the path; otherwise use `t3_worktree_list` with the doer's thread id.
+
+  ```sh
+  cd <worktree> && /Users/tom/coding/t13zcode/node_modules/.bin/vp i
+  ```
+
+  Then `t3_thread_send` this to the doer's thread: "Install done. Continue with phase 2." It returns a new `taskId`; keep that one.
+
 - **`PHASE 1 STOPPED:`**: stop, using the doer's reason.
-- **Phase 2 report**: if it names a stop condition (below), stop. Otherwise go to step 3.
+- **Phase 2 report**: if it names a stop condition (below), stop. Otherwise note its merge commit and go to step 3.
 
-## 3. Checks: you, outside the sandbox, in the doer's worktree
+Any other ending is a stop: an error, a message without one of these, or a question.
+
+## 3. Checks: you, in the doer's worktree
+
+Each line is one Bash call. The first and third run outside the sandbox.
 
 ```sh
-cd <worktree>
-export TMPDIR=$(cd "$TMPDIR" && pwd -P)   # without this, three UsageService tests fail on macOS
-vp run check:changed
-node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
-cd apps/web && vp test run --project browser <every file under "Browser tests to run">
+cd <worktree> && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check:changed
+cd <worktree> && node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
+cd <worktree>/apps/web && printf '%s\n' <every path under "Browser tests to run"> | TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" xargs ../../node_modules/.bin/vp test run
 ```
+
+`TMPDIR` must be its real path, or three UsageService tests fail on macOS. The report prints browser test paths relative to `apps/web`, which is where the third line runs. zsh does not split a variable into words, so pass the paths through `printf` and `xargs` as shown.
 
 Compare every failing test with `scripts/fork/known-test-failures.md`. Any other failure is a stop.
 
 In the report:
 
-- **New workflow files**, **new hosts**, **new packages** and **new provider drivers** must each match a decision in the doer's report.
-- **Table gaps** and **moved line references** go to the doer to fix before the review. This is not a review round.
+- A **new workflow file** is a stop, whatever the doer decided.
+- **New hosts**, **new dependencies**, **new packages** and **new provider drivers** must each match a decision in the doer's report.
+- **Table gaps** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run step 3 again, at least the report.
+
+The report is a first pass, not a net. The doer and the reviewer read the diff themselves. It misses:
+
+- hosts with no scheme, or assembled from parts;
+- hosts in config files;
+- anything inside a new dependency;
+- surfaces with no route, setting, palette item, RPC method or tool.
 
 ## 4. Review: a new reviewer each round, at most 2 rounds
 
@@ -69,31 +96,33 @@ Start each round with `delegate_task`:
 - `role`: `review`; `isolation`: `shared`.
 - `target`: `{ "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "medium" } }`.
 
-If the reviewer says **`PASS`**, go to step 5.
+If the first line is **`PASS <sha>`**, keep that full sha and go to step 5.
 
 If it says **`FAIL`**:
 
 1. `t3_thread_send` its findings to the doer's thread.
-2. When the doer reports back, run step 3 again if it changed code.
+2. When the doer reports back, run step 3 again.
 3. Start round 2 with a new reviewer.
 
-`FAIL` in round 2 is a stop.
+`FAIL` in round 2 is a stop. So is a PASS without a full sha.
+
+A PASS covers only the commit it names. If the doer commits after a PASS, run step 3 and a new review round, or stop if that would be round 3.
 
 ## 5. Land: in the main checkout
 
 ```sh
-node scripts/fork/merge-upstream.ts land --branch <branch> --json
+node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-Exit 20 is a stop. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order, outside the sandbox:
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order:
 
-1. `vp i`, if listed.
-2. `git push origin main`.
-3. `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`.
-4. `git worktree remove <path>`.
-5. `git branch -d <branch>`.
+1. `vp i`, if listed, outside the sandbox: `/Users/tom/coding/t13zcode/node_modules/.bin/vp i`.
+2. `git push origin main`, with `allowed_domains: ["github.com"]`.
+3. `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`, with `allowed_domains: ["github.com", "api.github.com"]`.
+4. `git worktree remove <path>`, outside the sandbox.
+5. `git branch -d <branch>`, outside the sandbox.
 
-If the push fails, say so plainly: local `main` is then ahead of `origin`, and the next night's preflight stops until the owner pushes it.
+If the push fails, say so plainly: local `main` is then ahead of `origin`, and every night's preflight stops until the owner pushes it.
 
 ## Stop rules
 
@@ -106,6 +135,7 @@ Stop when:
   - a host the app contacts on its own;
   - a provider or source-control host that would show;
   - a cloud, remote, telemetry, voice, device or issue-tracker surface;
+  - a new dependency that is an SDK for a cloud, telemetry, voice or tracker service, unless an existing switch keeps it unreachable;
   - a workflow file.
 
 On a stop:
@@ -123,8 +153,13 @@ Keep it short, in this order:
 3. Commits on the branch (hash and title).
 4. Checks and their results.
 5. What was pushed, and whether the build was started.
-6. Unfinished earlier branches.
-7. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night.
+6. Unfinished earlier branches: branch, worktree and state.
+7. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. The worktree holds a full `node_modules`. These two commands remove the worktree and the branch, with any work in them:
+
+   ```sh
+   git -C /Users/tom/coding/t13zcode worktree remove --force <worktree>
+   git -C /Users/tom/coding/t13zcode branch -D <branch>
+   ```
 
 ## The three lines every brief carries, word for word
 
@@ -151,32 +186,39 @@ Phase 1: merge, then stop for the install.
 7. Otherwise end with `PHASE 1 DONE: NEED INSTALL`, your worktree path, and one line per conflict with how you resolved it. node_modules is missing until the Orchestrator installs; do not run `vp i`.
 
 Phase 2: after "Install done".
-1. `export PATH="$PWD/node_modules/.bin:$PATH"` and `export TMPDIR=$(cd "$TMPDIR" && pwd -P)`. Without the second, tests that compare real paths fail on macOS.
-2. Commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. It ends with this paragraph, exactly:
+1. Run every command from your worktree's root. `export` does not carry to your next Bash call, so start each command line that runs vp or tests with `TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH"`. Without the real TMPDIR, tests that compare real paths fail on macOS.
+2. Commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. The body's last paragraph is these two lines, exactly:
+
+   ---- begin trailer ----
    Model: Claude Opus 5.5 (claude-opus-5-5)
    Upstream-Nightly: <tag>
-   If the hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
+   ---- end trailer ----
+
+   If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
 3. `vp run typecheck`, and fix what broke.
 4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests FORK.md's table lists, and the tests of packages where upstream changed files the fork also touches. Fix failures the fork's way: read forkPolicy or forkIdentity, and add a FORK.md row. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
-5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. Then:
+5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. The report is an aid, a first pass. It misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. So also read upstream's diff itself, leaving out tests, catalogs, the lockfile, docs and vendored references:
+   git diff --no-renames <base> <commit> -- . ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/i18n/translations/**' ':(exclude)pnpm-lock.yaml' ':(exclude,glob)**/*.md' ':(exclude)docs' ':(exclude).repos'
+   Then:
    - Make FORK.md's "Upstream files touched" table match.
    - Fix every moved file:line reference it lists.
    - For each new thing upstream added, decide:
      - The fork's allow-lists hide anything new already: forkProviderDrivers and forkSourceControlHosts.
      - The deny-lists show anything new until it is added: HIDDEN_SETTINGS, HIDDEN_PALETTE_ITEMS and HIDDEN_ROUTES (apps/web/src/fork/featureGates.ts), the agentTools.ts map, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod and withForkFeatureSettings.
      - Where an existing switch clearly covers a new thing, extend the list. Add a focused test where the fork tests the neighbouring entry.
-     - A new kind of thing no switch covers is a stop condition: name it, with options and your recommendation. That covers a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, and a workflow file.
+     - A new kind of thing no switch covers is a stop condition: name it, with options and your recommendation. That covers a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, a workflow file, and a new dependency that is an SDK for a cloud, telemetry, voice or tracker service unless an existing switch keeps it unreachable.
 6. Update FORK.md wherever it has become wrong.
 7. Run `vp run check:changed` once and report what failed. In your sandbox it reports false failures: "unused patches", bootService.test.ts, electron-launcher.test.mjs, the DesktopCliShim AppImage tests, tunnel.test.ts timeouts, DesktopLinuxUrlHandler.test.ts, and real file-watch tests timing out. Browser tests cannot run in your sandbox; the Orchestrator runs them.
 8. Make small separate commits after the merge commit, with conventional titles. Each body ends with the model. Leave no uncommitted files.
 
 Final message, in this order:
-1. Branch, worktree path, base and upstream commit.
+1. Branch, worktree path, the merge commit's full sha (as `Merge commit: <sha>`), base and upstream commit.
 2. Commits (hash and title).
 3. Every conflict, and every file that merged on its own but needed a hook repaired, one line each.
 4. Checks with results, giving the exact names of failing tests.
-5. What upstream added that the fork's rules care about: what you did, or the stop condition with options and a recommendation.
-6. Anything skipped.
+5. That you read upstream's diff, and how many files you read.
+6. What upstream added that the fork's rules care about: what you did, or the stop condition with options and a recommendation.
+7. Anything skipped.
 
 Never start the desktop app, an Electron binary, a dev server, Metro or any window. Never write to ~/.t3, ~/.t13z or ~/Library/Application Support/t3code* / t13zcode*, and never start a server against them. Never touch ~/.claude, ~/.codex or any config file in the owner's home folder. Never kill a process you did not start. Never set VITE_HTTP_URL or VITE_WS_URL. Never use --no-verify. Do not push, do not merge into main, do not create or fetch tags.
 
@@ -186,7 +228,9 @@ Never start the desktop app, an Electron binary, a dev server, Metro or any wind
 ## Reviewer brief
 
 ```text
-You review upstream T3 Code nightly <tag> (commit <commit>) merged into the T13Z Code fork on branch <branch>, in the worktree <worktree>. main is at <main>; its last upstream base is <base>. You only read. Do not edit, commit, check out, install or start anything, and do not change the main checkout. Use git read commands on the branch, and read files in the worktree.
+You review upstream T3 Code nightly <tag> (commit <commit>) merged into the T13Z Code fork on branch <branch>, in the worktree <worktree>. The merge commit is <merge commit>. main is at <main>; its last upstream base is <base>. You only read. Do not edit, commit, check out, install or start anything, and do not change the main checkout. Use git read commands on the branch, and read files in the worktree.
+
+First run `git -C <worktree> rev-parse <branch>` and note the full sha. You review the branch at that commit.
 
 Read AGENTS.md, FORK.md and packages/shared/src/fork/policy.ts first. The fork's rule: new behaviour lives in fork-owned files. Edits to upstream files are small hooks, each with a FORK.md table row. "Not remove, disable."
 
@@ -194,14 +238,14 @@ Check:
 1. Conflict resolutions: `git -C <worktree> show --remerge-diff <merge commit>`. Both the fork's hook and upstream's new behaviour must survive.
 2. Files that merged on their own but carry a fork hook. These are the files in both `git diff --name-only <base> <commit>` and FORK.md's table. Look for hooks that upstream's change broke or bypassed: a new caller, a new fallback, a renamed symbol.
 3. The repair commits after the merge (`git log <main>..<branch>`): small, the fork's way, with tests where the fork tests the neighbouring behaviour, and no test skipped or deleted.
-4. What upstream added that a fork switch is meant to hide. The script's report is below. The doer must have sorted every new workflow, host, provider, source-control host, settings id, palette item, route, RPC method and agent tool. The allow-lists (forkProviderDrivers, forkSourceControlHosts) hide anything new already. The deny-lists (featureGates.ts, agentTools.ts, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod, withForkFeatureSettings) do not.
+4. What upstream added that a fork switch is meant to hide. The script's report is below, but it is only an aid: it misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. Read `git diff --no-renames <base> <commit>` yourself where it touches app code. The doer must have sorted every new workflow, host, dependency, provider, source-control host, settings id, palette item, route, RPC method and agent tool. The allow-lists (forkProviderDrivers, forkSourceControlHosts) hide anything new already. The deny-lists (featureGates.ts, agentTools.ts, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod, withForkFeatureSettings) do not. A new dependency that is an SDK for a cloud, telemetry, voice or tracker service is a defect unless an existing switch keeps it unreachable.
 5. FORK.md: the table matches the report, file:line references are current, and no prose has become wrong.
 6. Catalogs, if you doubt them: `node scripts/fork/merge-upstream.ts catalogs --dry-run --repo <worktree> --fork <merge commit>^1 --upstream <commit>` must exit 0, unless a later commit on the branch changed a catalog on purpose.
 
 The script's report:
 <report>
 
-The first line of your final message is PASS or FAIL. Then list the findings, most severe first. Each finding gives file:line, what is wrong, the failure it causes, and the fix. FAIL only for a defect: a broken hook, a lost behaviour, a feature that shows when a switch should hide it, or a wrong FORK.md. Mark everything else minor; minor findings alone are a PASS.
+The first line of your final message is `PASS <full sha you noted>` or `FAIL`. Then list the findings, most severe first. Each finding gives file:line, what is wrong, the failure it causes, and the fix. FAIL only for a defect: a broken hook, a lost behaviour, a feature that shows when a switch should hide it, or a wrong FORK.md. Mark everything else minor; minor findings alone are a PASS.
 
 <the three lines>
 ```

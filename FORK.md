@@ -103,7 +103,7 @@ The welcome page's usage-data notice follows `forkPolicy.productAnalytics`, so f
 
 ## Translations
 
-The fork's reworded strings get new catalog keys and show in English until translated. A full `gt generate` reorders whole catalogs. So after a merge, take upstream's catalog and apply the fork's key changes, keeping upstream's order, then run `vp run i18n:check`. `node scripts/fork/merge-upstream.ts catalogs` does this during a merge: each key the fork added goes right after the key that precedes it in the fork's file. A language upstream adds gets the fork's English keys. The script refuses, rather than guesses, when a key the fork added now exists upstream with another value, or when the key before it is gone. Those files are then resolved by hand.
+The fork's reworded strings get new catalog keys and show in English until translated. A full `gt generate` reorders whole catalogs. So after a merge, take upstream's catalog and apply the fork's key changes, keeping upstream's order, then run `vp run i18n:check`. `node scripts/fork/merge-upstream.ts catalogs` does this during a merge: each key the fork added goes right after the key that precedes it in the fork's file. A language upstream adds gets the fork's English keys. The script refuses, rather than guesses, when a key the fork added now exists upstream with another value, or when the key before it is gone. Those files are then resolved by hand. A key the fork removed stays removed, even when upstream changed its value.
 
 ## Region fonts
 
@@ -761,31 +761,50 @@ Every night a scheduled agent on the owner's Mac merges upstream's newest nightl
 
 **Where it lives.**
 
-- The agent follows the skill `.agents/skills/upstream-nightly-merge/SKILL.md`, which holds the steps, the models, the briefs and the stop rules.
+- The agent follows the skill `.agents/skills/upstream-nightly-merge/SKILL.md`, which holds the steps, the models, the briefs and the stop rules. Its editable source is `scripts/fork/upstream-nightly-merge.skill.md`, which is copied there; keep the two files the same.
 - `scripts/fork/merge-upstream.ts` does the mechanical steps. Its unit tests are beside it.
 - `scripts/fork/known-test-failures.md` lists the tests that fail on `main` on this Mac whatever the merge. Both the agent and a maintainer read it.
 
 **What happens each night.**
 
-1. **Preflight.** `merge-upstream.ts preflight` finds the newest tag and fetches its commit by id. It ends the night when `main` already holds that commit. It stops when the main checkout is not on a clean `main`, `main` differs from `origin/main`, a merge is in progress, the `upstream` remote is missing, or the branch for this tag is left over from an earlier night.
+1. **Preflight.** `merge-upstream.ts preflight` first compares `main` with `origin/main`, so a push that failed stops every night until the owner pushes. It lists every `upstream-nightly-*` branch still in the repository, with its worktree and why it is there: not in `main`, a merge or edits left in its worktree, or a cleanup that did not finish. It then finds the newest tag and fetches its commit by id. It ends the night when `main` already holds that commit. It stops when the main checkout is not on a clean `main`, a merge is in progress, the `upstream` remote is missing, or the branch for this tag is left over from an earlier night.
 2. **Merge.** A doer agent (Claude Opus 5.5, high effort) merges the tag's commit in its own worktree on branch `upstream-nightly-<date>.<run>`.
    - `merge-upstream.ts catalogs` resolves the catalogs; the doer resolves the other conflicts using the table above.
-   - The doer repairs the fork's hooks in files that merged on their own, runs typecheck and the fork's tests, and extends the fork's lists for new upstream things an existing switch clearly covers.
+   - The doer repairs the fork's hooks in files that merged on their own, runs typecheck and the fork's tests, reads upstream's diff, and extends the fork's lists for new upstream things an existing switch clearly covers.
    - The merge commit ends with the trailer `Upstream-Nightly: <tag>`, which the nightly build puts in its release notes.
-3. **Checks.** The coordinating agent installs packages and runs `vp run check:changed`, the web browser tests the fork owns or changes, and `merge-upstream.ts report`, all outside the sandbox.
-   - The report lists new workflows, URL hosts, network call sites, settings ids, palette items, routes, RPC methods, MCP tools, packages and provider drivers.
-   - It also runs this table's check and lists the `file:line` references in this file whose line moved.
-4. **Review.** A reviewer agent (Claude Opus 5.5, medium effort) checks the conflicts, the hooks, the repair commits, what upstream added and this file. It answers `PASS` or `FAIL`, with at most two rounds.
-5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. The coordinator then pushes `main`, starts `fork-nightly.yml` with `force=true`, and removes the worktree and branch.
+3. **Checks.** The coordinating agent installs packages and runs `vp run check:changed` and the web browser tests the fork owns or changes, outside the sandbox, and `merge-upstream.ts report`.
+   - The report lists new workflows, URL hosts, network call sites, dependencies, settings ids, palette items, routes, RPC methods, MCP tools, packages and provider drivers.
+   - It also runs this table's check and lists the `file:line` references in this file whose line moved. The doer fixes those, and the report runs again.
+4. **Review.** A reviewer agent (Claude Opus 5.5, medium effort) checks the conflicts, the hooks, the repair commits, what upstream added and this file. It answers `PASS <commit>` or `FAIL`, with at most two rounds. A PASS covers only the commit it names; a doer commit after it needs another round.
+5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. It refuses unless the branch is still at the commit the reviewer passed, contains the tag's commit, and carries the trailer for this tag. The coordinator then pushes `main`, starts `fork-nightly.yml` with `force=true`, and removes the worktree and branch.
 
-**When it stops, it pushes nothing.** No new build is published and no issue is opened; the agent's final message says why. It stops for:
+**The report is a first pass.** It reads added lines for patterns, so it misses:
 
-- a conflict the doer is not confident about;
-- a check failure that is not in `known-test-failures.md`;
-- `FAIL` after the second review;
-- anything upstream added that no existing switch covers: a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, or a workflow file.
+- hosts with no scheme, or assembled from parts;
+- hosts in config files;
+- anything inside a new dependency;
+- surfaces with no route, setting, palette item, RPC method or tool.
 
-For a new workflow file, the message gives the `gh workflow disable` command to run once the merge is on GitHub. The branch and its worktree stay for the owner. The owner can ask an agent to finish that branch, or wait: the next night starts fresh from the newest tag and reports the unfinished branch instead of reusing it. A branch left over for the same tag stops the next night too, until the owner deletes it or lands it.
+The doer and the reviewer each read upstream's diff themselves. The stop rules for new hosts and surfaces rest on that reading.
+
+**When it stops, it pushes nothing.** No new build is published and no issue is opened; the agent's final message says why. What each stop rests on:
+
+| Stop condition                                                     | Rests on                                                           |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Main checkout dirty, not on `main`, or a merge in progress         | The script                                                         |
+| `main` differs from `origin/main`                                  | The script                                                         |
+| A new workflow file                                                | The script: every workflow, checked against FORK.md's table        |
+| A check failure that is not in `known-test-failures.md`            | The coordinator, reading the test output against that list         |
+| `FAIL` after the second review                                     | The coordinator, counting rounds                                   |
+| A conflict the doer is not confident about                         | The doer's judgement                                               |
+| A provider or source-control host that would show                  | The fork's allow-lists in code                                     |
+| A host the app contacts on its own                                 | Partly the script, mostly the doer's and the reviewer's reading    |
+| A cloud, remote, telemetry, voice, device or issue-tracker surface | The doer's and the reviewer's reading; the report's lists help     |
+| A new dependency that is an SDK for such a service                 | The doer's and the reviewer's reading of the report's dependencies |
+
+A new dependency of that kind does not stop the night when an existing switch keeps it unreachable.
+
+For a new workflow file, the message gives the `gh workflow disable` command to run once the merge is on GitHub. The branch and its worktree stay for the owner, with a full `node_modules`; the message gives the two commands that remove them. The owner can ask an agent to finish that branch, or wait: the next night starts fresh from the newest tag and lists the unfinished branch instead of reusing it. A branch left over for the same tag stops the next night too, until the owner deletes it or lands it.
 
 **To run it by hand**, ask an agent in the main checkout, in T3 Code or T13Z Code, to follow the `upstream-nightly-merge` skill. To see what it would do first, run `node scripts/fork/merge-upstream.ts preflight` (exit 0: go, 10: nothing to do, 20: stop).
 
