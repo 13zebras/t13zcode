@@ -65,6 +65,21 @@ function layerPolicy(suspended = false) {
   return BackgroundPolicy.layer.pipe(Layer.provide(Layer.merge(host, ServerSettings.layerTest())));
 }
 
+// The pull itself is skipped; the read before it is the fetch under test.
+const notOnDefaultBranch: GitVcsDriver.GitStatusDetails = {
+  isRepo: true,
+  hasOriginRemote: true,
+  isDefaultBranch: false,
+  branch: "feature",
+  upstreamRef: null,
+  hasWorkingTreeChanges: false,
+  workingTree: { files: [], insertions: 0, deletions: 0 },
+  hasUpstream: false,
+  aheadCount: 0,
+  behindCount: 0,
+  aheadOfDefaultCount: 0,
+};
+
 /**
  * One tick of server start-up's `autoPullOnFetchInterval` loop with a nonzero interval, against
  * a project with automatic pull on. Returns how many `statusDetails` reads (each fetches the
@@ -74,18 +89,18 @@ const tick = (allowWithoutWindow?: boolean) =>
   Effect.gen(function* () {
     const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
     let statusReads = 0;
-    const git = {
+    const git = Layer.mock(GitVcsDriver.GitVcsDriver)({
       statusDetails: () =>
         Effect.sync(() => {
           statusReads += 1;
-          return { isRepo: true, isDefaultBranch: false } as never;
+          return notOnDefaultBranch;
         }),
-    } as unknown as GitVcsDriver.GitVcsDriver["Service"];
+    });
     if (yield* mayRunAutomaticPull(backgroundPolicy, allowWithoutWindow)) {
-      yield* autoPullProjects(
-        [{ id: ProjectId.make("project"), workspaceRoot: "/project" } as never],
-        { ...DEFAULT_SERVER_SETTINGS, defaultAutoPull: true },
-      ).pipe(Effect.provideService(GitVcsDriver.GitVcsDriver, git));
+      yield* autoPullProjects([{ id: ProjectId.make("project"), workspaceRoot: "/project" }], {
+        ...DEFAULT_SERVER_SETTINGS,
+        defaultAutoPull: true,
+      }).pipe(Effect.provide(git));
     }
     return statusReads;
   });

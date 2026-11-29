@@ -84,9 +84,9 @@ const policy = {
   // Background work
 
   /**
-   * Automatic pull (Settings > Source control & issues > Automatically pull) every 30 seconds
-   * with no window open. Off, a pull, and the `git fetch` before it, runs only while a window
-   * holds an activity lease, focused or not; the one pull at server start stays.
+   * Automatic pull (Settings > Source control & issues) every 30 seconds under Balanced with no
+   * window open. Off, a pull, and the `git fetch` before it, runs only while a window holds an
+   * activity lease, focused or not; the one pull at server start stays.
    */
   automaticPullWithoutWindow: false,
 
