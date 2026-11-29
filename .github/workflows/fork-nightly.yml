@@ -36,11 +36,15 @@ jobs:
     outputs:
       build: ${{ steps.check.outputs.build }}
       date: ${{ steps.date.outputs.date }}
+      upstream_nightly: ${{ steps.upstream.outputs.tag }}
     steps:
+      # Full history without trees or files, so the upstream step can read commit messages.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           sparse-checkout: .github/scripts
+          fetch-depth: 0
+          filter: tree:0
 
       # Upstream's gate: main only, and skip when the newest published nightly already holds
       # main's head or was published less than six hours ago.
@@ -63,6 +67,14 @@ jobs:
         env:
           RUN_STARTED_AT: ${{ github.run_started_at }}
         run: echo "date=$(date -u -d "$RUN_STARTED_AT" +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      # The nightly upstream merge (FORK.md, "Keeping up with upstream") marks its merge commit.
+      - id: upstream
+        name: Find the upstream nightly main sits on
+        run: |
+          tag="$(git log --first-parent -1 --grep='^Upstream-Nightly: ' --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD | head -n 1 | tr -d '[:space:]')"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]] || tag=""
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build macOS arm64
@@ -213,7 +225,7 @@ jobs:
 
   publish:
     name: Publish release and update feed
-    needs: [build]
+    needs: [check, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -224,6 +236,7 @@ jobs:
       TAG: ${{ needs.build.outputs.tag }}
       VERSION: ${{ needs.build.outputs.version }}
       SHORT_SHA: ${{ needs.build.outputs.short_sha }}
+      UPSTREAM_NIGHTLY: ${{ needs.check.outputs.upstream_nightly }}
     steps:
       - name: Download build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -236,10 +249,12 @@ jobs:
       - name: Create draft release
         run: |
           shopt -s failglob
+          notes="Nightly build of \`main\` at $GITHUB_SHA."
+          [[ -z "$UPSTREAM_NIGHTLY" ]] || notes+=" Based on upstream T3 Code nightly $UPSTREAM_NIGHTLY."
           gh release create "$TAG" --draft --prerelease --latest=false \
             --target "$GITHUB_SHA" \
             --title "T13Z Code Nightly $VERSION ($SHORT_SHA)" \
-            --notes "Nightly build of \`main\` at $GITHUB_SHA. macOS Apple Silicon only." \
+            --notes "$notes macOS Apple Silicon only." \
             release-assets/*.dmg release-assets/*.zip release-assets/*.blockmap release-assets/nightly-mac.yml
 
       - name: Publish release
