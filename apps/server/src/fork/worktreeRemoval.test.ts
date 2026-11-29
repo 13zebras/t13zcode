@@ -9,19 +9,36 @@ import * as Schedule from "effect/Schedule";
 
 import { makeGitExecute, removeWorktreeCompletely } from "./worktreeRemoval.ts";
 
-// The owner's git config must not reach the fixtures (signing, hooks, default branch).
-const GIT_ENV = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
-
 /** A repository, a worktrees root, and a project folder in it, all in a fresh temp folder. */
 const fixture = Effect.fn(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const tmp = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "t13z-wt-" }));
+  // The owner's git config must not reach the fixtures (signing, hooks, default branch), and git
+  // must never walk up out of the temp folder into a real repository.
+  const gitEnv = {
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CEILING_DIRECTORIES: tmp,
+  };
   const baseExecute = yield* makeGitExecute;
   const execute: typeof baseExecute = (input) =>
-    baseExecute({ ...input, env: { ...input.env, ...GIT_ENV } });
-  const tmp = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "t13z-wt-" }));
+    baseExecute({ ...input, env: { ...input.env, ...gitEnv } });
   const git = (cwd: string, ...args: string[]) =>
     execute({ operation: "test", cwd, args }).pipe(Effect.map((result) => result.stdout));
+  const commit = (cwd: string, message: string) =>
+    git(
+      cwd,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      message,
+    );
   const repo = path.join(tmp, "repo");
   const root = path.join(tmp, "worktrees");
   const project = path.join(root, "repo");
@@ -31,7 +48,7 @@ const fixture = Effect.fn(function* () {
   yield* fs.writeFileString(path.join(repo, ".gitignore"), "node_modules\n.DS_Store\n");
   yield* fs.writeFileString(path.join(repo, "tracked.txt"), "tracked\n");
   yield* git(repo, "add", ".");
-  yield* git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init");
+  yield* commit(repo, "init");
 
   const addWorktree = Effect.fn(function* (name: string, folder = project) {
     const worktree = path.join(folder, name);
@@ -41,8 +58,23 @@ const fixture = Effect.fn(function* () {
     yield* fs.writeFileString(path.join(worktree, "node_modules/.pnpm/pkg/index.js"), "x\n");
     return worktree;
   });
+  const edit = (worktree: string) =>
+    fs.writeFileString(path.join(worktree, "tracked.txt"), "uncommitted work\n");
+  const edited = (worktree: string) =>
+    fs
+      .readFileString(path.join(worktree, "tracked.txt"))
+      .pipe(Effect.map((text) => text === "uncommitted work\n"));
+  const recordsDir = path.join(repo, ".git", "worktrees");
+  // Refuses anything outside this fixture's records, so a test never deletes a path git computed.
   const recordOf = (worktree: string) =>
-    git(worktree, "rev-parse", "--absolute-git-dir").pipe(Effect.map((out) => out.trim()));
+    git(worktree, "rev-parse", "--absolute-git-dir").pipe(
+      Effect.map((out) => out.trim()),
+      Effect.tap((record) =>
+        Effect.sync(() =>
+          assert.isTrue(record.startsWith(`${recordsDir}${path.sep}`), `record ${record}`),
+        ),
+      ),
+    );
   const listed = (worktree: string) =>
     git(repo, "worktree", "list", "--porcelain").pipe(
       Effect.map((out) => out.includes(`worktree ${worktree}\n`)),
@@ -61,10 +93,14 @@ const fixture = Effect.fn(function* () {
       worktreesRoots: [root],
       wait: Schedule.forever,
     }).pipe(Effect.provideService(FileSystem.FileSystem, options.fileSystem ?? fs));
+  const refusal = (
+    worktreePath: string,
+    options: { readonly force?: boolean; readonly fileSystem?: FileSystem.FileSystem } = {},
+  ) => Effect.result(remove(worktreePath, options)).pipe(Effect.map(failureDetail));
 
   /**
    * Stands in for Finder writing `.DS_Store` while a tree is deleted: the first `faults` deletes
-   * of the worktree or its `node_modules` delete, then a file reappears and the delete fails.
+   * of the worktree folder delete it, then a file reappears and the delete fails.
    */
   const writerDuringDelete = (worktree: string, faults: number) => {
     let left = faults;
@@ -72,7 +108,7 @@ const fixture = Effect.fn(function* () {
       ...fs,
       remove: (target, options) =>
         Effect.suspend(() =>
-          (target === worktree || target === path.join(worktree, "node_modules")) && left > 0
+          target === worktree && left > 0
             ? Effect.gen(function* () {
                 left--;
                 yield* fs.remove(target, options);
@@ -97,20 +133,23 @@ const fixture = Effect.fn(function* () {
     fs,
     path,
     git,
+    commit,
     tmp,
     repo,
-    root,
     project,
     addWorktree,
+    edit,
+    edited,
     recordOf,
     listed,
     remove,
+    refusal,
     writerDuringDelete,
   };
 });
 
 const failureDetail = <A, E>(result: Result.Result<A, E>) => {
-  assert.isTrue(Result.isFailure(result));
+  assert.isTrue(Result.isFailure(result), "expected a refusal");
   return Result.isFailure(result) ? String((result.failure as { detail?: string }).detail) : "";
 };
 
@@ -134,23 +173,33 @@ describe("removeWorktreeCompletely", () => {
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.live("finishes a folder whose git record is gone, and a record whose folder is gone", () =>
+  it.live("deletes a folder whose git record is gone only with force", () =>
     Effect.gen(function* () {
-      const { fs, path, project, addWorktree, recordOf, listed, remove, writerDuringDelete } =
-        yield* fixture();
-      // The state found on 2026-11-28: git dropped its record when its delete stopped partway.
-      const halfDone = yield* addWorktree("half-done");
-      yield* fs.remove(yield* recordOf(halfDone), { recursive: true });
-      const keep = yield* addWorktree("keep");
-      yield* remove(halfDone, { fileSystem: writerDuringDelete(halfDone, 1) });
-      assert.isFalse(yield* fs.exists(halfDone));
+      const f = yield* fixture();
+      const { fs, path, git, tmp, project } = f;
+      const keep = yield* f.addWorktree("keep");
 
-      const folderGone = yield* addWorktree("folder-gone");
-      const record = yield* recordOf(folderGone);
-      yield* fs.remove(folderGone, { recursive: true });
-      yield* remove(folderGone);
-      assert.isFalse(yield* fs.exists(record));
-      assert.isFalse(yield* listed(folderGone));
+      // The state found on 2026-11-28: git dropped its record when its delete stopped partway.
+      const halfDone = yield* f.addWorktree("half-done");
+      yield* f.edit(halfDone);
+      yield* fs.remove(yield* f.recordOf(halfDone), { recursive: true });
+      // A worktree made elsewhere, moved in, then pruned: `git worktree repair` could recover it.
+      const elsewhere = yield* f.addWorktree("moved", tmp);
+      yield* f.edit(elsewhere);
+      const moved = path.join(project, "moved");
+      yield* fs.rename(elsewhere, moved);
+      yield* git(f.repo, "worktree", "prune");
+
+      for (const target of [halfDone, moved]) {
+        const detail = yield* f.refusal(target);
+        assert.include(detail, "git can't tell whether it holds uncommitted work", target);
+        assert.include(detail, `removeWorktrees.ts --repo '${f.repo}'`, target);
+        assert.isTrue(yield* f.edited(target), target);
+      }
+      yield* f.remove(halfDone, { force: true, fileSystem: f.writerDuringDelete(halfDone, 1) });
+      yield* f.remove(moved, { force: true });
+      assert.isFalse(yield* fs.exists(halfDone));
+      assert.isFalse(yield* fs.exists(moved));
 
       // Another worktree is still in the project folder, so the folder stays.
       assert.isTrue(yield* fs.exists(path.join(keep, "tracked.txt")));
@@ -158,28 +207,71 @@ describe("removeWorktreeCompletely", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.live("refuses a copy of a live worktree even with force", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const live = yield* f.addWorktree("live");
+      yield* f.edit(live);
+      const copy = f.path.join(f.project, "copy");
+      yield* f.fs.copy(live, copy);
+
+      for (const force of [false, true])
+        assert.include(yield* f.refusal(copy, { force }), "not a working tree of this repository");
+      assert.isTrue(yield* f.edited(copy));
+      assert.isTrue(yield* f.edited(live));
+      assert.isTrue(yield* f.listed(live));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.live("removes a registered worktree without .git only with force, and never when locked", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const { fs, path, git, repo } = f;
+      const bare = yield* f.addWorktree("bare");
+      const bareRecord = yield* f.recordOf(bare);
+      yield* f.edit(bare);
+      yield* fs.remove(path.join(bare, ".git"));
+      const locked = yield* f.addWorktree("locked");
+      const lockedRecord = yield* f.recordOf(locked);
+      yield* git(repo, "worktree", "lock", locked);
+      yield* fs.remove(path.join(locked, ".git"));
+
+      assert.include(yield* f.refusal(bare), "is listed by git but has no .git");
+      assert.isTrue(yield* f.edited(bare));
+      assert.include(yield* f.refusal(locked, { force: true }), "is locked");
+      assert.isTrue(yield* fs.exists(path.join(locked, "tracked.txt")));
+      assert.isTrue(yield* fs.exists(lockedRecord));
+
+      yield* f.remove(bare, { force: true });
+      assert.isFalse(yield* fs.exists(bare));
+      assert.isFalse(yield* fs.exists(bareRecord));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.live("removes a record whose folder is gone", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const folderGone = yield* f.addWorktree("folder-gone");
+      const record = yield* f.recordOf(folderGone);
+      yield* f.fs.remove(folderGone, { recursive: true });
+      yield* f.remove(folderGone);
+      assert.isFalse(yield* f.fs.exists(record));
+      assert.isFalse(yield* f.listed(folderGone));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.live("refuses what is not a removable linked worktree of this repository", () =>
     Effect.gen(function* () {
-      const { fs, path, git, tmp, repo, project, addWorktree, recordOf, remove } = yield* fixture();
-      const dirty = yield* addWorktree("dirty");
-      yield* fs.writeFileString(path.join(dirty, "tracked.txt"), "uncommitted work\n");
-      const outside = yield* addWorktree("outside", tmp);
-      yield* fs.remove(yield* recordOf(outside), { recursive: true });
+      const f = yield* fixture();
+      const { fs, path, git, tmp, repo, project } = f;
+      const dirty = yield* f.addWorktree("dirty");
+      yield* f.edit(dirty);
+      const outside = yield* f.addWorktree("outside", tmp);
+      yield* fs.remove(yield* f.recordOf(outside), { recursive: true });
       const other = path.join(tmp, "other");
       yield* fs.makeDirectory(other);
       yield* git(other, "init", "-q", "-b", "main");
-      yield* git(
-        other,
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        "commit",
-        "-q",
-        "--allow-empty",
-        "-m",
-        "x",
-      );
+      yield* f.commit(other, "x");
       const foreign = path.join(project, "foreign");
       yield* git(other, "worktree", "add", "-q", "-b", "foreign", foreign);
       const plain = path.join(project, "plain");
@@ -192,28 +284,34 @@ describe("removeWorktreeCompletely", () => {
         [plain, "not a working tree of this repository"],
         [dirty, "contains modified or untracked files"],
       ] as const) {
-        assert.include(failureDetail(yield* Effect.result(remove(target))), expected, target);
+        assert.include(yield* f.refusal(target), expected, target);
         assert.isTrue(yield* fs.exists(target), target);
       }
-      assert.equal(yield* fs.readFileString(path.join(dirty, "tracked.txt")), "uncommitted work\n");
+      assert.isTrue(yield* f.edited(dirty));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.live("reports what is left after the last try, and a later removal finishes it", () =>
+  it.live("keeps git's record after the last try, so only a forced removal finishes it", () =>
     Effect.gen(function* () {
-      const { fs, addWorktree, listed, remove, writerDuringDelete } = yield* fixture();
-      const worktree = yield* addWorktree("stuck");
+      const f = yield* fixture();
+      const worktree = yield* f.addWorktree("stuck");
+      const record = yield* f.recordOf(worktree);
 
-      const detail = failureDetail(
-        yield* Effect.result(remove(worktree, { fileSystem: writerDuringDelete(worktree, 100) })),
-      );
+      const detail = yield* f.refusal(worktree, {
+        fileSystem: f.writerDuringDelete(worktree, 100),
+      });
       assert.include(detail, `failed to delete '${worktree}' after 6 tries`);
       assert.match(detail, /still there: .*node_modules\/\.pnpm\/\.DS_Store/);
-      assert.include(detail, "removing it again finishes the folder");
-      assert.isFalse(yield* listed(worktree));
+      assert.include(detail, "Git still lists it");
+      assert.include(detail, `--path '${worktree}' --yes`);
+      assert.isTrue(yield* f.listed(worktree));
+      assert.isTrue(yield* f.fs.exists(record));
 
-      yield* remove(worktree);
-      assert.isFalse(yield* fs.exists(worktree));
+      // The deleted tracked files read as changes, so upstream's checks refuse without force.
+      assert.include(yield* f.refusal(worktree), "contains modified or untracked files");
+      yield* f.remove(worktree, { force: true });
+      assert.isFalse(yield* f.fs.exists(worktree));
+      assert.isFalse(yield* f.listed(worktree));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

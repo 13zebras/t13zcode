@@ -18,6 +18,45 @@ const DEFAULT_WAIT = Schedule.exponential("250 millis");
 const LEFT_SHOWN = 10;
 const isGitCommandError = Schema.is(GitCommandError);
 
+// A missing folder resolves through its nearest existing parent, as git does.
+const realLocation: (
+  target: string,
+) => Effect.Effect<string, never, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(
+  function* (target) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const real = yield* fs.realPath(target).pipe(Effect.option);
+    if (Option.isSome(real)) return real.value;
+    const parent = path.dirname(target);
+    if (parent === target) return target;
+    return path.join(yield* realLocation(parent), path.basename(target));
+  },
+);
+
+/**
+ * A folder whose `.git` file names a record under `recordsDir` that no longer exists: what a
+ * removal leaves when git dropped its record and the delete stopped partway.
+ */
+export const isRecordGoneLeftover = Effect.fn("ForkWorktreeRemoval.isRecordGoneLeftover")(
+  function* (worktreePath: string, recordsDir: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const text = yield* fs.readFileString(path.join(worktreePath, ".git")).pipe(Effect.option);
+    const gitdir = Option.getOrUndefined(text)
+      ?.match(/^gitdir: (.+)$/m)?.[1]
+      ?.trim();
+    if (gitdir === undefined) return false;
+    const record = path.resolve(worktreePath, gitdir);
+    if ((yield* realLocation(path.dirname(record))) !== (yield* realLocation(recordsDir)))
+      return false;
+    return !(yield* fs.exists(record).pipe(Effect.orElseSucceed(() => true)));
+  },
+);
+
+/** The script command that removes one worktree, named in refusals that only force overrides. */
+const scriptCommand = (repo: string, worktreePath: string, path: Path.Path) =>
+  `node scripts/fork/removeWorktrees.ts --repo '${repo}' --worktrees '${path.dirname(worktreePath)}' --path '${worktreePath}' --yes`;
+
 export interface RemoveWorktreeInput<A, E, R> {
   readonly operation: string;
   /** Any checkout of the repository that owns the worktree. */
@@ -34,8 +73,9 @@ export interface RemoveWorktreeInput<A, E, R> {
 
 /**
  * Removes a worktree inside `worktreesRoots`, folder and git record. A delete that stops partway
- * is tried again without upstream's checks, which already passed. Elsewhere upstream's removal
- * runs unchanged. See FORK.md, "Removing worktrees completely".
+ * is tried again without upstream's checks, which already passed. It is never more eager than
+ * upstream: what upstream refuses without force, this refuses too. See FORK.md, "Removing
+ * worktrees completely".
  */
 export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWorktreeCompletely")(
   function* <A, E, R>(input: RemoveWorktreeInput<A, E, R>) {
@@ -50,18 +90,6 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
         detail,
         ...(cause === undefined ? {} : { cause }),
       });
-    // A missing folder resolves through its nearest existing parent, as git does.
-    const realLocation = (target: string): Effect.Effect<string> =>
-      fs.realPath(target).pipe(
-        Effect.catch(() => {
-          const parent = path.dirname(target);
-          return parent === target
-            ? Effect.succeed(target)
-            : realLocation(parent).pipe(
-                Effect.map((real) => path.join(real, path.basename(target))),
-              );
-        }),
-      );
     const inside = (parent: string, child: string) => {
       const relative = path.relative(parent, child);
       return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
@@ -93,6 +121,7 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
         Effect.mapError((cause) => fail(`fatal: '${input.cwd}' is not a git repository`, cause)),
       );
     const recordsDir = path.join(commonDir, "worktrees");
+    const repo = path.basename(commonDir) === ".git" ? path.dirname(commonDir) : commonDir;
 
     // Git's record of a worktree is the folder under `worktrees/` whose `gitdir` points at it.
     let record = Option.none<string>();
@@ -111,18 +140,6 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
     const gitEntry = yield* fs.stat(path.join(worktreePath, ".git")).pipe(
       Effect.map((info) => info.type),
       Effect.orElseSucceed(() => null),
-    );
-    // A `.git` file still names the record git dropped when its delete stopped partway.
-    const pointsIntoRecords = yield* fs.readFileString(path.join(worktreePath, ".git")).pipe(
-      Effect.flatMap((text) => {
-        const gitdir = /^gitdir: (.+)$/m.exec(text)?.[1];
-        return gitdir === undefined
-          ? Effect.succeed(false)
-          : realLocation(path.dirname(path.resolve(worktreePath, gitdir.trim()))).pipe(
-              Effect.map((parent) => parent === recordsDir),
-            );
-      }),
-      Effect.orElseSucceed(() => false),
     );
 
     // Helpers below share the removal's span.
@@ -158,15 +175,27 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
           ),
         ),
       );
-    const dropRecord = Effect.fnUntraced(function* (adminDir: string) {
+    const refuseIfLocked = Effect.fnUntraced(function* (adminDir: string) {
       if (yield* fs.exists(path.join(adminDir, "locked")).pipe(Effect.orElseSucceed(() => true)))
         return yield* fail(`fatal: git's record '${adminDir}' is locked; unlock it first`);
+    });
+    const dropRecord = Effect.fnUntraced(function* (adminDir: string) {
+      yield* refuseIfLocked(adminDir);
       yield* fs
         .remove(adminDir, { recursive: true, force: true })
         .pipe(
           Effect.mapError((cause) => fail(`failed to delete git's record '${adminDir}'`, cause)),
         );
     });
+    // Without a usable record git can't tell what the folder holds, so it counts as changed.
+    const refuseUnlessForced = (what: string) =>
+      input.force
+        ? Effect.void
+        : Effect.fail(
+            fail(
+              `fatal: '${worktreePath}' ${what}, so git can't tell whether it holds uncommitted work; remove it with force, or run: ${scriptCommand(repo, worktreePath, path)}`,
+            ),
+          );
     // Lets git tidy its records; it also gives the caller the result of a git command.
     const prune = input.run([`--git-dir=${commonDir}`, "worktree", "prune"], commonDir);
     const deleteLeftovers = fs.remove(worktreePath, { recursive: true, force: true }).pipe(
@@ -177,8 +206,10 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
     );
 
     let result: A;
-    if (folderExists && Option.isSome(record) && gitEntry !== null) {
-      const adminDir = record.value;
+    if (!folderExists) {
+      if (Option.isSome(record)) yield* dropRecord(record.value);
+      result = yield* prune;
+    } else if (Option.isSome(record) && gitEntry !== null) {
       const isDeleteFailure = (error: unknown) =>
         isGitCommandError(error) &&
         error.command === "git worktree remove" &&
@@ -191,36 +222,35 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
           }),
         ),
         Effect.retry({ schedule: wait, times: RETRIES, while: isDeleteFailure }),
-        // Like git, give up the record once deleting began, so a later removal finishes the folder.
+        // Upstream keeps the record and `.git`, so git still lists what is left.
         Effect.catchIf(isDeleteFailure, (error) =>
-          Effect.gen(function* () {
-            const dropped = yield* dropRecord(adminDir).pipe(Effect.isSuccess);
-            return yield* Effect.flatMap(
-              deleteFailure(
-                error,
-                dropped ? ". Git no longer lists it; removing it again finishes the folder" : "",
-              ),
-              Effect.fail,
-            );
-          }),
+          Effect.flatMap(
+            deleteFailure(
+              error,
+              `. Git still lists it, with the deleted files as changes, so only a forced removal finishes it: remove it with force, or run: ${scriptCommand(repo, worktreePath, path)}`,
+            ),
+            Effect.fail,
+          ),
         ),
       );
-    } else if (folderExists && gitEntry === "Directory" && Option.isNone(record)) {
+    } else if (Option.isSome(record)) {
+      yield* refuseIfLocked(record.value);
+      yield* refuseUnlessForced("is listed by git but has no .git");
+      yield* deleteLeftovers;
+      yield* dropRecord(record.value);
+      result = yield* prune;
+    } else if (gitEntry === "Directory") {
       return yield* fail(
         `fatal: '${worktreePath}' is a main checkout or a clone, not a linked worktree`,
       );
-    } else if (
-      folderExists &&
-      (Option.isSome(record) || (gitEntry === "File" && pointsIntoRecords))
-    ) {
+    } else if (yield* isRecordGoneLeftover(worktreePath, recordsDir)) {
+      yield* refuseUnlessForced(
+        "is a worktree folder whose git record is gone (a removal that stopped partway leaves one)",
+      );
       yield* deleteLeftovers;
-      if (Option.isSome(record)) yield* dropRecord(record.value);
       result = yield* prune;
-    } else if (folderExists) {
-      return yield* fail(`fatal: '${worktreePath}' is not a working tree of this repository`);
     } else {
-      if (Option.isSome(record)) yield* dropRecord(record.value);
-      result = yield* prune;
+      return yield* fail(`fatal: '${worktreePath}' is not a working tree of this repository`);
     }
 
     const parent = path.dirname(worktreePath);

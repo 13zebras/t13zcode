@@ -13,9 +13,11 @@ import * as Schema from "effect/Schema";
 import { Command, Flag } from "effect/cli";
 
 import {
+  isRecordGoneLeftover,
   makeGitExecute,
   removeWorktreeCompletely,
 } from "../../apps/server/src/fork/worktreeRemoval.ts";
+import { ORPHAN_WORKTREE_GRACE_MS } from "../../apps/server/src/storageCleanup.ts";
 
 export interface RemoveWorktreesInput {
   /** Any checkout of the repository. */
@@ -31,7 +33,8 @@ export interface RemoveWorktreesInput {
 
 export interface Outcome {
   readonly path: string;
-  readonly outcome: "would remove" | "removed" | "skipped" | "failed";
+  /** A leftover is a folder whose git record is gone; only `--path` removes it. */
+  readonly outcome: "would remove" | "removed" | "skipped" | "leftover" | "failed";
   readonly reason: string;
 }
 
@@ -68,24 +71,44 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
   if (common.exitCode !== 0)
     return yield* new RemoveWorktreesError({ detail: `${repo} is not a git repository.` });
   const recordsDir = path.join(yield* real(path.resolve(repo, common.stdout.trim())), "worktrees");
+  const baseTip = (yield* git(
+    repo,
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `${input.base}^{commit}`,
+  )).stdout.trim();
+  if (input.merged && baseTip === "")
+    return yield* new RemoveWorktreesError({ detail: `${input.base} is not a branch of ${repo}.` });
+  const now = Date.now();
 
-  // `git worktree list` names each registered worktree with its commit.
-  const registered = new Map<string, string>();
+  // `git worktree list` names each registered worktree with its commit, and marks detached ones.
+  const registered = new Map<string, { head: string; detached: boolean }>();
   let current: string | undefined;
   for (const line of (yield* git(repo, "worktree", "list", "--porcelain")).stdout.split("\n")) {
-    if (line.startsWith("worktree ")) current = yield* real(line.slice("worktree ".length));
-    else if (line.startsWith("HEAD ") && current !== undefined)
-      registered.set(current, line.slice("HEAD ".length));
+    if (line.startsWith("worktree ")) {
+      current = yield* real(line.slice("worktree ".length));
+      registered.set(current, { head: "", detached: false });
+    } else if (current !== undefined && line.startsWith("HEAD "))
+      registered.get(current)!.head = line.slice("HEAD ".length);
+    else if (current !== undefined && line === "detached") registered.get(current)!.detached = true;
   }
 
+  // `force` is set only for a worktree named by `--path`, whose dry run said what `--yes` discards.
   const describe = Effect.fnUntraced(function* (target: string) {
-    const skip = (reason: string): Outcome => ({ path: target, outcome: "skipped", reason });
-    const remove = (reason: string): Outcome => ({ path: target, outcome: "would remove", reason });
+    const plan = (outcome: Outcome["outcome"], reason: string, force = false) => ({
+      path: target,
+      outcome,
+      reason,
+      force,
+    });
+    const skip = (reason: string) => plan("skipped", reason);
+    const remove = (reason: string, force = false) => plan("would remove", reason, force);
     if (!inside(folder, target)) return skip("outside the worktrees folder");
-    const head = registered.get(target);
+    const entry = registered.get(target);
     const exists = yield* fs.exists(target).pipe(Effect.orElseSucceed(() => true));
-    if (head !== undefined && !exists) return remove("folder already gone; git's record is left");
-    if (head !== undefined) {
+    if (entry !== undefined && !exists) return remove("folder already gone; git's record is left");
+    if (entry !== undefined) {
       const status = yield* git(
         target,
         "-c",
@@ -93,25 +116,36 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
         "status",
         "--porcelain",
       );
-      if (status.exitCode !== 0 || status.stdout !== "") return skip("has uncommitted changes");
-      if (!input.merged) return remove("asked for");
-      const merged = yield* git(repo, "merge-base", "--is-ancestor", head, input.base);
-      return merged.exitCode === 0
-        ? remove(`merged into ${input.base}`)
-        : skip(`not merged into ${input.base}`);
+      const changed = status.stdout.split("\n").filter(Boolean).length;
+      const changes =
+        status.exitCode !== 0
+          ? "git can't read its status, so it may hold uncommitted work"
+          : changed > 0
+            ? `has uncommitted changes (${changed} ${changed === 1 ? "file" : "files"})`
+            : null;
+      if (!input.merged)
+        return changes === null
+          ? remove("asked for")
+          : remove(`${changes}; --yes discards them`, true);
+      if (changes !== null) return skip(changes);
+      if (entry.detached) return skip("detached; it has no branch to check");
+      if (entry.head === baseTip) return skip(`no commits of its own; it may be new`);
+      const merged = yield* git(repo, "merge-base", "--is-ancestor", entry.head, input.base);
+      if (merged.exitCode !== 0) return skip(`not merged into ${input.base}`);
+      // Storage cleanup's grace period for orphans: a folder this new may have an agent starting.
+      const modified = yield* fs.stat(target).pipe(
+        Effect.map((info) => Option.getOrNull(info.mtime)?.getTime() ?? now),
+        Effect.orElseSucceed(() => now),
+      );
+      if (modified > now - ORPHAN_WORKTREE_GRACE_MS)
+        return skip("changed in the last hour; it may be in use");
+      return remove(`merged into ${input.base}`);
     }
-    // A removal that stopped partway: the `.git` file names a record git already dropped.
-    const gitdir = yield* fs.readFileString(path.join(target, ".git")).pipe(
-      Effect.map((text) => /^gitdir: (.+)$/m.exec(text)?.[1]?.trim()),
-      Effect.orElseSucceed(() => undefined),
-    );
-    if (gitdir !== undefined) {
-      const record = path.resolve(target, gitdir);
-      if (
-        (yield* real(path.dirname(record))) === recordsDir &&
-        !(yield* fs.exists(record).pipe(Effect.orElseSucceed(() => true)))
-      )
-        return remove("git's record is already gone; only leftovers remain");
+    if (yield* isRecordGoneLeftover(target, recordsDir)) {
+      const reason = "git's record is gone, so it may hold uncommitted work";
+      return input.merged
+        ? plan("leftover", `${reason}; remove it with --path`)
+        : remove(`${reason}; --yes discards it`, true);
     }
     return exists ? skip("not a worktree of this repository") : skip("nothing there");
   });
@@ -140,7 +174,7 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
 
   const outcomes: Outcome[] = [];
   for (const target of targets) {
-    const planned = yield* describe(target);
+    const { force, ...planned } = yield* describe(target);
     if (planned.outcome !== "would remove" || !input.yes) {
       outcomes.push(planned);
       continue;
@@ -150,7 +184,7 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
         operation: "removeWorktrees",
         cwd: repo,
         worktreePath: target,
-        force: false,
+        force,
         execute,
         run: (args, cwd) => execute({ operation: "removeWorktrees", cwd, args }),
         worktreesRoots: [path.dirname(folder)],
@@ -173,11 +207,15 @@ const command = Command.make(
       Flag.withDescription("The project's worktrees folder, such as ~/.t3/worktrees/<project>."),
     ),
     path: Flag.String("path").pipe(
-      Flag.withDescription("Remove this one worktree."),
+      Flag.withDescription(
+        "Remove this one worktree. With --yes this discards its uncommitted changes; the dry run lists them.",
+      ),
       Flag.optional,
     ),
     merged: Flag.Boolean("merged").pipe(
-      Flag.withDescription("Remove every worktree whose commit is in --base."),
+      Flag.withDescription(
+        "Remove every clean worktree whose own commits are in --base and that has not changed in the last hour.",
+      ),
       Flag.withDefault(false),
     ),
     base: Flag.String("base").pipe(
@@ -192,8 +230,16 @@ const command = Command.make(
   (input) =>
     Effect.gen(function* () {
       const outcomes = yield* removeWorktrees(input);
-      for (const { outcome, path, reason } of outcomes)
+      const leftovers = outcomes.filter((entry) => entry.outcome === "leftover");
+      for (const { outcome, path, reason } of outcomes.filter(
+        (entry) => !leftovers.includes(entry),
+      ))
         yield* Console.log(`${outcome.padEnd(12)} ${path}  (${reason})`);
+      if (leftovers.length > 0)
+        yield* Console.log(
+          "\nLeftovers git no longer lists. Check each, then remove it with --path:",
+        );
+      for (const { path, reason } of leftovers) yield* Console.log(`  ${path}  (${reason})`);
       if (outcomes.length === 0) yield* Console.log("Nothing to remove.");
       if (!input.yes && outcomes.some((entry) => entry.outcome === "would remove"))
         yield* Console.log("Dry run: nothing was removed. Add --yes to remove.");
