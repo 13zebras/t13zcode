@@ -26,6 +26,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.remoteEnvironments, ["linked-environments-beta", "linked-environments"]],
   [forkPolicy.previewTunnel, ["preview-tunnel"]],
   [forkPolicy.networkAccess, ["network-access"]],
+  [forkPolicy.mcpForOtherApps, ["mcp-url"]],
   [forkPolicy.updateTrackSwitch, ["update-track"]],
   [forkPolicy.voice, ["keybinding-composer.dictation"]],
   [forkPolicy.devices, ["simlock-hosts"]],

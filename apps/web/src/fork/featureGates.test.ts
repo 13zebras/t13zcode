@@ -24,6 +24,7 @@ describe("fork feature gates", () => {
     expect(forkShowsSetting("network-access")).toBe(forkPolicy.networkAccess);
     expect(forkShowsSetting("update-track")).toBe(forkPolicy.updateTrackSwitch);
     expect(forkShowsSetting("mobile-app")).toBe(forkPolicy.mobileApp);
+    expect(forkShowsSetting("mcp-url")).toBe(forkPolicy.mcpForOtherApps);
     expect(forkShowsSetting("theme")).toBe(true);
     expect(forkShowsSetting(undefined)).toBe(true);
   });
