@@ -411,7 +411,7 @@ export const make = Effect.gen(function* () {
     const requests: Array<UsageAccessRequest> = [];
     for (const driver of BUILT_IN_USAGE_DRIVERS) {
       const reader = driver.usage;
-      if (reader === undefined) continue;
+      if (reader === undefined || !forkReadsUsageOf(driver)) continue;
       for (const instance of yield* usageInstances(driver, settings, "unasked")) {
         const paths =
           reader.kind === "transcripts"
