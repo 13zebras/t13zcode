@@ -486,7 +486,42 @@ export function extractHosts(text: string): string[] {
 }
 
 const NETWORK_CALL =
-  /\bfetch\s*\(|\bnew\s+WebSocket\s*\(|\bnew\s+EventSource\s*\(|\bHttpClient\b|\bhttps?\.(?:request|get)\s*\(|(?:from|require\()\s*["'](?:node:)?https?["']|\baxios\b|\bundici\b/;
+  /\bfetch\s*\(|\bnew\s+WebSocket\s*\(|\bnew\s+EventSource\s*\(|\bHttpClient\w*\b|\bhttps?\.(?:request|get)\s*\(|(?:from|require\()\s*["'](?:node:)?https?["']|\baxios\b|\bundici\b|\bsendBeacon\b|\bXMLHttpRequest\b|\bnet\.(?:request|fetch)\s*\(/;
+
+const DEPENDENCY_FIELDS = [
+  "dependencies",
+  "devDependencies",
+  "optionalDependencies",
+  "peerDependencies",
+] as const;
+
+/** Every dependency at a revision, keyed `<package.json>: <name> (<field>)`, plus pnpm catalog entries. */
+function dependencies(git: Git, rev: string): Map<string, string> {
+  const found = new Map<string, string>();
+  const manifests = git
+    .lines(["ls-tree", "-r", "--name-only", rev])
+    .filter((path) => /(?:^|\/)package\.json$/.test(path) && !path.startsWith(".repos/"));
+  for (const path of manifests) {
+    let manifest: Partial<Record<string, Record<string, string>>>;
+    try {
+      manifest = JSON.parse(git.show(rev, path) ?? "{}");
+    } catch {
+      continue;
+    }
+    for (const field of DEPENDENCY_FIELDS) {
+      for (const [name, version] of Object.entries(manifest[field] ?? {})) {
+        found.set(`${path}: ${name} (${field})`, version);
+      }
+    }
+  }
+  const catalog = /^catalog:\n((?:(?:  .*|\s*#.*)?\n)*)/m.exec(
+    git.show(rev, "pnpm-workspace.yaml") ?? "",
+  );
+  for (const match of (catalog?.[1] ?? "").matchAll(/^ {2}"?([^"#:\s][^":]*)"?:\s*(.+)$/gm)) {
+    found.set(`pnpm-workspace.yaml: ${match[1]} (catalog)`, match[2]!.trim());
+  }
+  return found;
+}
 
 interface AddedLine {
   readonly path: string;
@@ -606,6 +641,8 @@ interface Report {
   readonly workflowsNotInForkMd: ReadonlyArray<string>;
   readonly newHosts: ReadonlyArray<{ host: string; at: string }>;
   readonly newNetworkCalls: ReadonlyArray<string>;
+  /** Dependencies upstream added or changed: `where: name (field) from -> to`. */
+  readonly newDependencies: ReadonlyArray<string>;
   readonly newSettingsIds: ReadonlyArray<string>;
   readonly newPaletteItems: ReadonlyArray<string>;
   readonly newRoutes: ReadonlyArray<string>;
@@ -616,7 +653,7 @@ interface Report {
   readonly tableMissing: ReadonlyArray<string>;
   readonly tableExtra: ReadonlyArray<string>;
   readonly staleReferences: ReadonlyArray<StaleReference>;
-  /** Web browser tests to run: the fork's own, ones it changed, and ones beside files it changed. */
+  /** Web browser tests to run, relative to apps/web: the fork's own, ones it changed, and ones beside files it changed. */
   readonly browserTests: ReadonlyArray<string>;
 }
 
@@ -627,7 +664,7 @@ function report(
   const git = gitIn(repo);
   const { from, to, branch, before } = options;
   const addedFiles = (paths: ReadonlyArray<string>) =>
-    git.lines(["diff", "--name-only", "--diff-filter=A", from, to, "--", ...paths]);
+    git.lines(["diff", "--name-only", "--no-renames", "--diff-filter=A", from, to, "--", ...paths]);
 
   const workflows = git.lines(["ls-tree", "-r", "--name-only", branch, "--", ".github/workflows"]);
   const forkMd = git.show(branch, "FORK.md") ?? "";
@@ -637,7 +674,18 @@ function report(
   });
 
   const added = parseAddedLines(
-    git.out(["diff", "-U0", "--no-color", "--diff-filter=AM", from, to, "--", "apps", "packages"]),
+    git.out([
+      "diff",
+      "-U0",
+      "--no-color",
+      "--no-renames",
+      "--diff-filter=AM",
+      from,
+      to,
+      "--",
+      "apps",
+      "packages",
+    ]),
   ).filter((line) => isAppCode(line.path));
   const oldHosts = new Set<string>();
   const grep = git.run([
@@ -666,6 +714,12 @@ function report(
   const newNetworkCalls = added
     .filter((line) => NETWORK_CALL.test(line.text))
     .map((line) => `${line.path}:${line.line}  ${line.text.trim().slice(0, 140)}`);
+
+  const oldDependencies = dependencies(git, from);
+  const newDependencies = [...dependencies(git, to)]
+    .filter(([key, version]) => oldDependencies.get(key) !== version)
+    .map(([key, version]) => `${key} ${oldDependencies.get(key) ?? "(new)"} -> ${version}`)
+    .sort();
 
   const names = (pattern: RegExp, paths: ReadonlyArray<string>) =>
     setDifference(grepNames(git, to, pattern, paths), grepNames(git, from, pattern, paths));
@@ -702,7 +756,8 @@ function report(
         path.includes("/fork/") ||
         forkChanged.includes(path) ||
         [...besideChanged].some((prefix) => path.startsWith(prefix)),
-    );
+    )
+    .map((path) => path.slice("apps/web/".length));
 
   return {
     from,
@@ -714,6 +769,7 @@ function report(
       .map(([host, at]) => ({ host, at }))
       .sort((a, b) => a.host.localeCompare(b.host)),
     newNetworkCalls,
+    newDependencies,
     newSettingsIds: names(/^\s+id: "([^"]+)",/gm, [
       "apps/web/src/components/settings/settingsSearch.ts",
     ]),
@@ -749,6 +805,7 @@ function printReport(result: Report) {
     result.newHosts.map(({ host, at }) => `${host}  (${at})`),
   );
   section("New network call sites in app code", result.newNetworkCalls);
+  section("New or changed dependencies", result.newDependencies);
   section("New settings ids", result.newSettingsIds);
   section("New palette items", result.newPaletteItems);
   section("New routes", result.newRoutes);
@@ -757,7 +814,7 @@ function printReport(result: Report) {
   section("New packages", result.newPackages);
   section("New provider drivers", result.newProviderDrivers);
   section(
-    "Browser tests to run (cd apps/web && vp test run --project browser <files>)",
+    "Browser tests to run (paths relative to apps/web; run them from apps/web)",
     result.browserTests,
   );
   section("Touched upstream files missing from FORK.md's table", result.tableMissing);
