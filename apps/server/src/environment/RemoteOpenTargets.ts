@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { forkFindsRemoteOpenTargets } from "../fork/tailscale.ts";
 import { makeStaleWhileRevalidate } from "./staleWhileRevalidate.ts";
 
 const SSH_PORT = 22;
@@ -25,6 +26,8 @@ export const make = Effect.gen(function* () {
   const net = yield* NetService.NetService;
 
   const discoverTargets = Effect.gen(function* () {
+    // Fork hook: without network access no client needs these, so `tailscale` never runs.
+    if (!forkFindsRemoteOpenTargets) return [];
     // Check both loopback families: sshd can be bound IPv6-only.
     const sshdListening = yield* Effect.zipWith(
       net.hasListenerOnHost(SSH_PORT, "127.0.0.1"),
