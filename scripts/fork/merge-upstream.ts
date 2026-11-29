@@ -93,6 +93,8 @@ interface PreflightResult {
   readonly tag?: string;
   readonly commit?: string;
   readonly behind?: number;
+  /** The upstream commit main last merged: `report --from`. */
+  readonly base?: string;
   readonly branch?: string;
   /** Earlier nights' branches not in `main`: reported, never reused. */
   readonly unfinishedBranches: ReadonlyArray<string>;
@@ -165,7 +167,8 @@ export function preflight(repo: string): PreflightResult {
     });
   }
   const behind = Number(git.out(["rev-list", "--count", `main..${commit}`]).trim());
-  return { status: "go", ...found, behind, branch, unfinishedBranches };
+  const base = git.out(["merge-base", "main", commit]).trim();
+  return { status: "go", ...found, behind, base, branch, unfinishedBranches };
 }
 
 // GT catalogs: one top-level key per line at two spaces; a JSX entry's value runs over the
@@ -574,6 +577,8 @@ interface Report {
   readonly tableMissing: ReadonlyArray<string>;
   readonly tableExtra: ReadonlyArray<string>;
   readonly staleReferences: ReadonlyArray<StaleReference>;
+  /** Web browser tests to run: the fork's own, ones it changed, and ones beside files it changed. */
+  readonly browserTests: ReadonlyArray<string>;
 }
 
 function report(
@@ -643,6 +648,22 @@ function report(
     ":!.github/workflows/fork-*",
   ]);
   const table = forkTableFiles(forkMd);
+  const forkChanged = git.lines(["diff", "--name-only", `${to}...${branch}`, "--", "apps/web"]);
+  const besideChanged = new Set(
+    forkChanged.map((path) => {
+      const name = NodePath.posix.basename(path);
+      return `${NodePath.posix.dirname(path)}/${name.split(".")[0]}.`;
+    }),
+  );
+  const browserTests = git
+    .lines(["ls-tree", "-r", "--name-only", branch, "--", "apps/web"])
+    .filter((path) => /\.browser\.test\.tsx?$/.test(path))
+    .filter(
+      (path) =>
+        path.includes("/fork/") ||
+        forkChanged.includes(path) ||
+        [...besideChanged].some((prefix) => path.startsWith(prefix)),
+    );
 
   return {
     from,
@@ -669,6 +690,7 @@ function report(
     ),
     tableMissing: setDifference(touched, table),
     tableExtra: setDifference(table, touched),
+    browserTests,
     staleReferences: staleReferences(git.show(before, "FORK.md") ?? "", forkMd, (side, path) =>
       git.show(side === "before" ? before : branch, path),
     ),
@@ -695,6 +717,10 @@ function printReport(result: Report) {
   section("New MCP tools", result.newMcpTools);
   section("New packages", result.newPackages);
   section("New provider drivers", result.newProviderDrivers);
+  section(
+    "Browser tests to run (cd apps/web && vp test run --project browser <files>)",
+    result.browserTests,
+  );
   section("Touched upstream files missing from FORK.md's table", result.tableMissing);
   section("FORK.md table rows the fork no longer touches", result.tableExtra);
   section(
