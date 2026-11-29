@@ -19,6 +19,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { ProjectFolderName } from "./ProjectFolderName";
 import { ThreadRowDetailsRow } from "./ThreadRowDetailsRow";
 
 // The socket is the only fake layer.
@@ -125,5 +126,29 @@ describe("project-organised sidebar", () => {
       screen.getByTestId("sidebar-project-folder-name").filter({ hasText: title });
     await expect.element(name("lettered")).toHaveAttribute("data-name-color", "violet");
     await expect.element(name("smiley")).toHaveAttribute("data-name-color", "neutral");
+  });
+
+  it("colours a folder name like a member's icon when the folder shows that icon", async () => {
+    const lettered = {
+      environmentId: EnvironmentId.make("remote"),
+      title: "member",
+      workspaceRoot: "/projects/member",
+      projectIcon: { kind: "monogram", text: "MB", color: "teal" },
+    } as const;
+    await using screen = await render(
+      <ProjectFolderName
+        project={{
+          environmentId: EnvironmentId.make("local"),
+          title: "plain",
+          workspaceRoot: "/projects/plain",
+        }}
+        name="plain"
+        fallbackProjects={[lettered]}
+      />,
+    );
+
+    await expect
+      .element(screen.getByTestId("sidebar-project-folder-name"))
+      .toHaveAttribute("data-name-color", "teal");
   });
 });

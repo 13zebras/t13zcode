@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
 
 import type { ProjectFaviconProject } from "~/components/ProjectFavicon";
 import { cn } from "~/lib/utils";
@@ -8,8 +9,16 @@ import { projectNameColor } from "./projectNameColor";
 
 const NEUTRAL_NAME_CLASS_NAME = "text-sidebar-foreground/90";
 
+type ProjectFolderNameProps = {
+  project: ProjectFaviconProject;
+  name: string;
+  /** The same fallbacks the folder's `ProjectFavicon` gets, walked the same way. */
+  fallbackProjects?: ReadonlyArray<ProjectFaviconProject>;
+  monogramTitle?: string;
+};
+
 /** A project folder's name, in its icon's colour (see `projectNameColor`). */
-export function ProjectFolderName(props: { project: ProjectFaviconProject; name: string }) {
+export function ProjectFolderName(props: ProjectFolderNameProps) {
   if (props.project.projectIcon) {
     return <Name name={props.name} color={projectNameColor(props.project, null)} />;
   }
@@ -17,7 +26,7 @@ export function ProjectFolderName(props: { project: ProjectFaviconProject; name:
 }
 
 // Reads the same cached atom as the folder's `ProjectFavicon`, so it fetches nothing new.
-function AutomaticProjectFolderName(props: { project: ProjectFaviconProject; name: string }) {
+function AutomaticProjectFolderName(props: ProjectFolderNameProps) {
   const { project } = props;
   const faviconUrl = useAtomValue(
     projectFaviconUrlAtom({
@@ -26,7 +35,24 @@ function AutomaticProjectFolderName(props: { project: ProjectFaviconProject; nam
       faviconPath: project.faviconPath,
     }),
   );
-  return <Name name={props.name} color={projectNameColor(project, faviconUrl)} />;
+  const monogramTitle = props.monogramTitle ?? project.title;
+  const [nextProject, ...laterProjects] = props.fallbackProjects ?? [];
+  if (nextProject && (!faviconUrl || isProjectFaviconFallbackUrl(faviconUrl))) {
+    return (
+      <ProjectFolderName
+        project={nextProject}
+        name={props.name}
+        fallbackProjects={laterProjects}
+        monogramTitle={monogramTitle}
+      />
+    );
+  }
+  return (
+    <Name
+      name={props.name}
+      color={projectNameColor({ ...project, title: monogramTitle }, faviconUrl)}
+    />
+  );
 }
 
 function Name(props: { name: string; color: ReturnType<typeof projectNameColor> }) {

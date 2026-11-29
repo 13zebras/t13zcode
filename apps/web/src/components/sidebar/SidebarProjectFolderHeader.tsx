@@ -97,7 +97,11 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
           className="size-4 shrink-0"
         />
-        <ProjectFolderName project={group} name={group.displayName} />
+        <ProjectFolderName
+          project={group}
+          name={group.displayName}
+          fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
+        />
         {dot ? (
           <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
             <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
