@@ -853,6 +853,7 @@ interface Reviewed {
 export function land(repo: string, { branch, tip, commit, tag }: Reviewed): LandResult {
   const git = gitIn(repo);
   const stop = (reason: string): LandResult => ({ status: "stop", reason });
+  if (!OBJECT_ID.test(tip)) return stop(`--tip must be the full sha from PASS, not ${tip}.`);
   if (!git.ok(["rev-parse", "--quiet", "--verify", `refs/heads/${branch}`]))
     return stop(`There is no branch ${branch}.`);
   const current = git.run(["symbolic-ref", "--quiet", "--short", "HEAD"]).stdout.trim();

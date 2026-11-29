@@ -247,16 +247,28 @@ describe("report helpers", () => {
 
 function makeRepos() {
   const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t13z-merge-upstream-"));
-  const previous = process.env.GIT_CONFIG_GLOBAL;
   const globalConfig = NodePath.join(root, "gitconfig");
   NodeFS.writeFileSync(
     globalConfig,
     "[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n",
   );
-  process.env.GIT_CONFIG_GLOBAL = globalConfig;
+  // Git must never leave the throwaway root for a real repository: not by walking
+  // up from a fixture whose `git init` failed, nor through a variable a hook set.
+  const environment = {
+    GIT_CONFIG_GLOBAL: globalConfig,
+    GIT_CEILING_DIRECTORIES: root,
+    GIT_DIR: undefined,
+    GIT_WORK_TREE: undefined,
+    GIT_INDEX_FILE: undefined,
+  };
+  const previous = Object.keys(environment).map((name) => [name, process.env[name]] as const);
+  const setEnvironment = (name: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  };
+  for (const [name, value] of Object.entries(environment)) setEnvironment(name, value);
   onTestFinished(() => {
-    if (previous === undefined) delete process.env.GIT_CONFIG_GLOBAL;
-    else process.env.GIT_CONFIG_GLOBAL = previous;
+    for (const [name, value] of previous) setEnvironment(name, value);
     NodeFS.rmSync(root, { recursive: true, force: true });
   });
   const dir = (name: string) => {
@@ -472,6 +484,11 @@ describe("land in throwaway repositories", () => {
         return reviewed;
       },
       "changed after review",
+    ],
+    [
+      "the tip is not a full sha",
+      ({ reviewed }) => ({ ...reviewed, tip: reviewed.tip.slice(0, 12) }),
+      "must be the full sha from PASS",
     ],
     [
       "the branch lacks the upstream commit",

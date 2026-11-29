@@ -11,5 +11,6 @@ Run the checks with `TMPDIR` set to its real path, `TMPDIR=$(cd "$TMPDIR" && pwd
 | `packages/ssh/src/tunnel.test.ts`                          | ssh tunnel scripts > names missing gzip after verifying with sha256sum                                               | Also fails on `main` here, 2026-11-28                                                            |
 | `packages/ssh/src/tunnel.test.ts`                          | ssh tunnel scripts > names missing gzip after verifying with shasum                                                  | Also fails on `main` here, 2026-11-28                                                            |
 | `apps/server/src/provider/AntigravityInstallation.test.ts` | Antigravity installation > explains that the linux-arm64 runtime needs 4 KiB pages when it aborts on a 16 KiB kernel | Fails on `main` here when the file is run alone, 2026-11-29; did not fail inside `check:changed` |
+| `apps/server/src/vcs/GitVcsDriverCore.test.ts`             | runs background Git in its own lane so user commands never queue behind it                                           | Fails on `main` here when the file is run alone, 2026-11-29; failed in one `check:changed` run   |
 
 Add a row only after the test is seen failing on `main` on this Mac, outside the sandbox, with the date. Remove a row once it passes.

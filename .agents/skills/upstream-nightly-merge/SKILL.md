@@ -31,6 +31,7 @@ node scripts/fork/merge-upstream.ts preflight --json
 - Exit 10: the night ends with "nothing to do".
 - Exit 20: stop, using its `reason`.
 - Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
+- Any other exit: the script itself failed. Stop, quoting its stderr.
 
 Whatever the exit, if `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches.
 
@@ -56,7 +57,13 @@ Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you. Th
   Then `t3_thread_send` this to the doer's thread: "Install done. Continue with phase 2." It returns a new `taskId`; keep that one.
 
 - **`PHASE 1 STOPPED:`**: stop, using the doer's reason.
-- **Phase 2 report**: if it names a stop condition (below), stop. Otherwise note its merge commit and go to step 3.
+- **Phase 2 report**: if it names a stop condition (below), stop. Otherwise note its merge commit and run this:
+
+  ```sh
+  git -C <worktree> log --first-parent --format='%(trailers:key=Upstream-Nightly,valueonly)' <main>..HEAD
+  ```
+
+  One line must equal `<tag>`. If none does, `land` will refuse in step 5: send that to the doer to fix first. This is not a review round. Then go to step 3.
 
 Any other ending is a stop: an error, a message without one of these, or a question.
 
@@ -70,14 +77,14 @@ cd <worktree> && node scripts/fork/merge-upstream.ts report --from <base> --to <
 cd <worktree>/apps/web && printf '%s\n' <every path under "Browser tests to run"> | TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" xargs ../../node_modules/.bin/vp test run
 ```
 
-`TMPDIR` must be its real path, or three UsageService tests fail on macOS. The report prints browser test paths relative to `apps/web`, which is where the third line runs. zsh does not split a variable into words, so pass the paths through `printf` and `xargs` as shown.
+`TMPDIR` must be its real path, or three UsageService tests fail on macOS. The report prints browser test paths relative to `apps/web`, which is where the third line runs; skip that line when the report lists none. zsh does not split a variable into words, so pass the paths through `printf` and `xargs` as shown.
 
 Compare every failing test with `scripts/fork/known-test-failures.md`. Any other failure is a stop.
 
 In the report:
 
 - A **new workflow file** is a stop, whatever the doer decided.
-- **New hosts**, **new dependencies**, **new packages** and **new provider drivers** must each match a decision in the doer's report.
+- **New hosts**, **new dependencies**, **new packages** and **new provider drivers** must each match a decision in the doer's report. One that matches none goes to the doer, the same way as table gaps.
 - **Table gaps** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run step 3 again, at least the report.
 
 The report is a first pass, not a net. The doer and the reviewer read the diff themselves. It misses:
@@ -114,7 +121,7 @@ A PASS covers only the commit it names. If the doer commits after a PASS, run st
 node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order:
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one fails, run none after it: stop and quote the error.
 
 1. `vp i`, if listed, outside the sandbox: `/Users/tom/coding/t13zcode/node_modules/.bin/vp i`.
 2. `git push origin main`, with `allowed_domains: ["github.com"]`.
@@ -187,14 +194,12 @@ Phase 1: merge, then stop for the install.
 
 Phase 2: after "Install done".
 1. Run every command from your worktree's root. `export` does not carry to your next Bash call, so start each command line that runs vp or tests with `TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH"`. Without the real TMPDIR, tests that compare real paths fail on macOS.
-2. Commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. The body's last paragraph is these two lines, exactly:
+2. Commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. The body's last paragraph is the two lines below, exactly: each starts in the first column, a blank line comes before them, and nothing comes after them.
 
-   ---- begin trailer ----
-   Model: Claude Opus 5.5 (claude-opus-5-5)
-   Upstream-Nightly: <tag>
-   ---- end trailer ----
+Model: Claude Opus 5.5 (claude-opus-5-5)
+Upstream-Nightly: <tag>
 
-   If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
+   Then run `git log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD`. It must print exactly `<tag>`. If it does not, git did not read the line as a trailer: fix the message with `NODE_ENV=production git commit --amend` before going on. If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
 3. `vp run typecheck`, and fix what broke.
 4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests FORK.md's table lists, and the tests of packages where upstream changed files the fork also touches. Fix failures the fork's way: read forkPolicy or forkIdentity, and add a FORK.md row. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
 5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. The report is an aid, a first pass. It misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. So also read upstream's diff itself, leaving out tests, catalogs, the lockfile, docs and vendored references:
