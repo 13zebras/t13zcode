@@ -178,7 +178,13 @@ const checkOutSlot = Effect.fn("ForkWorktreePool.checkOutSlot")(function* <E, R>
   // may have changed them, and a plain checkout would then refuse for every later launch.
   yield* git("checkout", "--force", "--quiet", input.ref, "--").pipe(
     Effect.andThen(git("clean", "-ffd", "--quiet")),
-    Effect.onError(() => markFree(slot).pipe(Effect.ignore)),
+    // Detach first so the new branch is not left checked out in a free slot.
+    Effect.onError(() =>
+      git("checkout", "--detach", "--quiet").pipe(
+        Effect.ignore,
+        Effect.andThen(markFree(slot).pipe(Effect.ignore)),
+      ),
+    ),
   );
 });
 
