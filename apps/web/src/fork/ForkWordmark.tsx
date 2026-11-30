@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** "t13z" in the strokes of the placeholder icon (`assets/fork/icon.svg`). */
+/** "t13z" drawn in strokes for the sidebar logo. */
 export function ForkWordmark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
