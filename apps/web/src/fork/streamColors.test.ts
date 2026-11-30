@@ -208,6 +208,9 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
   "components/chat/MessagesTimeline.logic.ts": ['kind: "proposed-plan";', 'kind: "sent-message";'],
   "index.css": [
     "--color-background: var(--background);",
+    // --fork-reply-hr's dark default, and the scrollbar lane the composer fade leaves clear.
+    "--contrast-muted-foreground:",
+    "--app-scrollbar-width:",
     // The hover rules mix in the foreground that text-foreground paints with.
     "--color-foreground: var(--contrast-foreground);",
   ],
@@ -256,9 +259,8 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     'data-fork-box-button="main"',
     'data-fork-box-button="second"',
   ],
-  // Where you type: the composer's area, the marker of its centred new-thread layout, its editor.
-  "lib/workspaceFocus.ts": ['"data-workspace-area": name'],
-  "components/ChatView.tsx": ["data-draft-hero"],
+  // Where you type: the composer overlay, the marker of its centred new-thread layout, its editor.
+  "components/ChatView.tsx": ['data-chat-composer-overlay="true"', "data-draft-hero"],
   "components/ComposerPromptEditorTiptap.tsx": ['"composer-tiptap '],
 };
 

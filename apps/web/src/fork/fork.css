@@ -442,6 +442,7 @@
   --fork-agent-card-space: 8px;
   --fork-answer-space-above: 32px;
   --fork-answer-indent: 24px;
+  --fork-code-space: 1rem;
   --fork-composer-fade: 32px;
 }
 
@@ -503,6 +504,7 @@
   --fork-agent-card-space: 8px;
   --fork-answer-space-above: 32px;
   --fork-answer-indent: 24px;
+  --fork-code-space: 1rem;
   --fork-composer-fade: 32px;
 }
 
@@ -657,7 +659,21 @@
   .chat-markdown-codeblock {
   border-color: var(--fork-code-border);
   background-color: var(--fork-code-bg);
-  margin-block: 1rem;
+}
+
+/* At (0,2,0) this beats the layered my-[0.65rem] and still loses to index.css's later
+   `.chat-markdown > :first-child` / `:last-child` resets, so a reply's outer edge gets none. */
+:root[data-fork-colors]
+  :where(
+    :is(
+        [data-message-role="assistant"],
+        [data-timeline-row-kind="sent-message"],
+        [data-timeline-row-kind="proposed-plan"]
+      )
+      .chat-markdown
+      .chat-markdown-codeblock
+  ) {
+  margin-block: var(--fork-code-space);
 }
 
 /* Notes between tool calls and the final answer: the provider's phase, or else the turn's
@@ -816,14 +832,15 @@
 
 /* The composer docked at the bottom fades the timeline out above it. A new thread centres the
    composer instead (ChatView.tsx renders data-draft-hero inside it), and gets no fade. The subagent
-   pane redefines --background, so its fade ends in the pane's colour. */
-:root[data-fork-colors] :where([data-workspace-area="composer"]:not(:has([data-draft-hero]))) {
+   pane redefines --background, so its fade ends in the pane's colour. The overlay spans the
+   timeline's scrollbar lane, which stays unpainted. */
+:root[data-fork-colors] :where([data-chat-composer-overlay="true"]:not(:has([data-draft-hero]))) {
   padding-top: var(--fork-composer-fade);
-  background: linear-gradient(to bottom, transparent 0%, var(--background) 10%);
+  background: linear-gradient(to bottom, transparent, var(--background) var(--fork-composer-fade))
+    no-repeat left / calc(100% - var(--app-scrollbar-width)) 100%;
 }
 
-/* index.css's `.composer-tiptap :not(pre) > code` is (0,1,2), so the class sits outside :where(). */
-:root[data-fork-colors] .composer-tiptap :where(:not(pre) > code) {
+:root[data-fork-colors] :where(.composer-tiptap :not(pre) > code) {
   color: var(--fork-composer-code);
   background: var(--fork-composer-code-bg);
 }

@@ -323,6 +323,12 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
         light: "24px",
       },
       {
+        name: "--fork-code-space",
+        description: "Space above and below a code block in a reply",
+        dark: "1rem",
+        light: "1rem",
+      },
+      {
         name: "--fork-composer-fade",
         description: "Height of the fade above where you type",
         dark: "32px",
