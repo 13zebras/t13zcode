@@ -54,6 +54,7 @@ import { gitConfigEnv, serverGitConfigEnv, unsetInheritedRepositoryEnv } from ".
 import { makeWorktreeCheckoutCache } from "./worktreeCheckoutCache.ts";
 import { WORKTREE_REMOVE_TIMEOUT_MS } from "./worktreeRemoval.ts";
 import { removeWorktreeCompletely } from "../fork/worktreeRemoval.ts";
+import * as WorktreePool from "../fork/worktreePool.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
 import {
   parseRemoteNames,
@@ -6598,6 +6599,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     }
   });
 
+  const forkPool = WorktreePool.forDriver(fileSystem, path, execute);
   const createWorktree: GitVcsDriver.GitVcsDriver["Service"]["createWorktree"] = Effect.fn(
     "createWorktree",
   )(function* (input, options) {
@@ -6670,6 +6672,11 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     worktreePath = path.resolve(input.cwd, worktreePath);
     // Read before the branch exists, so a missing pattern file leaves nothing behind.
     const sparsePatterns = yield* readWorktreeSparsePatterns(input.cwd, input.refName);
+    const poolSlot =
+      input.path == null && sparsePatterns === null
+        ? yield* forkPool.claim(path.dirname(worktreePath), yield* readGitCommonDir(input.cwd))
+        : null;
+    if (poolSlot !== null) worktreePath = poolSlot.path;
     const newRefName = input.newRefName;
     // Older Git still creates worktrees normally, but cannot prove ownership for cancellation.
     const addHelp = newRefName
@@ -6723,7 +6730,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const checkoutWorkers = configuredCheckoutWorkers ?? "0";
     // The cache clones a full checkout, so a sparse worktree uses Git's own checkout.
     const fastCheckout =
-      checkoutCache !== undefined && options?.fastCheckout === true && sparsePatterns === null;
+      checkoutCache !== undefined &&
+      options?.fastCheckout === true &&
+      sparsePatterns === null &&
+      poolSlot === null;
     const cacheGeneration = fastCheckout ? yield* checkoutCache.currentGeneration : 0;
     const stockCheckout = executeGitWithStableDiagnostics(
       "GitVcsDriver.createWorktree",
@@ -6797,7 +6807,9 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               lockReason,
             })
             .pipe(Effect.flatMap((cloned) => (cloned ? Effect.void : stockCheckout)))
-        : stockCheckout
+        : poolSlot?.reused
+          ? forkPool.checkOut(worktreePath, checkoutRef)
+          : stockCheckout
     ).pipe(
       Effect.andThen(sparseCheckout),
       Effect.andThen(
@@ -7448,7 +7460,10 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     if (result.exitCode === 0) {
       // Git for Windows reports success without removing NTFS junctions or their parent directories.
       // Log leftover cleanup failures: Git already unregistered the worktree, so removal cannot be retried.
-      if (yield* fileSystem.exists(target).pipe(Effect.orElseSucceed(() => false))) {
+      if (
+        !(yield* forkPool.isSlot([worktreesDir], target)) &&
+        (yield* fileSystem.exists(target).pipe(Effect.orElseSucceed(() => false)))
+      ) {
         const removed = yield* removeLeftoverLinks(target).pipe(
           Effect.catch((error) =>
             Effect.logWarning("GitVcsDriver.removeWorktree: failed to delete leftover links", {
