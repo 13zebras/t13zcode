@@ -830,7 +830,7 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!FORK.md' ':!
 
 Every night a scheduled agent on the owner's Mac merges upstream's newest nightly tag into `main`, has the merge reviewed, pushes `main`, and builds and publishes the [nightly build](#nightly-build) on the same Mac.
 
-**When it starts.** The app's scheduled task "Upstream nightly merge" runs at 03:00 local time. The app must be running; T3 Code starts the task in a new thread on the task's own model, which the owner sets in the scheduled task. Upstream skips a fixed-time task whose time passed while the server was off or the Mac slept. The fork turns that off (`forkPolicy.skipMissedScheduledRuns`, read by `apps/server/src/fork/scheduledTasks.ts`), so a night the Mac slept through 03:00, or the app was closed, runs once as soon as the app is running and the Mac awake, and the next run is 03:00 after that. `apps/server/src/scheduledTasks/ScheduledTaskService.fork.test.ts` proves it. This applies to every fixed-time scheduled task. **Undo:** set the switch to `true`. Upstream's tags look like `v<version>-nightly.<YYYYMMDD>.<run>`. They are read from the `upstream` remote and never stored in this repository (see [Tag rules](#tag-rules)).
+**When it starts.** The app's scheduled task "Upstream nightly merge" runs at 03:00 local time. The app must be running; T3 Code starts the task in a new thread on the task's own model, which the owner sets in the scheduled task. Upstream skips a fixed-time task whose time passed while the server was off or the Mac slept. The fork turns that off (`forkPolicy.skipMissedScheduledRuns`, read by `apps/server/src/fork/scheduledTasks.ts`), so a night the Mac slept through 03:00, or the app was closed, runs once as soon as the app is running and the Mac awake. The next run is the first 03:00 after that run ends, so a catch-up shortly before 03:00 is followed by the 03:00 run, which then finds nothing to do or stops on the branch the first left. `apps/server/src/scheduledTasks/ScheduledTaskService.fork.test.ts` proves it. This applies to every fixed-time scheduled task. **Undo:** set the switch to `true`. Upstream's tags look like `v<version>-nightly.<YYYYMMDD>.<run>`. They are read from the `upstream` remote and never stored in this repository (see [Tag rules](#tag-rules)).
 
 **Where it lives.**
 
@@ -1023,7 +1023,7 @@ git tag -l | xargs -n 100 git tag -d
 **Keeping upstream's tags out for good.**
 
 - The `upstream` remote is fetched without tags. `git config --get remote.upstream.tagOpt` prints `--no-tags` in the main checkout. Never fetch it with `--tags`.
-- Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name. The nightly workflow makes its tags by publishing GitHub releases, never by pushing tags.
+- Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name. `nightlyBuild.ts` and the nightly workflow make their tags by publishing GitHub releases, never by pushing tags.
 - In this repository, apart from the fork's own `fork-nightly.yml`, only upstream workflows push tags or make releases: `release.yml`, `desktop-macos-preview-publish.yml`, `mobile-android-apk.yml` (through `.github/scripts/mirror-play-apk.cjs`), and the mobile builds through `.github/actions/record-build-tag`. No script under `scripts/` and no package script pushes tags or uses `--mirror`. With the inherited workflows disabled, none of them can run.
 
 **If deleting tags turns out to be a problem**, publish the fork's releases from a separate, empty repository instead, for example `13zebras/t13zcode-releases`. Set `T3CODE_DESKTOP_UPDATE_REPOSITORY` to that repository in the nightly build, which both the desktop build and the web build read, and set `updateRepository` in `packages/shared/src/fork/identity.ts` to match. The nightly then needs a token that can write to that repository.
@@ -1039,7 +1039,7 @@ A nightly is a signed, notarised T13Z Code for Apple Silicon Macs built from `ma
 **On the owner's Mac, every merged night.** After the [nightly upstream merge](#keeping-up-with-upstream) pushes `main`, the agent runs `scripts/fork/nightlyBuild.ts` in the doer's worktree, which is clean, installed and at `main`'s tip. It was moved here from GitHub's macOS runners, which started the scheduled run hours late and sometimes had no Mac free. A night with nothing to merge builds nothing; to build `main` on such a day, run the script by hand. The script:
 
 1. Refuses unless the checkout is clean, installed, and at `main` and `origin/main`, and the `t13zcode-notary` keychain profile works ([Signed builds](#signed-builds)).
-2. Versions the build with upstream's `scripts/resolve-nightly-release.ts`, with the next run number no release of that UTC date uses yet, as in `0.1.14-nightly.20261201.1`.
+2. Versions the build with upstream's `scripts/resolve-nightly-release.ts`, with a run number past every release of that UTC date and at least the minute of the day, as in `0.1.14-nightly.20261201.562`, so a rebuild after a deleted release still sorts newer. A GitHub backup run uses its own run number, which sorts older than a local build of the same day.
 3. Builds, signs and notarises with `scripts/build-desktop-artifact.ts --signed`, with the fork's repository as the update source and no GitHub token.
 4. Checks that `nightly-mac.yml` names the version, and checks the zip that gets published with `codesign`, `spctl` and `stapler`. It never opens the app.
 5. Publishes it the way the workflow below does: the release notes, a draft with every file attached, then public, then `nightly.json` on the `update-feed` release. A failed publish deletes its draft.
@@ -1090,7 +1090,7 @@ gh api repos/13zebras/t13zcode/releases/tags/v<previous version> --jq '{tag_name
 gh release upload update-feed "${TMPDIR:-/tmp}/nightly.json" --repo 13zebras/t13zcode --clobber
 ```
 
-If no nightly is left, remove the pointer instead: `gh release delete-asset update-feed nightly.json --repo 13zebras/t13zcode --yes`. Do not leave `nightly.json` naming the deleted release: the updater would take it as the newest and every update check would fail. A Mac that already installed the bad build keeps it, because the updater never goes back to an older version. Fix `main` and start a run with `-f force=true`; the newer nightly replaces it. To go back without waiting, install an older DMG by hand.
+If no nightly is left, remove the pointer instead: `gh release delete-asset update-feed nightly.json --repo 13zebras/t13zcode --yes`. Do not leave `nightly.json` naming the deleted release: the updater would take it as the newest and every update check would fail. A Mac that already installed the bad build keeps it, because the updater never goes back to an older version. Fix `main` and run `nightlyBuild.ts` by hand; the newer nightly replaces it. To go back without waiting, install an older DMG by hand.
 
 ### Release notes
 

@@ -23,14 +23,18 @@ const UPSTREAM_NIGHTLY = /^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
 
 class Stop extends Error {}
 
-/** The next free run number for a nightly built on `date` (YYYYMMDD), given the repository's tags. */
-export function nextRunNumber(tags: ReadonlyArray<string>, date: string): number {
+/**
+ * The run number for a nightly built at `now`: past every number its UTC day's releases use, and
+ * at least the minute of that day, so a rebuild after a deleted release still sorts newer.
+ */
+export function nextRunNumber(tags: ReadonlyArray<string>, now: Date): number {
+  const date = utcDate(now);
   let highest = 0;
   for (const tag of tags) {
     const match = /-nightly\.(\d{8})\.(\d+)$/.exec(tag);
     if (match?.[1] === date) highest = Math.max(highest, Number(match[2]));
   }
-  return highest + 1;
+  return Math.max(highest + 1, now.getUTCHours() * 60 + now.getUTCMinutes() + 1);
 }
 
 interface RunOptions {
@@ -38,6 +42,7 @@ interface RunOptions {
   readonly env?: NodeJS.ProcessEnv;
   /** Stream output to this process instead of capturing it. */
   readonly inherit?: boolean;
+  readonly timeoutMs?: number;
 }
 
 function run(command: string, args: ReadonlyArray<string>, options: RunOptions) {
@@ -47,6 +52,7 @@ function run(command: string, args: ReadonlyArray<string>, options: RunOptions) 
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
     stdio: options.inherit ? "inherit" : "pipe",
+    ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
   });
   return {
     status: result.status ?? 1,
@@ -81,6 +87,8 @@ function main(argv: ReadonlyArray<string>): number {
   const publish = !values["no-publish"];
   const git = (...args: string[]) => must("git", args, { cwd: repo });
   const gh = (...args: string[]) => must("gh", [...args, "--repo", REPO], { cwd: repo });
+  // Reads that should answer in seconds; a hung one must not stall an unattended night.
+  const ghRead = (...args: string[]) => must("gh", args, { cwd: repo, timeoutMs: 60_000 });
 
   // 1. Only a clean, installed checkout of the commit that is on main here and on GitHub.
   if (git("status", "--porcelain") !== "") {
@@ -94,7 +102,8 @@ function main(argv: ReadonlyArray<string>): number {
       `HEAD (${sha}) must equal main (${main}) and origin/main (${remoteMain}). Push main first.`,
     );
   }
-  if (!NodeFS.existsSync(NodePath.join(repo, "node_modules"))) {
+  const bin = NodePath.join(repo, "node_modules", ".bin");
+  if (!NodeFS.existsSync(NodePath.join(bin, "vp"))) {
     throw new Stop(`${repo} has no node_modules. Run vp i there first.`);
   }
   if (
@@ -106,11 +115,23 @@ function main(argv: ReadonlyArray<string>): number {
     );
   }
 
-  // 2. The version: upstream's resolver, with a run number no release of today uses yet.
-  const tags = gh("release", "list", "--limit", "100", "--json", "tagName", "--jq", ".[].tagName")
+  // 2. The version: upstream's resolver, with a run number that sorts after today's releases.
+  const tags = ghRead(
+    "release",
+    "list",
+    "--repo",
+    REPO,
+    "--limit",
+    "100",
+    "--json",
+    "tagName",
+    "--jq",
+    ".[].tagName",
+  )
     .split("\n")
     .filter(Boolean);
-  const date = utcDate(new Date());
+  const now = new Date();
+  const date = utcDate(now);
   const resolved = Object.fromEntries(
     must(
       "node",
@@ -119,7 +140,7 @@ function main(argv: ReadonlyArray<string>): number {
         "--date",
         date,
         "--run-number",
-        String(nextRunNumber(tags, date)),
+        String(nextRunNumber(tags, now)),
         "--sha",
         sha,
       ],
@@ -139,6 +160,8 @@ function main(argv: ReadonlyArray<string>): number {
   NodeFS.rmSync(release, { recursive: true, force: true });
   const env: NodeJS.ProcessEnv = {
     ...process.env,
+    // build-desktop-artifact.ts starts `vp` by name; outside `vp run` it is not on PATH.
+    PATH: `${bin}${NodePath.delimiter}${process.env.PATH ?? ""}`,
     GITHUB_REPOSITORY: REPO,
     APPLE_KEYCHAIN_PROFILE: NOTARY_PROFILE,
   };
@@ -223,12 +246,8 @@ function main(argv: ReadonlyArray<string>): number {
       tag,
       upstreamNightly: upstream,
       buildLine,
-      upstreamReleases: JSON.parse(
-        must("gh", ["api", "repos/pingdotgg/t3code/releases?per_page=100"], { cwd: repo }),
-      ),
-      forkReleases: JSON.parse(
-        must("gh", ["api", `repos/${REPO}/releases?per_page=30`], { cwd: repo }),
-      ),
+      upstreamReleases: JSON.parse(ghRead("api", "repos/pingdotgg/t3code/releases?per_page=100")),
+      forkReleases: JSON.parse(ghRead("api", `repos/${REPO}/releases?per_page=30`)),
     });
   } catch (cause) {
     console.warn(
@@ -276,9 +295,7 @@ function main(argv: ReadonlyArray<string>): number {
   const feedFile = NodePath.join(feedDir, "nightly.json");
   NodeFS.writeFileSync(
     feedFile,
-    must("gh", ["api", `repos/${REPO}/releases/tags/${tag}`, "--jq", "{tag_name, name, body}"], {
-      cwd: repo,
-    }),
+    ghRead("api", `repos/${REPO}/releases/tags/${tag}`, "--jq", "{tag_name, name, body}"),
   );
   try {
     if (run("gh", ["release", "view", "update-feed", "--repo", REPO], { cwd: repo }).status !== 0) {

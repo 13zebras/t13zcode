@@ -7,14 +7,14 @@ description: Merge upstream T3 Code's newest nightly tag into the T13Z Code fork
 
 You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges, a reviewer reviews, and you run what their sandbox cannot run and land the result. Their briefs call you "the Orchestrator". `FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
 
-A night ends in one of three ways: **nothing to do**, **merged** (main pushed, nightly built and published) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
+A night ends in one of three ways: **nothing to do**, **merged** (main pushed, nightly built and published, or "merged, not built" when only the build failed) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
 
 ## Your rules
 
 - Touch only this repository: the main checkout and the doer's worktree.
-- Never use `--no-verify`. Never force-push. Never create, fetch or push a tag; fetch upstream only by commit id (`preflight` does this). Push only `main`, only in step 5.
+- Never use `--no-verify`. Never force-push. Never create, fetch or push a git tag; fetch upstream only by commit id (`preflight` does this). Push only `main`, only in step 5. The release `nightlyBuild.ts` publishes in step 5 makes its tag on GitHub; that is expected.
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
-- Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them; removing the doer's worktree with `removeWorktrees.ts` in step 5 is the one exception. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
+- Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. The doer's worktree, under `~/.t13z/worktrees`, is the one exception: you install, check, build and remove it there. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Network: run these in the sandbox with Bash `allowed_domains`, never with the sandbox switched off. If one is refused, stop and quote the error.
   - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
@@ -131,11 +131,11 @@ A PASS covers only the commit it names. If the doer commits after a PASS, run st
 node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one of items 1–3 below fails (`vp i`, the push, the build), run none after it: stop and quote the error.
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If item 1 or 2 below fails (`vp i`, the push), run none after it: stop and quote the error. If item 3 (the build) fails, run none after it either, but the night is **merged, not built**, not a stop: main is pushed.
 
 1. `vp i`, if listed, outside the sandbox: `/Users/tom/coding/t13zcode/node_modules/.bin/vp i`.
 2. `git push origin main`, with `allowed_domains: ["github.com"]`.
-3. `node <worktree>/scripts/fork/nightlyBuild.ts --repo <worktree>`, outside the sandbox, with Bash `run_in_background: true` and `timeout: 3600000`: it takes 10–20 minutes, longer than a Bash call may run. Call `t3_background_wait` with its task id and end your turn; you are woken when it exits. It builds, signs and notarises the app in the doer's worktree, checks the signature and notarisation without opening the app, publishes the release and points the update feed at it. Exit 0: note the `Published <tag>: <url>` line. Exit 20 is a refusal and any other exit a failure: quote the output's last lines. The night is then merged but not built, and the worktree stays so the owner can run the same command again, or start the backup on GitHub: `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`.
+3. `node <worktree>/scripts/fork/nightlyBuild.ts --repo <worktree>`, outside the sandbox, with Bash `run_in_background: true` and `timeout: 7200000`: it takes 10–20 minutes, and notarisation can take much longer. Call `t3_background_wait` with its task id and end your turn; you are woken when it exits. It builds, signs and notarises the app in the doer's worktree, checks the signature and notarisation without opening the app, publishes the release and points the update feed at it. Exit 0: note the `Published <tag>: <url>` line. Exit 20 is a refusal and any other exit a failure: quote the output's last lines. The night is then merged but not built, and the worktree stays so the owner can run the same command again (after `git -C <worktree> checkout -- .` if a killed build left version edits), or start the backup on GitHub: `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`.
 4. `node <main checkout>/scripts/fork/removeWorktrees.ts --repo <main checkout> --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force`, outside the sandbox, as `land` prints it. The branch is on `main` now, so `--force` loses nothing; it also finishes a folder that a plain `git worktree remove` would leave behind on macOS.
 5. `git branch -d <branch>`, outside the sandbox.
 
