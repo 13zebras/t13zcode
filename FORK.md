@@ -249,13 +249,13 @@ When the last try fails, git's record and the `.git` file stay, as upstream keep
 
 A worktree outside every worktrees folder gets upstream's removal unchanged, because upstream lets you remove worktrees you placed elsewhere. `GitVcsDriverCore` knows only the default worktrees folder, so a worktree in a custom folder gets the thorough removal from storage cleanup and the script, but upstream's from the remove action. The retry recognises a stopped delete by the message upstream's `removeLinkedWorktree` gives it (`fatal: failed to delete '…'`); if a merge changes that message, `worktreeRemoval.test.ts` fails. This is a bug fix, so it has no `forkPolicy` switch: removing the two hooks restores upstream. `worktreeCheckoutCache.ts` still runs `git worktree remove` itself, for its own cache folder only.
 
-`scripts/fork/removeWorktrees.ts` does the same from the command line, whichever app left the worktrees. It prints what it would do and removes nothing without `--yes`, and it keeps uncommitted work unless `--force` is added:
+The app's own cleanup (Settings > Worktrees > Cleanup: **Delete unchanged worktrees** and **Delete merged worktrees**) removes merged worktrees; the script is for removing them by hand. `scripts/fork/removeWorktrees.ts` does the same from the command line, whichever app left the worktrees. It prints what it would do and removes nothing without `--yes`, and it keeps uncommitted work unless `--force` is added:
 
 ```sh
-node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t3/worktrees/t13zcode --merged
-node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t3/worktrees/t13zcode --merged --yes
-node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t3/worktrees/t13zcode --path ~/.t3/worktrees/t13zcode/<id> --yes
-node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t3/worktrees/t13zcode --path ~/.t3/worktrees/t13zcode/<id> --yes --force
+node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t13z/worktrees/t13zcode --merged
+node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t13z/worktrees/t13zcode --merged --yes
+node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t13z/worktrees/t13zcode --path ~/.t13z/worktrees/t13zcode/<id> --yes
+node scripts/fork/removeWorktrees.ts --repo ~/coding/t13zcode --worktrees ~/.t13z/worktrees/t13zcode --path ~/.t13z/worktrees/t13zcode/<id> --yes --force
 ```
 
 `--merged` removes a worktree only when it is clean, its commit is in `--base` (default `main`) but is not `--base`'s tip, and it has not changed within storage cleanup's orphan grace period of an hour. It skips, and says why, a worktree with uncommitted changes, one not merged, one at `--base`'s tip (a new worktree an agent may be about to use looks exactly like that), a detached one, one changed recently, and any folder that is not a worktree of the repository. It lists folders whose git record is gone as leftovers and never removes them: check each, then use `--path` with `--force`. `--path` takes one worktree, and refuses one outside `--worktrees`. With `--yes` alone it removes a clean worktree and refuses one with uncommitted changes, a worktree left half-deleted (its deleted files read as changes) and a leftover whose record is gone. Adding `--force` discards those changes or the leftover's contents: run it without `--yes` first, and it prints what would be discarded. Pass the project's own folder as `--worktrees`, not the folder above it. Quit the app that owns the worktrees first, or at least stop its agents in them.
@@ -835,7 +835,7 @@ Every night a scheduled agent on the owner's Mac merges upstream's newest nightl
    - The report lists new workflows, URL hosts, network call sites, dependencies, settings ids, palette items, routes, RPC methods, MCP tools, packages and provider drivers.
    - It also runs this table's check and lists the `file:line` references in this file whose line moved. The doer fixes those, and the report runs again.
 4. **Review.** A reviewer agent (Claude Opus 5.5, medium effort) checks the conflicts, the hooks, the repair commits, what upstream added and this file. It answers `PASS <commit>` or `FAIL`, with at most two rounds. A PASS covers only the commit it names; a doer commit after it needs another round.
-5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. It refuses unless the branch is still at the commit the reviewer passed, contains the tag's commit, and carries the trailer for this tag. The coordinator then pushes `main`, starts `fork-nightly.yml` with `force=true`, and removes the worktree and branch.
+5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. It refuses unless the branch is still at the commit the reviewer passed, contains the tag's commit, and carries the trailer for this tag. The coordinator then pushes `main`, starts `fork-nightly.yml` with `force=true`, removes the doer's worktree with `removeWorktrees.ts --path --yes --force` (its branch is on `main`, so nothing is lost) and deletes the branch. A failure in those two is reported; the night is still merged.
 
 **The report is a first pass.** It reads added lines for patterns, so it misses:
 
