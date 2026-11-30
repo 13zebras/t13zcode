@@ -439,6 +439,20 @@ describe("land in throwaway repositories", () => {
     expect(result.next).toContain("git push origin main");
   });
 
+  it("lists the removeWorktrees script command for the doer's worktree", () => {
+    const { fork, reviewed } = reviewedBranch();
+    const worktree = NodePath.join(NodePath.dirname(fork.path), "worktrees", "doer");
+    fork.git.out(["worktree", "add", "--quiet", worktree, reviewed.branch]);
+    const result = land(fork.path, reviewed);
+    expect(result.status).toBe("landed");
+    expect(result.next?.slice(-2)).toEqual([
+      expect.stringMatching(
+        /^node ".+\/fork\/scripts\/fork\/removeWorktrees\.ts" --repo ".+\/fork" --worktrees ".+\/worktrees" --path ".+\/worktrees\/doer" --yes --force$/,
+      ),
+      `git branch -d ${reviewed.branch}`,
+    ]);
+  });
+
   const refusals: ReadonlyArray<
     [string, (setup: ReturnType<typeof reviewedBranch>) => Parameters<typeof land>[1], string]
   > = [

@@ -14,12 +14,12 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, b
 - Touch only this repository: the main checkout and the doer's worktree.
 - Never use `--no-verify`. Never force-push. Never create, fetch or push a tag; fetch upstream only by commit id (`preflight` does this). Push only `main`, only in step 5.
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
-- Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
+- Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them; removing the doer's worktree with `removeWorktrees.ts` in step 5 is the one exception. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Network: run these in the sandbox with Bash `allowed_domains`, never with the sandbox switched off. If one is refused, stop and quote the error.
   - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
   - `gh workflow run fork-nightly.yml`: `["github.com", "api.github.com"]`.
-- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `git worktree remove` and `git branch -d` for the doer's worktree. If anything else needs a bypass, stop.
+- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5). If anything else needs a bypass, stop.
 - `vp` is not on `PATH`. In the main checkout it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`; in the doer's worktree, after the install, `./node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 
 ## 1. Preflight
@@ -127,13 +127,15 @@ A PASS covers only the commit it names. If the doer commits after a PASS, run st
 node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one fails, run none after it: stop and quote the error.
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one of items 1–3 below fails (`vp i`, the push, the workflow run), run none after it: stop and quote the error.
 
 1. `vp i`, if listed, outside the sandbox: `/Users/tom/coding/t13zcode/node_modules/.bin/vp i`.
 2. `git push origin main`, with `allowed_domains: ["github.com"]`.
 3. `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`, with `allowed_domains: ["github.com", "api.github.com"]`.
-4. `git worktree remove <path>`, outside the sandbox.
+4. `node <main checkout>/scripts/fork/removeWorktrees.ts --repo <main checkout> --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force`, outside the sandbox, as `land` prints it. The branch is on `main` now, so `--force` loses nothing; it also finishes a folder that a plain `git worktree remove` would leave behind on macOS.
 5. `git branch -d <branch>`, outside the sandbox.
+
+4 and 5 only clean up. If one fails, skip what follows it and quote the error in the final message: the night is still merged.
 
 If the push fails, say so plainly: local `main` is then ahead of `origin`, and every night's preflight stops until the owner pushes it.
 
@@ -170,7 +172,7 @@ Keep it short, in this order:
 7. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. The worktree holds a full `node_modules`. These two commands remove the worktree and the branch, with any work in them:
 
    ```sh
-   git -C /Users/tom/coding/t13zcode worktree remove --force <worktree>
+   node /Users/tom/coding/t13zcode/scripts/fork/removeWorktrees.ts --repo /Users/tom/coding/t13zcode --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force
    git -C /Users/tom/coding/t13zcode branch -D <branch>
    ```
 

@@ -842,6 +842,14 @@ function githubRepository(git: Git) {
   return /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? url;
 }
 
+// Plain `git worktree remove` can leave the folder behind on macOS; the script finishes it.
+function removeWorktreeCommand(git: Git, worktree: string) {
+  const repo = git.out(["rev-parse", "--show-toplevel"]).trim();
+  const script = NodePath.join(repo, "scripts", "fork", "removeWorktrees.ts");
+  const quote = JSON.stringify;
+  return `node ${quote(script)} --repo ${quote(repo)} --worktrees ${quote(NodePath.dirname(worktree))} --path ${quote(worktree)} --yes --force`;
+}
+
 /** What the reviewer passed: `land` refuses anything else. */
 interface Reviewed {
   readonly branch: string;
@@ -901,7 +909,7 @@ export function land(repo: string, { branch, tip, commit, tag }: Reviewed): Land
       ...(lockfileChanged ? ["vp i"] : []),
       "git push origin main",
       `gh workflow run fork-nightly.yml --repo ${githubRepository(git)} --ref main -f force=true`,
-      ...(worktree ? [`git worktree remove ${JSON.stringify(worktree)}`] : []),
+      ...(worktree ? [removeWorktreeCommand(git, worktree)] : []),
       `git branch -d ${branch}`,
     ],
   };
