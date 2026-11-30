@@ -256,6 +256,10 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     'data-fork-box-button="main"',
     'data-fork-box-button="second"',
   ],
+  // Where you type: the composer's area, the marker of its centred new-thread layout, its editor.
+  "lib/workspaceFocus.ts": ['"data-workspace-area": name'],
+  "components/ChatView.tsx": ["data-draft-hero"],
+  "components/ComposerPromptEditorTiptap.tsx": ['"composer-tiptap '],
 };
 
 describe("upstream markup the reply and box rules rely on", () => {

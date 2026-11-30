@@ -401,8 +401,12 @@
   --fork-reply-heading: hsl(262 85% 45%);
   --fork-reply-strong: hsl(32 100% 31%);
   --fork-reply-code: hsl(334 90% 40%);
+  --fork-reply-code-bg: color-mix(in oklab, var(--fork-reply-code) 15%, transparent);
   --fork-reply-link: hsl(208 100% 38%);
   --fork-path: hsl(176 100% 24%);
+  --fork-reply-hr: var(--color-border);
+  --fork-answer-edge: var(--fork-reply-heading);
+  --fork-turn-fold-line: color-mix(in oklab, var(--color-border) 80%, transparent);
 
   /* ---- Boxes in the stream ---- */
   --fork-user-bg: hsl(218 95% 90%);
@@ -418,6 +422,12 @@
   --fork-request-button-bg: hsl(322 90% 86%);
   --fork-request-button-text: hsl(322 90% 24%);
   --fork-code-bg: hsl(230 30% 95%);
+  --fork-code-border: color-mix(in oklab, var(--fork-reply-heading) 22%, transparent);
+
+  /* ---- Where you type ---- */
+  --fork-composer-code: var(--fork-reply-code);
+  --fork-composer-code-bg: var(--fork-reply-code-bg);
+  --fork-composer-marker: var(--fork-reply-heading);
 
   /* ---- Status and outcomes ---- */
   --fork-status-done: hsl(155 85% 26%);
@@ -429,6 +439,10 @@
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 14%;
   --fork-work-row-gap: 4px;
+  --fork-agent-card-space: 8px;
+  --fork-answer-space-above: 32px;
+  --fork-answer-indent: 24px;
+  --fork-composer-fade: 32px;
 }
 
 :where(:root.dark) {
@@ -448,8 +462,12 @@
   --fork-reply-heading: hsl(267 100% 73%);
   --fork-reply-strong: hsl(40 100% 60%);
   --fork-reply-code: hsl(335 100% 65%);
+  --fork-reply-code-bg: color-mix(in oklab, var(--fork-reply-code) 15%, transparent);
   --fork-reply-link: hsl(190 100% 60%);
   --fork-path: hsl(180 100% 56%);
+  --fork-reply-hr: var(--contrast-muted-foreground);
+  --fork-answer-edge: var(--fork-reply-heading);
+  --fork-turn-fold-line: color-mix(in oklab, var(--color-border) 80%, transparent);
 
   /* ---- Boxes in the stream ---- */
   --fork-user-bg: hsl(230 100% 17%);
@@ -465,6 +483,12 @@
   --fork-request-button-bg: hsl(318 75% 18%);
   --fork-request-button-text: hsl(322 100% 90%);
   --fork-code-bg: hsl(232 30% 11%);
+  --fork-code-border: color-mix(in oklab, var(--fork-reply-heading) 22%, transparent);
+
+  /* ---- Where you type ---- */
+  --fork-composer-code: var(--fork-reply-code);
+  --fork-composer-code-bg: var(--fork-reply-code-bg);
+  --fork-composer-marker: var(--fork-reply-heading);
 
   /* ---- Status and outcomes ---- */
   --fork-status-done: hsl(152 70% 52%);
@@ -476,14 +500,18 @@
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 18%;
   --fork-work-row-gap: 4px;
+  --fork-agent-card-space: 8px;
+  --fork-answer-space-above: 32px;
+  --fork-answer-indent: 24px;
+  --fork-composer-fade: 32px;
 }
 
 /* ---- Lines (13Z-891) ---- */
 
-/* The line under "Worked for …" (MessagesTimeline.tsx, TurnFoldTimelineRow, border-border/60)
-   at 80% of the border colour instead of 60%. */
+/* The line under "Worked for …" (MessagesTimeline.tsx, TurnFoldTimelineRow, border-border/60).
+   Its default is 80% of the border colour instead of upstream's 60%. */
 :root[data-fork-colors] :where([data-timeline-row-kind="turn-fold"] > .border-b) {
-  border-color: color-mix(in oklab, var(--color-border) 80%, transparent);
+  border-color: var(--fork-turn-fold-line);
 }
 
 /* ---- Replies and boxes (13Z-885) ---- */
@@ -548,7 +576,22 @@
   .chat-markdown
   :where(:not(pre) > code) {
   color: var(--fork-reply-code);
-  background: color-mix(in oklab, var(--fork-reply-code) 15%, transparent);
+  background: var(--fork-reply-code-bg);
+}
+
+/* Divider lines. .chat-markdown and hr are outside :where() to beat index.css's dark
+   `:is(.chat-markdown, .composer-tiptap) hr` (its dark variant is `:is(.dark, .dark *)`), (0,2,1). */
+:root[data-fork-colors]
+  :where(
+    :is(
+      [data-message-role="assistant"],
+      [data-timeline-row-kind="sent-message"],
+      [data-timeline-row-kind="proposed-plan"]
+    )
+  )
+  .chat-markdown
+  hr {
+  border-color: var(--fork-reply-hr);
 }
 
 /* .chat-markdown is outside :where() to beat index.css's
@@ -612,8 +655,9 @@
   )
   .chat-markdown
   .chat-markdown-codeblock {
-  border-color: color-mix(in oklab, var(--fork-reply-heading) 22%, transparent);
+  border-color: var(--fork-code-border);
   background-color: var(--fork-code-bg);
+  margin-block: 1rem;
 }
 
 /* Notes between tool calls and the final answer: the provider's phase, or else the turn's
@@ -624,13 +668,17 @@
 }
 
 /* The answer's edge sits on the reply's text block (the data-thread-find-text child), not on the
-   row, so it ends with the text and not under the row's timestamp line. The text moves 12px in;
-   without a provider phase that happens when the turn settles, in the same frame as the work log
+   row, so it ends with the text and not under the row's timestamp line. Without a provider phase
+   the space above and the indent arrive when the turn settles, in the same frame as the work log
    folds away above it. The lane (.chat-content-lane) clips at the row's own start edge, so the
    edge cannot be drawn in the gutter instead. */
+:root[data-fork-colors] :where([data-fork-reply-phase="final_answer"]) {
+  padding-top: var(--fork-answer-space-above);
+}
+
 :root[data-fork-colors] :where([data-fork-reply-phase="final_answer"] > [data-thread-find-text]) {
-  border-inline-start: 2px solid var(--fork-reply-heading);
-  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--fork-answer-edge);
+  padding-inline-start: var(--fork-answer-indent);
 }
 
 /* "Worked for …" (TurnFoldTimelineRow): its text and chevron. Hover mixes in the foreground, as
@@ -689,6 +737,7 @@
 /* Delegated-thread and subagent cards (V2LifecycleRow.tsx, SubagentTimelineLink): the title and
    the chevron. The avatar keeps its provider's icon and colour. */
 :root[data-fork-colors] :where([data-fork-box="agent"]) {
+  margin-block: var(--fork-agent-card-space);
   border: 1px solid color-mix(in oklab, var(--fork-agent-accent) 40%, transparent);
   border-inline-start: 3px solid var(--fork-agent-accent);
   background-color: var(--fork-agent-bg);
@@ -761,6 +810,26 @@
   & [data-fork-box-button="second"] {
     color: var(--fork-request-accent);
   }
+}
+
+/* ---- Where you type ---- */
+
+/* The composer docked at the bottom fades the timeline out above it. A new thread centres the
+   composer instead (ChatView.tsx renders data-draft-hero inside it), and gets no fade. The subagent
+   pane redefines --background, so its fade ends in the pane's colour. */
+:root[data-fork-colors] :where([data-workspace-area="composer"]:not(:has([data-draft-hero]))) {
+  padding-top: var(--fork-composer-fade);
+  background: linear-gradient(to bottom, transparent 0%, var(--background) 10%);
+}
+
+/* index.css's `.composer-tiptap :not(pre) > code` is (0,1,2), so the class sits outside :where(). */
+:root[data-fork-colors] .composer-tiptap :where(:not(pre) > code) {
+  color: var(--fork-composer-code);
+  background: var(--fork-composer-code-bg);
+}
+
+:root[data-fork-colors] :where(.composer-tiptap li)::marker {
+  color: var(--fork-composer-marker);
 }
 
 /* ---- Work log (13Z-886) ---- */

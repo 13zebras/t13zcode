@@ -108,6 +108,8 @@ describe("stream colour contrast on the built-in themes", () => {
     const measured = new Set(CHECKS.flatMap(([variable, against]) => [variable, against]));
     const colours = forkPaletteEntries
       .filter((entry) => !entry.dark.endsWith("%") && !entry.dark.endsWith("px"))
+      // A value built from another variable follows it and is measured through it.
+      .filter((entry) => !entry.dark.includes("var(") && !entry.light.includes("var("))
       .map((entry) => entry.name);
     expect(colours.filter((name) => !measured.has(name))).toEqual([]);
   });
