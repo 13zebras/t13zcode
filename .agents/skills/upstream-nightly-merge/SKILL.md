@@ -1,13 +1,13 @@
 ---
 name: upstream-nightly-merge
-description: Merge upstream T3 Code's newest nightly tag into the T13Z Code fork, have it reviewed, push main and start the fork's nightly build, or stop and say why. Use when the nightly schedule starts you, or when asked to run the upstream nightly merge by hand in /Users/tom/coding/t13zcode.
+description: Merge upstream T3 Code's newest nightly tag into the T13Z Code fork, have it reviewed, push main and build and publish the fork's nightly on this Mac, or stop and say why. Use when the nightly schedule starts you, or when asked to run the upstream nightly merge by hand in /Users/tom/coding/t13zcode.
 ---
 
 # Upstream nightly merge
 
 You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges, a reviewer reviews, and you run what their sandbox cannot run and land the result. Their briefs call you "the Orchestrator". `FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
 
-A night ends in one of three ways: **nothing to do**, **merged** (main pushed, build started) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
+A night ends in one of three ways: **nothing to do**, **merged** (main pushed, nightly built and published) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
 
 ## Your rules
 
@@ -18,8 +18,7 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, b
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Network: run these in the sandbox with Bash `allowed_domains`, never with the sandbox switched off. If one is refused, stop and quote the error.
   - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
-  - `gh workflow run fork-nightly.yml`: `["github.com", "api.github.com"]`.
-- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5). If anything else needs a bypass, stop.
+- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `nightlyBuild.ts`, `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5). `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks. If anything else needs a bypass, stop.
 - `vp` is not on `PATH`. In the main checkout it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`; in the doer's worktree, after the install, `./node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 
 ## 1. Preflight
@@ -37,14 +36,19 @@ Whatever the exit, if `unfinishedBranches` lists anything, report each entry's b
 
 ## 2. Merge: the doer
 
-Call `orchestrator_capabilities` once, before the first `delegate_task`. If it does not offer `claude-opus-5-5` for `claudeAgent`, stop. Never switch to another model or provider.
+Call `orchestrator_capabilities` once, before the first `delegate_task`, and pick the models from its `claudeAgent` list, newest first by the version numbers in the id (`claude-sonnet-5-6` is newer than `claude-sonnet-5-5`):
+
+- **Doer model**: the newest `claude-sonnet-*`. Its `label` is the `<doer model name>` in the doer brief.
+- **Reviewer model**: the newest `claude-opus-*`.
+
+If either is missing, stop. Never switch to another provider. If the reviewer model is newer than the model you run on, say so in the final message: the owner sets the coordinator's model in the scheduled task.
 
 Start the doer with `delegate_task`:
 
 - `task`: the doer brief below, with its placeholders filled.
 - `title`: `Upstream nightly merge <tag>`.
 - `role`: `implementation`; `isolation`: `worktree`.
-- `target`: `{ "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "high" } }`.
+- `target`: `{ "providerInstanceId": "claudeAgent", "model": "<doer model>", "options": { "effort": "high" } }`.
 
 Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you. The doer ends in one of three ways:
 
@@ -107,7 +111,7 @@ Start each round with `delegate_task`:
 - `task`: the reviewer brief below, with the report pasted in.
 - `title`: `Review upstream nightly merge <tag>, round <n>`.
 - `role`: `review`; `isolation`: `shared`.
-- `target`: `{ "providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": { "effort": "medium" } }`.
+- `target`: `{ "providerInstanceId": "claudeAgent", "model": "<reviewer model>", "options": { "effort": "medium" } }`.
 
 If the first line is **`PASS <sha>`**, keep that full sha and go to step 5.
 
@@ -127,15 +131,15 @@ A PASS covers only the commit it names. If the doer commits after a PASS, run st
 node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one of items 1–3 below fails (`vp i`, the push, the workflow run), run none after it: stop and quote the error.
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one of items 1–3 below fails (`vp i`, the push, the build), run none after it: stop and quote the error.
 
 1. `vp i`, if listed, outside the sandbox: `/Users/tom/coding/t13zcode/node_modules/.bin/vp i`.
 2. `git push origin main`, with `allowed_domains: ["github.com"]`.
-3. `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`, with `allowed_domains: ["github.com", "api.github.com"]`.
+3. `node <worktree>/scripts/fork/nightlyBuild.ts --repo <worktree>`, outside the sandbox, with Bash `run_in_background: true` and `timeout: 3600000`: it takes 10–20 minutes, longer than a Bash call may run. Call `t3_background_wait` with its task id and end your turn; you are woken when it exits. It builds, signs and notarises the app in the doer's worktree, checks the signature and notarisation without opening the app, publishes the release and points the update feed at it. Exit 0: note the `Published <tag>: <url>` line. Exit 20 is a refusal and any other exit a failure: quote the output's last lines. The night is then merged but not built, and the worktree stays so the owner can run the same command again, or start the backup on GitHub: `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`.
 4. `node <main checkout>/scripts/fork/removeWorktrees.ts --repo <main checkout> --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force`, outside the sandbox, as `land` prints it. The branch is on `main` now, so `--force` loses nothing; it also finishes a folder that a plain `git worktree remove` would leave behind on macOS.
 5. `git branch -d <branch>`, outside the sandbox.
 
-4 and 5 only clean up. If one fails, skip what follows it and quote the error in the final message: the night is still merged.
+4 and 5 only clean up. If one fails, skip what follows it and quote the error in the final message: the night is still merged and built.
 
 If the push fails, say so plainly: local `main` is then ahead of `origin`, and every night's preflight stops until the owner pushes it.
 
@@ -167,9 +171,10 @@ Keep it short, in this order:
 2. Merged, nothing to do, or stopped and why: the stop rule, with the exact failing test or finding.
 3. Commits on the branch (hash and title).
 4. Checks and their results.
-5. What was pushed, and whether the build was started.
-6. Unfinished earlier branches: branch, worktree and state.
-7. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. The worktree holds a full `node_modules`. These two commands remove the worktree and the branch, with any work in them:
+5. What was pushed, and the published nightly's tag and link, or why it was not built.
+6. The doer and reviewer models used.
+7. Unfinished earlier branches: branch, worktree and state.
+8. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. The worktree holds a full `node_modules`. These two commands remove the worktree and the branch, with any work in them:
 
    ```sh
    node /Users/tom/coding/t13zcode/scripts/fork/removeWorktrees.ts --repo /Users/tom/coding/t13zcode --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force
@@ -204,7 +209,7 @@ Phase 2: after "Install done".
 1. Run every command from your worktree's root. `export` does not carry to your next Bash call, so start each command line that runs vp or tests with `TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH"`. Without the real TMPDIR, tests that compare real paths fail on macOS.
 2. Commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. The body's last paragraph is the two lines below, exactly: each starts in the first column, a blank line comes before them, and nothing comes after them.
 
-Model: Claude Opus 5.5 (claude-opus-5-5)
+Model: <doer model name> (<doer model>)
 Upstream-Nightly: <tag>
 
    Then run `git log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD`. It must print exactly `<tag>`. If it does not, git did not read the line as a trailer: fix the message with `NODE_ENV=production git commit --amend` before going on. If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.

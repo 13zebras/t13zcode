@@ -11,7 +11,7 @@ import {
   resolveNightlyTargetVersion,
 } from "../resolve-nightly-release.ts";
 
-// .github/workflows/fork-nightly.yml versions its builds with upstream's resolve-nightly-release.ts.
+// nightlyBuild.ts and .github/workflows/fork-nightly.yml version their builds with upstream's resolve-nightly-release.ts.
 const NIGHTLY_VERSION = /^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
 
 const macPublish = (version: string, env: Record<string, string>) =>
