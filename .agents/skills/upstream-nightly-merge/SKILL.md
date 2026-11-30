@@ -127,12 +127,12 @@ A PASS covers only the commit it names. If the doer commits after a PASS, run st
 node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one of the first three fails, run none after it: stop and quote the error.
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. Exit 20 is a stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` commands in order. If one of items 1–3 below fails (`vp i`, the push, the workflow run), run none after it: stop and quote the error.
 
 1. `vp i`, if listed, outside the sandbox: `/Users/tom/coding/t13zcode/node_modules/.bin/vp i`.
 2. `git push origin main`, with `allowed_domains: ["github.com"]`.
 3. `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`, with `allowed_domains: ["github.com", "api.github.com"]`.
-4. `node <main checkout>/scripts/fork/removeWorktrees.ts --repo <main checkout> --worktrees <the worktree's folder> --path <worktree> --yes --force`, outside the sandbox, as `land` prints it. The branch is on `main` now, so `--force` loses nothing; it also finishes a folder that a plain `git worktree remove` would leave behind on macOS.
+4. `node <main checkout>/scripts/fork/removeWorktrees.ts --repo <main checkout> --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force`, outside the sandbox, as `land` prints it. The branch is on `main` now, so `--force` loses nothing; it also finishes a folder that a plain `git worktree remove` would leave behind on macOS.
 5. `git branch -d <branch>`, outside the sandbox.
 
 4 and 5 only clean up. If one fails, skip what follows it and quote the error in the final message: the night is still merged.
@@ -172,7 +172,7 @@ Keep it short, in this order:
 7. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. The worktree holds a full `node_modules`. These two commands remove the worktree and the branch, with any work in them:
 
    ```sh
-   node /Users/tom/coding/t13zcode/scripts/fork/removeWorktrees.ts --repo /Users/tom/coding/t13zcode --worktrees <the worktree's folder> --path <worktree> --yes --force
+   node /Users/tom/coding/t13zcode/scripts/fork/removeWorktrees.ts --repo /Users/tom/coding/t13zcode --worktrees <the folder that holds the worktree, e.g. /Users/tom/.t13z/worktrees/t13zcode> --path <worktree> --yes --force
    git -C /Users/tom/coding/t13zcode branch -D <branch>
    ```
 

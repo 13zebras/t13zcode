@@ -439,7 +439,7 @@ describe("land in throwaway repositories", () => {
     expect(result.next).toContain("git push origin main");
   });
 
-  it("removes the doer's worktree with the script, which leaves nothing on disk", () => {
+  it("lists the removeWorktrees script command for the doer's worktree", () => {
     const { fork, reviewed } = reviewedBranch();
     const worktree = NodePath.join(NodePath.dirname(fork.path), "worktrees", "doer");
     fork.git.out(["worktree", "add", "--quiet", worktree, reviewed.branch]);
