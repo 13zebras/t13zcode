@@ -6672,11 +6672,6 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     worktreePath = path.resolve(input.cwd, worktreePath);
     // Read before the branch exists, so a missing pattern file leaves nothing behind.
     const sparsePatterns = yield* readWorktreeSparsePatterns(input.cwd, input.refName);
-    const poolSlot =
-      input.path == null && sparsePatterns === null
-        ? yield* forkPool.claim(path.dirname(worktreePath), yield* readGitCommonDir(input.cwd))
-        : null;
-    if (poolSlot !== null) worktreePath = poolSlot.path;
     const newRefName = input.newRefName;
     // Older Git still creates worktrees normally, but cannot prove ownership for cancellation.
     const addHelp = newRefName
@@ -6728,6 +6723,11 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       { concurrency: "unbounded" },
     );
     const checkoutWorkers = configuredCheckoutWorkers ?? "0";
+    const poolSlot =
+      input.path == null && sparsePatterns === null
+        ? yield* forkPool.claim(path.dirname(worktreePath), yield* readGitCommonDir(input.cwd))
+        : null;
+    if (poolSlot !== null) worktreePath = poolSlot.path;
     // The cache clones a full checkout, so a sparse worktree uses Git's own checkout.
     const fastCheckout =
       checkoutCache !== undefined &&
@@ -6807,8 +6807,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               lockReason,
             })
             .pipe(Effect.flatMap((cloned) => (cloned ? Effect.void : stockCheckout)))
-        : poolSlot?.reused
-          ? forkPool.checkOut(worktreePath, checkoutRef)
+        : poolSlot !== null
+          ? forkPool.checkOut(poolSlot, checkoutRef, stockCheckout)
           : stockCheckout
     ).pipe(
       Effect.andThen(sparseCheckout),

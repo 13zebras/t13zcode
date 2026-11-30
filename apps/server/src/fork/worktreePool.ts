@@ -40,7 +40,7 @@ export const realLocation: (
   },
 );
 
-/** Whether `target` is `<root>/<project>/<1-5>` for one of `roots`, with the pool on. */
+/** Whether `target` is `<root>/<project>/<1 to SLOTS>` for one of `roots`, with the pool on. */
 export const isSlot = Effect.fn("ForkWorktreePool.isSlot")(function* (
   roots: ReadonlyArray<string>,
   target: string,
@@ -57,7 +57,8 @@ export const isSlot = Effect.fn("ForkWorktreePool.isSlot")(function* (
       segments.length === 2 &&
       segments[0] !== "" &&
       segments[0] !== ".." &&
-      /^[1-5]$/.test(segments[1]!)
+      /^[1-9]\d*$/.test(segments[1]!) &&
+      Number(segments[1]) <= SLOTS
     )
       return true;
   }
@@ -81,6 +82,21 @@ const markFree = Effect.fnUntraced(function* (slot: string) {
   const record = yield* recordOf(slot);
   if (Option.isNone(record)) return;
   yield* fs.writeFileString(path.join(record.value, FREE_MARKER), "");
+});
+
+/** Whether `target` is a slot that is free: given back and not yet taken by a new thread. */
+export const isFreeSlot = Effect.fn("ForkWorktreePool.isFreeSlot")(function* (
+  roots: ReadonlyArray<string>,
+  target: string,
+) {
+  if (!(yield* isSlot(roots, target))) return false;
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const record = yield* recordOf(target);
+  return (
+    Option.isSome(record) &&
+    (yield* fs.exists(path.join(record.value, FREE_MARKER)).pipe(Effect.orElseSucceed(() => false)))
+  );
 });
 
 /**
@@ -139,21 +155,31 @@ export const claimSlot = Effect.fn("ForkWorktreePool.claimSlot")(function* (inpu
   return null;
 });
 
-/** Checks out `ref` in a reused slot, as `git worktree add` would; a failure frees the slot again. */
-const checkOutSlot = Effect.fn("ForkWorktreePool.checkOutSlot")(function* (input: {
+/**
+ * Fills a claimed slot: a new one through `addWorktree` (upstream's `git worktree add`), a reused
+ * one by checking out `ref` over whatever the slot still holds, keeping ignored files. A failure
+ * frees a reused slot again and removes a new slot's folder while it is still empty.
+ */
+const checkOutSlot = Effect.fn("ForkWorktreePool.checkOutSlot")(function* <E, R>(input: {
   readonly operation: string;
-  readonly slot: string;
+  readonly slot: { readonly path: string; readonly reused: boolean };
   readonly ref: string;
   readonly execute: Execute;
+  readonly addWorktree: Effect.Effect<unknown, E, R>;
 }) {
-  yield* input
-    .execute({
-      operation: input.operation,
-      cwd: input.slot,
-      args: ["checkout", "--quiet", input.ref, "--"],
-      timeoutMs: null,
-    })
-    .pipe(Effect.onError(() => markFree(input.slot).pipe(Effect.ignore)));
+  const slot = input.slot.path;
+  if (!input.slot.reused)
+    return yield* input.addWorktree.pipe(
+      Effect.onError(() => removeEmptyDirectory(slot).pipe(Effect.ignore)),
+    );
+  const git = (...args: ReadonlyArray<string>) =>
+    input.execute({ operation: input.operation, cwd: slot, args, timeoutMs: null });
+  // A free slot's own files are disposable: a cancelled launch or a process left running in it
+  // may have changed them, and a plain checkout would then refuse for every later launch.
+  yield* git("checkout", "--force", "--quiet", input.ref, "--").pipe(
+    Effect.andThen(git("clean", "-ffd", "--quiet")),
+    Effect.onError(() => markFree(slot).pipe(Effect.ignore)),
+  );
 });
 
 /**
@@ -168,6 +194,8 @@ export const giveBackSlot = Effect.fn("ForkWorktreePool.giveBackSlot")(function*
   readonly record: string;
   readonly force: boolean;
   readonly execute: Execute;
+  /** False leaves the slot claimed, for a caller that frees it itself (`moveThreadsOffSlot`). */
+  readonly markFree?: boolean;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -189,9 +217,10 @@ export const giveBackSlot = Effect.fn("ForkWorktreePool.giveBackSlot")(function*
         detail: `fatal: '${input.slot}' contains modified or untracked files, use --force to delete it`,
       });
     yield* git("reset", "--hard", "--quiet");
-    yield* git("clean", "-fd", "--quiet");
+    yield* git("clean", "-ffd", "--quiet");
   }
   yield* git("checkout", "--detach", "--quiet");
+  if (input.markFree === false) return;
   yield* fs.writeFileString(path.join(input.record, FREE_MARKER), "").pipe(
     Effect.mapError(
       (cause) =>
@@ -262,7 +291,8 @@ export const recoverSlots = Effect.fn("ForkWorktreePool.recoverSlots")(function*
 
 /**
  * Points threads that used a given-back slot at a new, missing folder beside it, so they no
- * longer share the slot with its next thread. Resuming one recreates its worktree there.
+ * longer share the slot with its next thread, then marks the slot free. Resuming one recreates
+ * its worktree there. A thread that could not be moved keeps the slot claimed, for recovery.
  */
 export const moveThreadsOffSlot = Effect.fn("ForkWorktreePool.moveThreadsOffSlot")(function* <
   E,
@@ -276,7 +306,15 @@ export const moveThreadsOffSlot = Effect.fn("ForkWorktreePool.moveThreadsOffSlot
   readonly dispatch: (command: OrchestrationV2ServerCommand) => Effect.Effect<unknown, E>;
 }) {
   const moving = input.threads.filter((thread) => thread.worktreePath !== null);
-  if (moving.length === 0) return null;
+  const free = markFree(input.slot).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("worktree pool could not mark a slot free", { slot: input.slot, error }),
+    ),
+  );
+  if (moving.length === 0) {
+    yield* free;
+    return null;
+  }
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   // Named like a one-off worktree: the branch, cut to 23 bytes, and a random suffix.
@@ -290,6 +328,7 @@ export const moveThreadsOffSlot = Effect.fn("ForkWorktreePool.moveThreadsOffSlot
     const suffix = (yield* randomUuidV4).replace(/-/g, "").slice(0, 16);
     target = path.join(path.dirname(input.slot), `${prefix}-${suffix}`);
   } while (yield* fs.exists(target).pipe(Effect.orElseSucceed(() => true)));
+  let allMoved = true;
   for (const thread of moving) {
     yield* input
       .dispatch({
@@ -300,20 +339,22 @@ export const moveThreadsOffSlot = Effect.fn("ForkWorktreePool.moveThreadsOffSlot
         expectedWorktreePath: thread.worktreePath!,
       })
       .pipe(
-        Effect.catch((cause) =>
-          Effect.logWarning("could not move a thread off its worktree slot", {
+        Effect.catch((cause) => {
+          allMoved = false;
+          return Effect.logWarning("could not move a thread off its worktree slot", {
             threadId: thread.id,
             cause,
-          }),
-        ),
+          });
+        }),
       );
   }
+  if (allMoved) yield* free;
   return target;
 });
 
 /** The pool's hooks in the git driver, bound to the driver's file system and git. */
 export const forDriver = (fileSystem: FileSystem.FileSystem, path: Path.Path, execute: Execute) => {
-  const provide = <A, E>(effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>) =>
+  const provide = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     effect.pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
@@ -321,8 +362,14 @@ export const forDriver = (fileSystem: FileSystem.FileSystem, path: Path.Path, ex
   return {
     claim: (projectDir: string, commonDir: string | null) =>
       commonDir === null ? Effect.succeed(null) : provide(claimSlot({ projectDir, commonDir })),
-    checkOut: (slot: string, ref: string) =>
-      provide(checkOutSlot({ operation: "GitVcsDriver.createWorktree", slot, ref, execute })),
+    checkOut: <E, R>(
+      slot: { readonly path: string; readonly reused: boolean },
+      ref: string,
+      addWorktree: Effect.Effect<unknown, E, R>,
+    ) =>
+      provide(
+        checkOutSlot({ operation: "GitVcsDriver.createWorktree", slot, ref, execute, addWorktree }),
+      ),
     isSlot: (roots: ReadonlyArray<string>, target: string) => provide(isSlot(roots, target)),
   };
 };

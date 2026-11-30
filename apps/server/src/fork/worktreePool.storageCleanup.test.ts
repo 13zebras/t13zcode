@@ -273,7 +273,7 @@ describe("storage cleanup with the worktree pool", () => {
   );
 
   it.effect(
-    "gives back a deleted thread's slot without a move, and does not report free slots as orphans",
+    "gives back a deleted thread's slot without a move, and reports only busy slots as orphans",
     () =>
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW_MS);
@@ -286,6 +286,10 @@ describe("storage cleanup with the worktree pool", () => {
         // Older than the orphan report's grace period.
         const twoDaysAgo = DateTime.toDateUtc(DateTime.makeUnsafe(NOW_MS - 2 * DAY_MS));
         yield* f.fs.utimes(parked, twoDaysAgo, twoDaysAgo);
+        // Taken by a thread that no longer points at it, with work left in it.
+        const busy = yield* f.addSlot(3, "feature/busy");
+        yield* f.fs.writeFileString(f.path.join(busy, "tracked.txt"), "unsaved work\n");
+        yield* f.fs.utimes(busy, twoDaysAgo, twoDaysAgo);
         f.setDeletedThreads([
           shell({
             id: ThreadId.make("gone"),
@@ -297,7 +301,10 @@ describe("storage cleanup with the worktree pool", () => {
 
         const report = yield* f.runNow;
 
-        expect(report.entries).toMatchObject([{ path: deleted, outcome: "removed" }]);
+        expect(report.entries).toMatchObject([
+          { path: deleted, outcome: "removed" },
+          { path: busy, outcome: "kept", reason: "No thread uses this worktree" },
+        ]);
         expect(yield* f.isFree(deleted)).toBe(true);
         expect(yield* f.isFree(parked)).toBe(true);
         expect(f.dispatched).toHaveLength(0);

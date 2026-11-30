@@ -165,6 +165,52 @@ describe("worktree pool", () => {
     }).pipe(Effect.scoped, Effect.provide(layer())),
   );
 
+  it.live("checks a free slot out over files changed in it after it was given back", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const slot = yield* f.create("first");
+      yield* f.addDependency(slot);
+      yield* f.remove(slot);
+      yield* f.fs.writeFileString(f.path.join(f.repo, "clash.txt"), "from main\n");
+      yield* f.git(f.repo, "add", "clash.txt");
+      yield* f.git(f.repo, "commit", "-q", "-m", "add clash.txt");
+      // What a process left running in the slot, or a cancelled launch, leaves behind.
+      yield* f.fs.writeFileString(f.path.join(slot, "tracked.txt"), "changed\n");
+      yield* f.fs.writeFileString(f.path.join(slot, "scratch.txt"), "scratch\n");
+      yield* f.fs.writeFileString(f.path.join(slot, "clash.txt"), "untracked\n");
+
+      assert.equal(yield* f.create("second"), slot);
+
+      assert.equal(yield* f.git(slot, "branch", "--show-current"), "second");
+      assert.equal(yield* f.git(slot, "status", "--porcelain"), "");
+      assert.equal(yield* f.fs.readFileString(f.path.join(slot, "tracked.txt")), "tracked\n");
+      assert.equal(yield* f.fs.readFileString(f.path.join(slot, "clash.txt")), "from main\n");
+      assert.isFalse(yield* f.fs.exists(f.path.join(slot, "scratch.txt")));
+      assert.isTrue(yield* f.fs.exists(f.path.join(slot, "node_modules/pkg/index.js")));
+    }).pipe(Effect.scoped, Effect.provide(layer())),
+  );
+
+  it.live("leaves the slot of a failed launch to the next one", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+      const first = f.path.join(f.projectDir, "1");
+      const createMissing = driver
+        .createWorktree({ cwd: f.repo, refName: "missing", path: null })
+        .pipe(Effect.result);
+
+      assert.isTrue(Result.isFailure(yield* Effect.result(f.create("branch", "missing"))));
+      assert.isFalse(yield* f.fs.exists(first));
+      assert.isTrue(Result.isFailure(yield* createMissing));
+      assert.isFalse(yield* f.fs.exists(first));
+
+      yield* f.remove(yield* f.create("parked"));
+      assert.isTrue(Result.isFailure(yield* createMissing));
+      assert.isTrue(yield* f.isFree(first));
+      assert.equal(yield* f.create("next"), first);
+    }).pipe(Effect.scoped, Effect.provide(layer())),
+  );
+
   it.live("frees a claimed slot that no live thread uses once it is clean and an hour old", () =>
     Effect.gen(function* () {
       const f = yield* fixture();

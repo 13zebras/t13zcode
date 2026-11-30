@@ -635,7 +635,7 @@ const make = Effect.gen(function* () {
           projectRoots.some((root) => pathKey(root) === key || inside(worktreePath, root))
         )
           return;
-        if (yield* WorktreePool.isSlot(roots, worktreePath)) return;
+        if (yield* WorktreePool.isFreeSlot(roots, worktreePath)) return;
         const modified = Option.getOrNull((yield* fs.stat(worktreePath)).mtime);
         if (modified !== null && modified.getTime() > now - ORPHAN_WORKTREE_GRACE_MS) return;
         const gitPath = path.join(worktreePath, ".git");
@@ -1956,9 +1956,9 @@ const make = Effect.gen(function* () {
               force: submodules.force,
               execute: git.execute,
               run: (args, cwd) => cleanupGit(cwd, [...args], "git worktree remove"),
+              keepSlotClaimed: slot,
             }).pipe(Effect.tapError(() => noteLeftover(adminDir, entry)));
-            entries.push({ ...entry, outcome: "removed", reason: sentence(removalReason), bytes });
-            yield* gitManager.invalidateStatus(project.workspaceRoot);
+            // Frees the slot only once no thread points at it, so a launch cannot share it.
             if (slot)
               yield* WorktreePool.moveThreadsOffSlot({
                 threads: group,
@@ -1966,6 +1966,8 @@ const make = Effect.gen(function* () {
                 branch: thread.branch,
                 dispatch: engine.dispatch,
               });
+            entries.push({ ...entry, outcome: "removed", reason: sentence(removalReason), bytes });
+            yield* gitManager.invalidateStatus(project.workspaceRoot);
             // Preserve branch/path so ProviderTurnStartService can recreate the checkout on resume.
             yield* Effect.logInfo("storage cleanup removed worktree", { threadId: thread.id });
           }),

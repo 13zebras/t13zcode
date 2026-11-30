@@ -55,6 +55,8 @@ export interface RemoveWorktreeInput<A, E, R> {
   readonly worktreesRoots: ReadonlyArray<string>;
   /** The wait between tries. */
   readonly wait?: Schedule.Schedule<unknown>;
+  /** A given-back pool slot stays claimed until the caller frees it (`moveThreadsOffSlot`). */
+  readonly keepSlotClaimed?: boolean;
 }
 
 /**
@@ -203,6 +205,7 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
         record: record.value,
         force: input.force,
         execute: input.execute,
+        markFree: input.keepSlotClaimed !== true,
       });
       result = yield* prune;
     } else if (Option.isSome(record) && gitEntry !== null) {
