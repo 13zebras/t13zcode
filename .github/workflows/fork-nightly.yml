@@ -1,12 +1,10 @@
 name: Fork nightly
 
-# Builds a signed, notarised macOS arm64 T13Z Code from main each night, publishes it as a
-# prerelease, then points the `update-feed` release at it. See FORK.md, "Nightly build".
+# Builds a signed, notarised macOS arm64 T13Z Code from main, publishes it as a prerelease, then
+# points the `update-feed` release at it. The nightly builds on the owner's Mac
+# (scripts/fork/nightlyBuild.ts); this is the backup, started by hand. See FORK.md, "Nightly build".
 
 on:
-  schedule:
-    # 06:17 UTC; avoids minute zero, when GitHub's scheduled jobs are busiest.
-    - cron: "17 6 * * *"
   workflow_dispatch:
     inputs:
       force:

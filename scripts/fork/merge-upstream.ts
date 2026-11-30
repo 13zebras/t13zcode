@@ -837,9 +837,10 @@ interface LandResult {
   readonly next?: ReadonlyArray<string>;
 }
 
-function githubRepository(git: Git) {
-  const url = git.out(["remote", "get-url", "origin"]).trim();
-  return /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? url;
+// The doer's worktree is clean, installed and at main's tip once main is pushed: the build uses it.
+function nightlyBuildCommand(checkout: string) {
+  const quote = JSON.stringify;
+  return `node ${quote(NodePath.join(checkout, "scripts", "fork", "nightlyBuild.ts"))} --repo ${quote(checkout)}`;
 }
 
 // Plain `git worktree remove` can leave the folder behind on macOS; the script finishes it.
@@ -908,7 +909,7 @@ export function land(repo: string, { branch, tip, commit, tag }: Reviewed): Land
     next: [
       ...(lockfileChanged ? ["vp i"] : []),
       "git push origin main",
-      `gh workflow run fork-nightly.yml --repo ${githubRepository(git)} --ref main -f force=true`,
+      nightlyBuildCommand(worktree ?? git.out(["rev-parse", "--show-toplevel"]).trim()),
       ...(worktree ? [removeWorktreeCommand(git, worktree)] : []),
       `git branch -d ${branch}`,
     ],

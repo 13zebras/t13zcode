@@ -3,7 +3,7 @@
 
 // Builds a fork nightly's release body from upstream T3 Code's release notes, for every upstream
 // nightly the build added since the previous fork nightly. See FORK.md, "Release notes".
-// It reads release lists fetched by .github/workflows/fork-nightly.yml and makes no network call.
+// It reads release lists fetched by nightlyBuild.ts or .github/workflows/fork-nightly.yml and makes no network call.
 
 import * as NodeFS from "node:fs";
 import * as NodeUtil from "node:util";

@@ -80,7 +80,15 @@ With no profile set, the signing library embeds the first distribution `*.provis
 
 The first signed build is installed by hand from the DMG. On macOS the updater checks an update against the installed app's code signature, so an app installed from an unsigned local build probably cannot update to a signed one. That is the expected behaviour, but nobody has tested it yet.
 
-The nightly workflow, `.github/workflows/fork-nightly.yml`, needs five repository secrets: `CSC_LINK` (the `.p12`'s base64 contents), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (the `.p8` file's contents), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. It stops with the names of any that are empty. It passes four of them straight through, and writes the `APPLE_API_KEY` secret to a private file first, then passes that file's path:
+**On this Mac.** The nightly is built here, by `scripts/fork/nightlyBuild.ts` ([Nightly build](#nightly-build)). It signs with the Developer ID Application certificate in the login keychain, which electron-builder finds on its own, and notarises through a notarytool keychain profile named `t13zcode-notary`, so no key file or password is read from disk. Store the profile once, with the API key's `.p8` file, Key ID and Issuer ID; the `.p8` file is not needed after that:
+
+```sh
+xcrun notarytool store-credentials t13zcode-notary --key <path to AuthKey_XXXXXXXXXX.p8> --key-id <Key ID> --issuer <Issuer ID>
+```
+
+The first time `codesign` uses the certificate's private key, macOS may ask to allow it. Choose **Always Allow**, or an unattended build waits on the dialog until the agent gives up on it.
+
+The backup workflow on GitHub, `.github/workflows/fork-nightly.yml`, needs five repository secrets: `CSC_LINK` (the `.p12`'s base64 contents), `CSC_KEY_PASSWORD`, `APPLE_API_KEY` (the `.p8` file's contents), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. It stops with the names of any that are empty. It passes four of them straight through, and writes the `APPLE_API_KEY` secret to a private file first, then passes that file's path:
 
 ```sh
 key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
@@ -797,6 +805,8 @@ Hosts that mean a failure: `ingest.t3.codes`; `www.google.com` or `t0.gstatic.co
 | `apps/server/tsconfig.json`                                                               | Type-checks `scripts/fork/removeWorktrees*.ts`, which import server code                                                                                                                                                                                                                   | 13Z-890                                                                         |
 | `scripts/tsconfig.json`                                                                   | Leaves `fork/removeWorktrees*.ts` to the server project: a composite project cannot check files outside it                                                                                                                                                                                 | 13Z-890                                                                         |
 | `apps/server/src/serverRuntimeStartup.ts`                                                 | The automatic pull loop asks `mayRunAutomaticPull` (`fork/automaticPull.ts`), which needs a client lease while `forkPolicy.automaticPullWithoutWindow` is off                                                                                                                              | 13Z-892                                                                         |
+| `apps/server/src/scheduledTasks/ScheduledTaskService.ts`                                  | The due-task loop asks `skipsMissedScheduledRun` (`fork/scheduledTasks.ts`), which runs a missed fixed-time slot once on return while `forkPolicy.skipMissedScheduledRuns` is off                                                                                                          | Local nightly build                                                             |
+| `apps/server/src/scheduledTasks/ScheduledTaskService.schedule.test.ts`                    | Upstream feature tests run with every fork switch on (`withUpstreamPolicy`)                                                                                                                                                                                                                | Local nightly build                                                             |
 
 ## Checking the table after a merge
 
@@ -818,7 +828,9 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!FORK.md' ':!
 
 ## Keeping up with upstream
 
-Every night a scheduled agent on the owner's Mac merges upstream's newest nightly tag into `main`, has the merge reviewed, pushes `main` and starts the [nightly build](#nightly-build). Upstream's tags look like `v<version>-nightly.<YYYYMMDD>.<run>`. They are read from the `upstream` remote and never stored in this repository (see [Tag rules](#tag-rules)).
+Every night a scheduled agent on the owner's Mac merges upstream's newest nightly tag into `main`, has the merge reviewed, pushes `main`, and builds and publishes the [nightly build](#nightly-build) on the same Mac.
+
+**When it starts.** The app's scheduled task "Upstream nightly merge" runs at 03:00 local time. The app must be running; T3 Code starts the task in a new thread on the task's own model, which the owner sets in the scheduled task. Upstream skips a fixed-time task whose time passed while the server was off or the Mac slept. The fork turns that off (`forkPolicy.skipMissedScheduledRuns`, read by `apps/server/src/fork/scheduledTasks.ts`), so a night the Mac slept through 03:00, or the app was closed, runs once as soon as the app is running and the Mac awake. The next run is the first 03:00 after that run ends, so a catch-up shortly before 03:00 is followed by the 03:00 run, which then finds nothing to do or stops on the branch the first left. `apps/server/src/scheduledTasks/ScheduledTaskService.fork.test.ts` proves it. This applies to every fixed-time scheduled task. **Undo:** set the switch to `true`. Upstream's tags look like `v<version>-nightly.<YYYYMMDD>.<run>`. They are read from the `upstream` remote and never stored in this repository (see [Tag rules](#tag-rules)).
 
 **Where it lives.**
 
@@ -829,15 +841,15 @@ Every night a scheduled agent on the owner's Mac merges upstream's newest nightl
 **What happens each night.**
 
 1. **Preflight.** `merge-upstream.ts preflight` first compares `main` with `origin/main`, so a push that failed stops every night until the owner pushes. It lists every `upstream-nightly-*` branch still in the repository, with its worktree and why it is there: not in `main`, a merge or edits left in its worktree, or a cleanup that did not finish. It then finds the newest tag and fetches its commit by id. It ends the night when `main` already holds that commit. It stops when the main checkout is not on a clean `main`, a merge is in progress, the `upstream` remote is missing, or the branch for this tag is left over from an earlier night.
-2. **Merge.** A doer agent (Claude Opus 5.5, high effort) merges the tag's commit in its own worktree on branch `upstream-nightly-<date>.<run>`.
+2. **Merge.** A doer agent (the newest Claude Sonnet the app lists, high effort) merges the tag's commit in its own worktree on branch `upstream-nightly-<date>.<run>`.
    - `merge-upstream.ts catalogs` resolves the catalogs; the doer resolves the other conflicts using the table above.
    - The doer repairs the fork's hooks in files that merged on their own, runs typecheck and the fork's tests, reads upstream's diff, and extends the fork's lists for new upstream things an existing switch clearly covers.
    - The merge commit ends with the trailer `Upstream-Nightly: <tag>`, which the nightly build puts in its release notes.
 3. **Checks.** The coordinating agent installs packages and runs `vp run check:changed` and the web browser tests the fork owns or changes, outside the sandbox, and `merge-upstream.ts report`.
    - The report lists new workflows, URL hosts, network call sites, dependencies, settings ids, palette items, routes, RPC methods, MCP tools, packages and provider drivers.
    - It also runs this table's check and lists the `file:line` references in this file whose line moved. The doer fixes those, and the report runs again.
-4. **Review.** A reviewer agent (Claude Opus 5.5, medium effort) checks the conflicts, the hooks, the repair commits, what upstream added and this file. It answers `PASS <commit>` or `FAIL`, with at most two rounds. A PASS covers only the commit it names; a doer commit after it needs another round.
-5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. It refuses unless the branch is still at the commit the reviewer passed, contains the tag's commit, and carries the trailer for this tag. The coordinator then pushes `main`, starts `fork-nightly.yml` with `force=true`, removes the doer's worktree with `removeWorktrees.ts --path --yes --force` (its branch is on `main`, so nothing is lost) and deletes the branch. A failure in those two is reported; the night is still merged.
+4. **Review.** A reviewer agent (the newest Claude Opus the app lists, medium effort) checks the conflicts, the hooks, the repair commits, what upstream added and this file. It answers `PASS <commit>` or `FAIL`, with at most two rounds. A PASS covers only the commit it names; a doer commit after it needs another round.
+5. **Land.** `merge-upstream.ts land` fast-forwards `main` to the branch. It refuses unless the branch is still at the commit the reviewer passed, contains the tag's commit, and carries the trailer for this tag. The coordinator then pushes `main`, runs `scripts/fork/nightlyBuild.ts` in the doer's worktree, removes the doer's worktree with `removeWorktrees.ts --path --yes --force` (its branch is on `main`, so nothing is lost) and deletes the branch. A failed build leaves the worktree, so the same command can run again; a failed cleanup is reported. Either way the night is still merged.
 
 **The report is a first pass.** It reads added lines for patterns, so it misses:
 
@@ -1011,7 +1023,7 @@ git tag -l | xargs -n 100 git tag -d
 **Keeping upstream's tags out for good.**
 
 - The `upstream` remote is fetched without tags. `git config --get remote.upstream.tagOpt` prints `--no-tags` in the main checkout. Never fetch it with `--tags`.
-- Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name. The nightly workflow makes its tags by publishing GitHub releases, never by pushing tags.
+- Nothing in the fork may ever run `git push --tags`, `git push --follow-tags` or `git push --mirror`, and `push.followTags` must stay unset. Push branches by name. `nightlyBuild.ts` and the nightly workflow make their tags by publishing GitHub releases, never by pushing tags.
 - In this repository, apart from the fork's own `fork-nightly.yml`, only upstream workflows push tags or make releases: `release.yml`, `desktop-macos-preview-publish.yml`, `mobile-android-apk.yml` (through `.github/scripts/mirror-play-apk.cjs`), and the mobile builds through `.github/actions/record-build-tag`. No script under `scripts/` and no package script pushes tags or uses `--mirror`. With the inherited workflows disabled, none of them can run.
 
 **If deleting tags turns out to be a problem**, publish the fork's releases from a separate, empty repository instead, for example `13zebras/t13zcode-releases`. Set `T3CODE_DESKTOP_UPDATE_REPOSITORY` to that repository in the nightly build, which both the desktop build and the web build read, and set `updateRepository` in `packages/shared/src/fork/identity.ts` to match. The nightly then needs a token that can write to that repository.
@@ -1022,23 +1034,39 @@ git tag -l | xargs -n 100 git tag -d
 
 ## Nightly build
 
-`.github/workflows/fork-nightly.yml` builds a signed, notarised T13Z Code for Apple Silicon Macs from `main` and publishes it as a prerelease on `13zebras/t13zcode`. The installed app finds it there and offers the update.
+A nightly is a signed, notarised T13Z Code for Apple Silicon Macs built from `main` and published as a prerelease on `13zebras/t13zcode`. The installed app finds it there and offers the update.
 
-It runs every day at 06:17 UTC, and when started by hand. It builds nothing, and the run counts as passed, when `main` has no commit since the newest published nightly, or when that nightly is less than six hours old. That check is upstream's `.github/scripts/check-nightly-release.cjs`, and it also refuses a run started from any branch but `main`. It builds only when `main` is ahead of the newest nightly's tag, so if `main` is ever rewritten (a force-push or rebase), every nightly is skipped without a word and the run still shows as passed, until someone starts a run with `force` set. To build anyway, for example right after a merge:
+**On the owner's Mac, every merged night.** After the [nightly upstream merge](#keeping-up-with-upstream) pushes `main`, the agent runs `scripts/fork/nightlyBuild.ts` in the doer's worktree, which is clean, installed and at `main`'s tip. It was moved here from GitHub's macOS runners, which started the scheduled run hours late and sometimes had no Mac free. A night with nothing to merge builds nothing; to build `main` on such a day, run the script by hand. The script:
+
+1. Refuses unless the checkout is clean, installed, and at `main` and `origin/main`, and the `t13zcode-notary` keychain profile works ([Signed builds](#signed-builds)).
+2. Versions the build with upstream's `scripts/resolve-nightly-release.ts`, with a run number past every release of that UTC date and at least the minute of the day, as in `0.1.14-nightly.20261201.562`, so a rebuild after a deleted release still sorts newer. A GitHub backup run uses its own run number, which sorts older than a local build of the same day.
+3. Builds, signs and notarises with `scripts/build-desktop-artifact.ts --signed`, with the fork's repository as the update source and no GitHub token.
+4. Checks that `nightly-mac.yml` names the version, and checks the zip that gets published with `codesign`, `spctl` and `stapler`. It never opens the app.
+5. Publishes it the way the workflow below does: the release notes, a draft with every file attached, then public, then `nightly.json` on the `update-feed` release. A failed publish deletes its draft.
+
+To run it by hand, from a clean checkout of `main` with `node_modules` (`--no-publish` builds and checks only):
+
+```sh
+node scripts/fork/nightlyBuild.ts --repo <checkout>
+```
+
+It exits 0 when built (and published), 20 when it refuses, with the reason, and 1 when something failed. It needs the keychain, Apple's notary service and `gh`, so an agent runs it outside the sandbox.
+
+**The backup on GitHub.** `.github/workflows/fork-nightly.yml` does the same on GitHub's `macos-26` runner, only when started by hand. It builds nothing, and the run counts as passed, when `main` has no commit since the newest published nightly, or when that nightly is less than six hours old. That check is upstream's `.github/scripts/check-nightly-release.cjs`, and it also refuses a run started from any branch but `main`. It builds only when `main` is ahead of the newest nightly's tag, so if `main` is ever rewritten (a force-push or rebase), it skips without a word until a run with `force` set. To build anyway:
 
 ```sh
 gh workflow run fork-nightly.yml --repo 13zebras/t13zcode -f force=true
 ```
 
-Without `-f force=true` (`gh workflow run fork-nightly.yml --repo 13zebras/t13zcode`), a run started by hand checks for new commits just as the nightly does. The Actions tab offers the same choice under "Run workflow".
+Without `-f force=true`, a run checks for new commits first. The Actions tab offers the same choice under "Run workflow".
 
-**What a run does**, in three jobs:
+**What a GitHub run does**, in three jobs:
 
 1. **Check** (Ubuntu, read-only): decides whether there is anything to build, takes the date the run started, and reads the newest `Upstream-Nightly:` trailer from `main`'s commit messages for the release notes.
 2. **Build** (GitHub's `macos-26` runner, read-only): stops if a signing secret is empty, installs the pinned Node and pnpm through upstream's `.github/actions/setup-ci-deps`, Rust, and uses the runner's Xcode for the Apple Speech helper. Upstream's `scripts/resolve-nightly-release.ts` makes the version: the desktop app's version with its patch number plus one, then `-nightly.<UTC date>.<run number>`, as in `0.1.14-nightly.20261127.12`, tagged `v0.1.14-nightly.20261127.12`. `scripts/build-desktop-artifact.ts --signed` builds, signs and notarises the app. The build has no `.env` and no Clerk, relay or cloud values. Because it runs in this repository's Actions, the app's updater and the web build's release links point at `13zebras/t13zcode`. The job checks that `nightly-mac.yml` names this version, then unzips the build, starts it on the runner and waits up to two minutes for its log line `backend ready`; a build that does not start fails the run and is never published. It keeps the files as a run artifact for three days.
 3. **Publish** (Ubuntu, the only job that can write): writes the release notes ([Release notes](#release-notes)), makes a draft prerelease with the `.dmg`, `.zip`, both `.blockmap` files and `nightly-mac.yml`, and publishes it once every file is attached. A draft has no git tag and the updater cannot see it, so publishing also makes the tag. Only then does it write `nightly.json` (the release's `tag_name`, `name` and `body`, the shape upstream's `update_feed` job writes) to the `update-feed` release, which it makes the first time, and keeps that release public, a prerelease and never "latest".
 
-Runs never overlap. A run started while another is going waits; if several wait, only the newest runs. That does no harm, since each run builds `main`'s head.
+GitHub runs never overlap. A run started while another is going waits; if several wait, only the newest runs. That does no harm, since each run builds `main`'s head.
 
 **Before the first run**, the owner must have done, in this order:
 
@@ -1046,7 +1074,7 @@ Runs never overlap. A run started while another is going waits; if several wait,
 2. Turned Actions on and disabled the inherited workflows ([Inherited workflows](#inherited-workflows)), and checked that `fork-nightly.yml` shows `active`.
 3. Added the five secrets ([Signed builds](#signed-builds)).
 
-**What a failed run leaves behind.** Nothing the app can see, with one exception at the very end.
+**What a failed run leaves behind.** Nothing the app can see, with one exception at the very end. The local build fails the same way as the GitHub publish job below, except that nothing is emailed: the agent's final message says why, and the build's files stay in the doer's worktree.
 
 - A failed check or build publishes nothing. GitHub emails the failure, and the installed app stays on its version.
 - A failed upload deletes its draft release in the run's last step. If that step fails too, a draft remains. Drafts are visible only to people who can write to the repository and have no tag. Delete it from the releases page, or with `gh release delete v<version> --repo 13zebras/t13zcode --yes`.
@@ -1062,13 +1090,13 @@ gh api repos/13zebras/t13zcode/releases/tags/v<previous version> --jq '{tag_name
 gh release upload update-feed "${TMPDIR:-/tmp}/nightly.json" --repo 13zebras/t13zcode --clobber
 ```
 
-If no nightly is left, remove the pointer instead: `gh release delete-asset update-feed nightly.json --repo 13zebras/t13zcode --yes`. Do not leave `nightly.json` naming the deleted release: the updater would take it as the newest and every update check would fail. A Mac that already installed the bad build keeps it, because the updater never goes back to an older version. Fix `main` and start a run with `-f force=true`; the newer nightly replaces it. To go back without waiting, install an older DMG by hand.
+If no nightly is left, remove the pointer instead: `gh release delete-asset update-feed nightly.json --repo 13zebras/t13zcode --yes`. Do not leave `nightly.json` naming the deleted release: the updater would take it as the newest and every update check would fail. A Mac that already installed the bad build keeps it, because the updater never goes back to an older version. Fix `main` and run `nightlyBuild.ts` by hand; the newer nightly replaces it. To go back without waiting, install an older DMG by hand.
 
 ### Release notes
 
 A nightly's release body, which the update dialog shows, carries upstream T3 Code's own release notes for every upstream nightly the build added. They are upstream's text, so they can name features the fork has switched off.
 
-- **Where they come from.** The publish job reads `pingdotgg/t3code`'s newest 100 releases and this repository's newest 30 through GitHub's API, and `scripts/fork/upstreamReleaseNotes.ts` builds the body from them. The installed app contacts nothing new.
+- **Where they come from.** `nightlyBuild.ts`, or the workflow's publish job, reads `pingdotgg/t3code`'s newest 100 releases and this repository's newest 30 through GitHub's API, and `scripts/fork/upstreamReleaseNotes.ts` builds the body from them. The installed app contacts nothing new.
 - **Which upstream nightlies.** Those newer than the one the previous fork nightly sat on, up to and including the one this build sits on (the `Upstream-Nightly:` trailer). The previous one is read from the "Based on upstream T3 Code nightly" line of the newest earlier fork release. If that release names none, only this build's upstream nightly counts. A build with no new upstream nightly gets the one-line body, so no notes repeat.
 - **What the dialog shows.** One group per fork nightly, so a night that covers several upstream nightlies shows as one group: the highlights of each, newest first; one footer adding up their "Plus N more"; and the link `<N> changes in <K> T3 Code nightlies` (with one upstream nightly, upstream's own `48 changes from 11 contributors`). The link opens the fork's release page, whose folded "Full changelog" links each upstream release. The line naming the fork commit and the upstream nightly ends the body, after the fold, where the dialog does not read.
 - **Mentions.** Copied text gets an invisible word joiner after every `@`, so the fork's releases never notify upstream's contributors. Upstream's full change lists, which credit everyone, are linked and not copied.
@@ -1080,11 +1108,10 @@ A nightly's release body, which the update dialog shows, carries upstream T3 Cod
 The update from one nightly to the next works: on 2026-11-28 an app installed from the `0.1.14-nightly.20261128.3` DMG offered `.4`, downloaded it, installed it and restarted on it (13Z-868). What that test did not cover:
 
 - **First install.** The first signed build is installed by hand: download its DMG from the release page. An app installed from a local build can probably not update to a signed one (see [Signed builds](#signed-builds)).
-- **To test the update again:** install nightly N from its DMG, publish N+1 (wait for the next night, or start a run with `-f force=true`), then check that the app offers N+1, downloads it, installs it and restarts on N+1, and that `https://github.com/13zebras/t13zcode/releases/download/update-feed/nightly.json` names N+1.
+- **To test the update again:** install nightly N from its DMG, publish N+1 (wait for the next merged night, or run `nightlyBuild.ts` by hand), then check that the app offers N+1, downloads it, installs it and restarts on N+1, and that `https://github.com/13zebras/t13zcode/releases/download/update-feed/nightly.json` names N+1.
 - **Only Apple Silicon Macs.** The workflow builds macOS arm64 only. Intel Macs, Windows and Linux get no builds and no updates.
 - **The Nightly update track is fixed.** A nightly build follows it by itself, and with `forkPolicy.updateTrackSwitch` off the app offers no switch and refuses one. The fork publishes no stable releases, so turning the switch back on and choosing Stable most likely ends in an update error rather than a quiet "no update". Not tested.
 - **No `t3` CLI releases.** The nightly publishes no CLI archives, so `t3 update`, installing `t3` on an SSH remote, installing the background service and a server update started from a client still have no release source and end with an error (see [App identity](#app-identity)).
-- **Local builds have no update feed.** A build made on your Mac outside Actions is told no repository, so it has no updater feed at all, rather than upstream's (`scripts/fork/nightlyRelease.test.ts` checks both cases).
-- **Runner assumptions.** The build needs GitHub's `macos-26` image with Xcode 26 or later as its selected Xcode; the Apple Speech helper fails to build otherwise. If GitHub retires that image, change `runs-on`.
-- **Schedules pause.** GitHub turns off a public repository's scheduled workflows after 60 days without activity. Pushing a merge counts as activity; if it does turn off, `gh workflow enable fork-nightly.yml --repo 13zebras/t13zcode` turns it back on.
+- **Other local builds have no update feed.** `nightlyBuild.ts` tells the build the fork's repository, as Actions does. Any other build made on your Mac is told no repository, so it has no updater feed at all, rather than upstream's (`scripts/fork/nightlyRelease.test.ts` checks both cases).
+- **Xcode.** The build needs Xcode 26 or later as the selected Xcode, and Rust with the `aarch64-apple-darwin` target; the Apple Speech helper fails to build otherwise. On GitHub that is the `macos-26` image; if GitHub retires it, change `runs-on`.
 - **Do not turn on immutable releases.** With GitHub's "immutable releases" repository setting on, every run after the first would probably fail when it replaces `nightly.json` on the `update-feed` release, after the nightly is already public. Not tested.

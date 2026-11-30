@@ -89,6 +89,12 @@ const policy = {
    * activity lease, focused or not; the one pull at server start stays.
    */
   automaticPullWithoutWindow: false,
+  /**
+   * Upstream skips a fixed-time scheduled task whose slot passed while the server was off or the
+   * Mac slept, until its next slot. Off, the task runs once as soon as the server is back, so the
+   * nightly upstream merge still runs on a night the Mac slept through 03:00.
+   */
+  skipMissedScheduledRuns: false,
 
   // Look
 
