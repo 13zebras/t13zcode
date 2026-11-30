@@ -1,24 +1,18 @@
 import type { SVGProps } from "react";
 
-/** "t13z" drawn in strokes for the sidebar logo. */
+/** The "t13z" glyphs of the app icon (`assets/fork/icon.svg`), in one colour. */
 export function ForkWordmark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       {...props}
       // Call sites label upstream's "T3" drawing; this one draws "t13z".
       aria-label={props["aria-label"] === undefined ? undefined : "T13Z"}
-      viewBox="-10 -6 272 116"
+      viewBox="179 360 666 375"
       xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={20}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      fill="currentColor"
     >
-      <path d="M12 4V84Q12 100 28 100M0 32H30" />
-      <path d="M66 18L82 4V100" />
-      <path d="M122 4H168L142 44C160 44 172 56 172 72C172 88 160 100 144 100C134 100 125 96 120 88" />
-      <path d="M210 32H252L210 100H252" />
+      <path d="M385.81 365.39H318.99L242.83 413.12V476.42L313.60 432.21H314.01V674.60H385.81ZM520.67 679.58C592.88 679.58 642.90 640.56 642.90 587.44C642.90 550.50 617.79 518.75 572.96 513.56V512.94C607.83 507.13 633.35 482.85 633.35 446.53C633.35 396.11 586.45 360.41 520.67 360.41C449.28 360.41 405.29 402.75 405.29 459.19H475.22C475.22 433.04 493.90 415.61 520.67 415.61C546.40 415.61 564.45 431.59 564.45 454.83C564.45 477.45 545.57 491.15 514.86 491.15H486.22V543.44H514.86C547.65 543.44 569.02 558.80 569.02 582.46C569.02 606.53 549.10 622.72 520.05 622.72C488.71 622.72 469.83 603.21 469.83 570.63H399.27C399.27 628.94 438.08 679.58 520.67 679.58ZM654.69 674.60H844.37V619.40H740.81V618.98L842.50 505.05V455.46H654.69V511.07H758.66V511.49L654.69 627.70Z" />
+      <path d="M234.33 656.24H218.33V635.00H192.90V656.24H179.62V675.85H192.90V712.20C192.90 727.31 201.30 734.10 219.96 734.10H234.33V714.48H225.56C219.88 714.48 218.33 712.94 218.33 707.92V675.85H234.33Z" />
     </svg>
   );
 }
