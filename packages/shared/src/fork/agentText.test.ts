@@ -3,9 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { forkAppName } from "./agentText.ts";
 
 describe("forkAppName", () => {
-  it("calls the app T13Z where upstream says T3", () => {
+  it("calls the app t13z where upstream says T3", () => {
     expect(forkAppName("T3 Code's files viewer. T3 tools may load late.")).toBe(
-      "T13Z Code's files viewer. T13Z tools may load late.",
+      "t13z Code's files viewer. t13z tools may load late.",
     );
   });
 

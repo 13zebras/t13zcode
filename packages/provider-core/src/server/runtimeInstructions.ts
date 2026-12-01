@@ -1,6 +1,9 @@
 import type { AgentFeedbackMode } from "@t3tools/contracts";
-import { forkAgentText } from "@t3tools/shared/fork/agentText";
-import { forkIdentity } from "@t3tools/shared/fork/identity";
+import {
+  FORK_AGENT_APP_NAME,
+  UPSTREAM_AGENT_APP_NAME,
+  forkAgentText,
+} from "@t3tools/shared/fork/agentText";
 
 import type { ProviderAdapterV2RuntimePolicy } from "./ProviderAdapter.ts";
 
@@ -20,7 +23,7 @@ If available, call link_issue for each issue you take on or file, even via CLI; 
 </pull_request_linking>`);
 
 // The owner also runs the official app, so an agent naming the wrong one sends them to the wrong place.
-const FORK_NAME_NOTE = `${forkIdentity.appName} is a personal fork of the official T3 Code app. Call this app ${forkIdentity.appName}; say T3 Code only for the official app. The \`t3\` in tool and command names belongs to ${forkIdentity.appName}.`;
+const FORK_NAME_NOTE = `${FORK_AGENT_APP_NAME} is a personal fork of the official (upstream) T3 Code. Call this app ${FORK_AGENT_APP_NAME}. Say ${UPSTREAM_AGENT_APP_NAME} when you mean the T3 Code app that ${FORK_AGENT_APP_NAME} is a fork of. The \`t3\` in tool and command names belongs to ${FORK_AGENT_APP_NAME}.`;
 
 /** Omit model and effort when the harness manages them dynamically. */
 export function buildRuntimeInstructions(runtime: {

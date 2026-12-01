@@ -1,6 +1,6 @@
 # T3 Code
 
-> **This checkout is T13Z Code**, the owner's personal fork of T3 Code (see [FORK.md](FORK.md)). The owner also runs the official T3 Code app. When you talk to them, call this app T13Z Code; say "upstream T3 Code" only when you mean the official app or its source. The rest of this file is upstream's and says "T3 Code" throughout; read it as describing this fork's code.
+> **This checkout is t13z Code**, the owner's personal fork of the official (upstream) T3 Code (see [FORK.md](FORK.md)). The owner also runs the upstream app. Use two names and only two: call this app `t13z Code` (lowercase t and z), and say `Upstream T3 Code` when you mean the T3 Code app this one forks or its source. The rest of this file is upstream's and says "T3 Code" throughout; read it as describing this fork's code.
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 

@@ -1,4 +1,3 @@
-import { forkIdentity } from "./identity.ts";
 import { forkPolicy } from "./policy.ts";
 
 /**
@@ -31,13 +30,15 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
 // must not name this app. Tool names (`t3_*`), headers (`T3-*`) and env vars (`T3_*`) stay.
 const UPSTREAM_APP_NAME = /\bT3 Code\b/g;
 const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;
-const forkShortName = forkIdentity.appName.replace(/ Code$/, "");
+
+/** The fork's name in agent text, lowercase t and z as the owner spells it. */
+export const FORK_AGENT_APP_NAME = "t13z Code";
+/** The only name agents use for the app this one forks. */
+export const UPSTREAM_AGENT_APP_NAME = "Upstream T3 Code";
 
 /** Upstream agent-facing text calling the app by the fork's name. */
 export const forkAppName = (text: string) =>
-  text
-    .replaceAll(UPSTREAM_APP_NAME, forkIdentity.appName)
-    .replaceAll(UPSTREAM_SHORT_NAME, forkShortName);
+  text.replaceAll(UPSTREAM_APP_NAME, FORK_AGENT_APP_NAME).replaceAll(UPSTREAM_SHORT_NAME, "t13z");
 
 /** Upstream agent-facing text without the passages about tools the fork's switches remove. */
 export const forkAgentText = (text: string) =>
