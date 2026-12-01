@@ -26,7 +26,16 @@ const SWITCHED_AGENT_TOOLS: ReadonlyArray<
   ],
   ["pullRequestPages", ["write_pull_request_guides", "read_pull_request_guide"]],
   ["devices", ["device_list", "device_open", "device_screenshot", "device_close"]],
-  ["remoteEnvironments", ["t3_environment_links", "t3_environment_link", "t3_environment_unlink"]],
+  [
+    "remoteEnvironments",
+    [
+      "t3_environment_links",
+      "t3_environment_link",
+      "t3_environment_unlink",
+      "t3_thread_handoff",
+      "t3_thread_import",
+    ],
+  ],
   ["workflows", ["t3_workflow"]],
 ];
 

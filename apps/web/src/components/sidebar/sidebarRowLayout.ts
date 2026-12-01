@@ -1,6 +1,16 @@
-import type { SidebarRowToken } from "@t3tools/client-runtime/thread-row-layout";
+import {
+  resolveSidebarRowLayout as upstreamResolveSidebarRowLayout,
+  type SidebarRowToken,
+} from "@t3tools/client-runtime/thread-row-layout";
+
+import { forkRowLayout } from "~/fork/sidebarRowItems";
 
 export * from "@t3tools/client-runtime/thread-row-layout";
+
+/** Upstream's layout without the items of features the fork turns off (FORK.md). */
+export const resolveSidebarRowLayout = (
+  ...args: Parameters<typeof upstreamResolveSidebarRowLayout>
+) => forkRowLayout(upstreamResolveSidebarRowLayout(...args));
 
 const SHARED_TEXT_CLASS_NAME = "min-w-0 max-w-max basis-0 grow-[100]";
 

@@ -100,6 +100,11 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
     ],
   ],
   [
+    forkPolicy.remoteEnvironments,
+    "Moving threads to other machines is",
+    ["threadHandoff.options", "threadHandoff.start", "threadHandoff.cancel", "threadHandoff.adopt"],
+  ],
+  [
     forkPolicy.workflows,
     "Workflows are",
     [

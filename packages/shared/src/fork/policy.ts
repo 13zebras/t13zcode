@@ -130,10 +130,9 @@ const policy = {
 export const forkPolicy: Readonly<Record<keyof typeof policy, boolean>> = policy;
 
 /**
- * The provider drivers the fork shows, by driver kind. Any other driver (Cursor, Grok, Kiro, Muse
- * Code, fx, the ACP registry) is hidden: never started or checked, and missing from settings and
- * pickers. Its stored instances and threads stay; threads say the provider is turned off. Dev
- * builds also keep the ACP registry, which runs the Replay (dev) provider.
+ * The provider drivers the fork shows, by driver kind. Any other driver (Cursor, which upstream now
+ * labels Grok Build, Grok, Kiro, Muse Code, fx, the ACP registry) is hidden and never started; its
+ * stored instances and threads stay. Dev builds also keep the ACP registry (Replay (dev)).
  */
 export const forkProviderDrivers: ReadonlyArray<string> = [
   "codex",

@@ -15,6 +15,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import { forkKeepsProvider } from "@t3tools/shared/fork/features";
 import { codexPlanLabel } from "../provider/CodexProvider.ts";
 import { codexRateLimitsToLimits } from "../provider/codexUsageLimits.ts";
 import { claudeUsageResponseToLimits } from "../provider/claudeUsageLimits.ts";
@@ -542,7 +543,9 @@ export const makeCliproxyApi = Effect.gen(function* () {
     );
     const readable = accounts.flatMap((account) => {
       const provider = HUB_PROVIDERS.get(account.provider);
-      return provider && !account.disabled ? [{ account, provider }] : [];
+      return provider && !account.disabled && forkKeepsProvider(provider.driver)
+        ? [{ account, provider }]
+        : [];
     });
     const unreadProviders = [
       ...new Set(

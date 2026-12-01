@@ -197,6 +197,7 @@ const fixture = Effect.fn(function* () {
     } as unknown as GitManager.GitManager["Service"]),
     Effect.provideService(TerminalManager.TerminalManager, {
       subscribeMetadata: () => Effect.succeed(() => {}),
+      listMetadata: Effect.succeed([]),
     } as unknown as TerminalManager.TerminalManager["Service"]),
     Effect.provideService(PendingSettleScripts.PendingSettleScripts, {
       has: () => false,

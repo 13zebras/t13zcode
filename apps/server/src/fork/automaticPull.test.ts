@@ -82,7 +82,7 @@ const notOnDefaultBranch: GitVcsDriver.GitStatusDetails = {
 
 /**
  * One tick of server start-up's `autoPullOnFetchInterval` loop with a nonzero interval, against
- * a project with automatic pull on. Returns how many `statusDetails` reads (each fetches the
+ * a project with automatic pull on. Returns how many `statusDetailsRemote` reads (each fetches the
  * project's upstream remote) it made.
  */
 const tick = (allowWithoutWindow?: boolean) =>
@@ -90,10 +90,10 @@ const tick = (allowWithoutWindow?: boolean) =>
     const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
     let statusReads = 0;
     const git = Layer.mock(GitVcsDriver.GitVcsDriver)({
-      statusDetails: () =>
+      statusDetailsRemote: () =>
         Effect.sync(() => {
           statusReads += 1;
-          return notOnDefaultBranch;
+          return { ...notOnDefaultBranch, hasPrimaryRemote: true, defaultBranch: "main" };
         }),
     });
     if (yield* mayRunAutomaticPull(backgroundPolicy, allowWithoutWindow)) {

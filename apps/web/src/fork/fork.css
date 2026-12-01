@@ -186,59 +186,50 @@
     min-height: calc(var(--spacing) + var(--fork-size, 1rem) * 1.25);
   }
 
-  /* Card, h-[4.875rem]: padding (2 x --sidebar-content-inset), mt-1 before the title and
-     mt-0.5 before the details line (1.5 units), first line slack (1 unit), then a text-xs first
-     line, a text-sm title and a text-xs details line. A card with no details line has h-auto
-     instead (tailwind-merge keeps one of the two), so only its first line needs a rule. */
-  & [data-testid="sidebar-row-card"] > .h-\[4\.875rem\] {
-    min-height: calc(
-      var(--sidebar-content-inset) * 2 + var(--spacing) * 2.5 + var(--fork-size, 1rem) * 3.25
-    );
+  /* Cards. Upstream sets the card's height from the lines it shows, summed in px at the default
+     size (sidebarCardHeightRem), so the height stays as the floor while the lines inside grow with
+     the region size and the card follows them. */
+  & [data-testid="sidebar-row-card"] > div {
+    height: auto;
+    min-height: var(--sidebar-card-height);
   }
 
-  /* Card first line and its status slot, h-5 (5 units): a text-xs line (4) and 1 unit of slack. */
-  & [data-testid="sidebar-row-card"] > :is(.h-\[4\.875rem\], .h-auto) > .h-5,
-  & [data-testid="sidebar-row-card"] > :is(.h-\[4\.875rem\], .h-auto) > .h-5 > .h-5 {
+  /* First line and its status slot, h-5: a text-xs line (4 units) and 1 unit of slack. */
+  & [data-testid="sidebar-row-card"] > div > .h-5:first-child,
+  & [data-testid="sidebar-row-card"] > div > .h-5:first-child > .h-5 {
     min-height: calc(var(--spacing) + var(--fork-size, 1rem));
   }
 
-  /* Size hints for rows not drawn yet (content-visibility), kept equal to the heights above so
-     revealing the open thread still lands on it. tailwind-merge keeps one hint class per row;
-     each hint class has its own rule, floored at its upstream value. */
+  /* The title line below it, h-5: a text-sm line. */
+  & [data-testid="sidebar-row-card"] > div > .h-5:not(:first-child) {
+    min-height: calc(var(--fork-size, 1rem) * 1.25);
+  }
 
-  /* One-line rows, and two-line rows with no details line. */
+  /* A wrapping title that reserves two text-sm lines, h-10. */
+  & [data-testid="sidebar-row-card"] > div > .h-10 {
+    min-height: calc(var(--fork-size, 1rem) * 2.5);
+  }
+
+  /* Size hints for rows not drawn yet (content-visibility), kept equal to the heights above so
+     revealing the open thread still lands on it. The one-line and two-line rows carry hint
+     classes; each has its own rule, floored at its upstream value. A card's hint is an inline
+     style (upstream's rem sum for its lines), so it keeps upstream's value: until a card is
+     drawn, revealing the open thread can land a few pixels short at a larger size. */
+
+  /* One-line rows. */
   & [data-thread-item][class*="contain-intrinsic-size:auto_--spacing(9)"] {
     contain-intrinsic-size: auto
       max(var(--spacing) * 9, var(--spacing) * 4 + var(--fork-size, 1rem) * 1.25);
   }
 
-  /* Two-line rows: py-1.5 twice and mt-0.5 (3.5 units), the first line, then the details line,
-     whose tallest part below the default size is its 3.5-unit icon. */
+  /* Two-line rows: py-1.5 twice and mt-0.5 (3.5 units), the first line, then the second line,
+     min-h-4 (4 units) with text-xs content. */
   & [data-thread-item][class*="contain-intrinsic-size:auto_--spacing(13.5)"] {
     contain-intrinsic-size: auto
       calc(
         var(--spacing) * 3.5 +
           max(var(--spacing) * 6, var(--spacing) + var(--fork-size, 1rem) * 1.25) +
-          max(var(--spacing) * 3.5, var(--fork-size, 1rem))
-      );
-  }
-
-  /* Cards: the card height above. */
-  & [data-thread-item][class*="contain-intrinsic-size:auto_78px"] {
-    contain-intrinsic-size: auto
-      max(
-        78px,
-        var(--sidebar-content-inset) * 2 + var(--spacing) * 2.5 + var(--fork-size, 1rem) * 3.25
-      );
-  }
-
-  /* Cards with no details line: padding, mt-1 and first line slack (2 units), a text-xs first
-     line and a text-sm title. */
-  & [data-thread-item][class*="contain-intrinsic-size:auto_60px"] {
-    contain-intrinsic-size: auto
-      max(
-        60px,
-        var(--sidebar-content-inset) * 2 + var(--spacing) * 2 + var(--fork-size, 1rem) * 2.25
+          max(var(--spacing) * 4, var(--fork-size, 1rem))
       );
   }
 }
@@ -250,16 +241,16 @@
   --text-xs: calc(var(--fork-size) * 0.75);
   --text-sm: calc(var(--fork-size) * 0.875);
 
-  /* Card, h-[4.875rem]: padding, the first line (below), mt-0.5 and a text-sm preview line. */
-  & > .h-\[4\.875rem\] {
-    min-height: calc(
-      var(--sidebar-content-inset) * 2 + var(--spacing) * 1.5 + var(--fork-size) * 2.25
-    );
+  /* Card: upstream's height stays the floor; the first line and the text-sm preview below it
+     grow with the size. */
+  & > div {
+    height: auto;
+    min-height: var(--sidebar-card-height);
   }
 
   /* First line and its discard slot, h-5: a text-xs line (4 units) and 1 unit of slack. */
-  & > .h-\[4\.875rem\] > .h-5,
-  & > .h-\[4\.875rem\] > .h-5 > .h-5 {
+  & > div > .h-5,
+  & > div > .h-5 > .h-5 {
     min-height: calc(var(--spacing) + var(--fork-size));
   }
 }

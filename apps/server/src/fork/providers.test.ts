@@ -40,7 +40,7 @@ it("lets the provider registry run only the providers the fork keeps", () => {
     (entry) => entry.driverKind,
   );
   expect(running).toEqual(["codex", "claudeAgent", "opencode", "antigravity", "pi"]);
-  expect(blocked(driver("cursor"))).toBe("t13z Code has the Cursor provider turned off.");
+  expect(blocked(driver("cursor"))).toBe("t13z Code has the Grok Build provider turned off.");
   expect(blocked(driver("acpRegistry"))).toBe(
     "t13z Code has the ACP Registry provider turned off.",
   );
@@ -58,7 +58,7 @@ it("runs a provider only when the managed policy allows it too", () => {
   );
   expect(blocked(driver("codex"))).toBe("Acme's policy does not allow the Codex provider.");
   expect(blocked(driver("claudeAgent"))).toBeUndefined();
-  expect(blocked(driver("cursor"))).toBe("t13z Code has the Cursor provider turned off.");
+  expect(blocked(driver("cursor"))).toBe("t13z Code has the Grok Build provider turned off.");
 
   const allowed = withForkDriverCheck((candidate) => candidate !== "codex", false);
   expect(allowed(driver("codex"))).toBe(false);

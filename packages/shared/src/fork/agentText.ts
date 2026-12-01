@@ -16,7 +16,7 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
   ],
   [
     "remoteEnvironments",
-    "\n- Another machine: `t3_environment_links` lists linked ones. Pass its `environmentId` and that machine's `threadId` to T3 tools.",
+    "\n- Another machine: `t3_environment_links` lists linked ones. Pass its `environmentId` and that machine's `threadId` to T3 tools. Continuing this thread there: `t3_thread_handoff`, not a delegate.",
   ],
   [
     "remoteEnvironments",

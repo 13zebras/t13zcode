@@ -1,5 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
+import { forkKeepsProvider } from "@t3tools/shared/fork/features";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
@@ -501,6 +502,12 @@ describe("CLIProxyAPI built-in management API", () => {
       const {
         accounts: [account],
       } = yield* (yield* test.api).readAccounts(config);
+      // Grok is a hidden provider in the fork: the hub's xAI account is never read.
+      if (!forkKeepsProvider("grok")) {
+        expect(account).toBeUndefined();
+        expect(test.requests.some((request) => request.body?.url)).toBe(false);
+        return;
+      }
       expect(account).toMatchObject({ driver: "grok", email: "x@example.com" });
       expect(account?.usageLimits.windows).toMatchObject([
         { id: "subscription", kind: "weekly", usedPercent: 40 },
@@ -528,6 +535,10 @@ describe("CLIProxyAPI built-in management API", () => {
       const {
         accounts: [account],
       } = yield* (yield* test.api).readAccounts(config);
+      if (!forkKeepsProvider(provider === "xai" ? "grok" : provider)) {
+        expect(account).toBeUndefined();
+        return;
+      }
       expect(account?.usageLimits.unavailable?.reason).toBe("probeFailed");
     }),
   );
