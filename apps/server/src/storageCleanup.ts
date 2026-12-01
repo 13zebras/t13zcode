@@ -66,6 +66,7 @@ import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import { isNonRepositoryGitStderr } from "./vcs/GitVcsDriverCore.ts";
 import { isLinkedWorktree } from "./vcs/worktreeRemoval.ts";
 import { removeWorktreeCompletely } from "./fork/worktreeRemoval.ts";
+import * as WorktreePool from "./fork/worktreePool.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import { withWorkspaceLease } from "./workspace/workspaceLease.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -634,6 +635,7 @@ const make = Effect.gen(function* () {
           projectRoots.some((root) => pathKey(root) === key || inside(worktreePath, root))
         )
           return;
+        if (yield* WorktreePool.isFreeSlot(roots, worktreePath)) return;
         const modified = Option.getOrNull((yield* fs.stat(worktreePath)).mtime);
         if (modified !== null && modified.getTime() > now - ORPHAN_WORKTREE_GRACE_MS) return;
         const gitPath = path.join(worktreePath, ".git");
@@ -1939,9 +1941,11 @@ const make = Effect.gen(function* () {
               if (changes !== null) return keep(changes);
             }
             const repository = yield* worktreeRepository(worktreePath);
+            // A pool slot keeps its ignored files (node_modules) for the next thread.
+            const slot = yield* WorktreePool.isSlot(roots, worktreePath);
             // Forced removal already discards local files; do not widen its final-check window.
             if (settings.worktreeKeepWhen === "tracked-changes" && !submodules.force)
-              yield* cleanupGit(worktreePath, ["clean", "-ffdx"], "git clean");
+              yield* cleanupGit(worktreePath, ["clean", slot ? "-ffd" : "-ffdx"], "git clean");
             const adminDir = yield* worktreeAdminDir(worktreePath);
             yield* removeWorktreeCompletely({
               worktreesRoots: roots,
@@ -1952,7 +1956,16 @@ const make = Effect.gen(function* () {
               force: submodules.force,
               execute: git.execute,
               run: (args, cwd) => cleanupGit(cwd, [...args], "git worktree remove"),
+              keepSlotClaimed: slot,
             }).pipe(Effect.tapError(() => noteLeftover(adminDir, entry)));
+            // Frees the slot only once no thread points at it, so a launch cannot share it.
+            if (slot)
+              yield* WorktreePool.moveThreadsOffSlot({
+                threads: group,
+                slot: worktreePath,
+                branch: thread.branch,
+                dispatch: engine.dispatch,
+              });
             entries.push({ ...entry, outcome: "removed", reason: sentence(removalReason), bytes });
             yield* gitManager.invalidateStatus(project.workspaceRoot);
             // Preserve branch/path so ProviderTurnStartService can recreate the checkout on resume.
@@ -1976,6 +1989,11 @@ const make = Effect.gen(function* () {
         ),
       );
     }
+    yield* WorktreePool.recoverSlots({
+      roots,
+      threadPaths: liveThreads.map((thread) => thread.worktreePath!),
+      execute: git.execute,
+    });
     yield* reportOrphanWorktrees(
       roots,
       yield* projectStore.list({ includeDeleted: true }),
