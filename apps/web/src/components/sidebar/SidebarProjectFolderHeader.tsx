@@ -95,7 +95,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         <ProjectFavicon
           project={group}
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-          className="size-4 shrink-0"
+          className="fork-project-icon-frame size-6 shrink-0"
         />
         <ProjectFolderName
           project={group}

@@ -356,6 +356,12 @@
   border-radius: 4px;
 }
 
+/* The project icons in the header and the sidebar's folder rows: a faint frame so dark icons show. */
+.fork-project-icon-frame {
+  border: 1px solid hsl(240 10% 80% / 0.25);
+  border-radius: 25%;
+}
+
 /* ================================ Stream colours ================================ */
 
 /*
