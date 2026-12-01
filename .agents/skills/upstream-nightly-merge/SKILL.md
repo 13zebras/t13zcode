@@ -1,6 +1,6 @@
 ---
 name: upstream-nightly-merge
-description: Merge upstream T3 Code's newest nightly tag into the T13Z Code fork, have it reviewed, push main and build and publish the fork's nightly on this Mac, or stop and say why. Use when the nightly schedule starts you, or when asked to run the upstream nightly merge by hand in /Users/tom/coding/t13zcode.
+description: Merge upstream T3 Code's newest nightly tag into the t13z Code fork, have it reviewed, push main and build and publish the fork's nightly on this Mac, or stop and say why. Use when the nightly schedule starts you, or when asked to run the upstream nightly merge by hand in /Users/tom/coding/t13zcode.
 ---
 
 # Upstream nightly merge
@@ -192,7 +192,7 @@ Keep it short, in this order:
 ## Doer brief
 
 ```text
-You merge upstream T3 Code nightly <tag> (commit <commit>) into the T13Z Code fork, in your worktree, on branch <branch>. main is at <main>. Its last upstream base is <base>; main is <behind> commits behind the tag. The commit is already in the shared object store: do not fetch anything.
+You merge upstream T3 Code nightly <tag> (commit <commit>) into the t13z Code fork, in your worktree, on branch <branch>. main is at <main>. Its last upstream base is <base>; main is <behind> commits behind the tag. The commit is already in the shared object store: do not fetch anything.
 
 Read first, in full: AGENTS.md, FORK.md (above all "How the fork is organised", "Upstream files touched", "Translations" and "Checking the table after a merge") and packages/shared/src/fork/policy.ts. The fork's rule: new behaviour lives in fork-owned files (*/fork/, scripts/fork/, FORK.md). Edits to upstream files are small hooks, each with a FORK.md table row. "Not remove, disable": a feature the fork does not want is switched off behind forkPolicy, never deleted. Do not rewrite upstream files beyond what a conflict or a broken hook needs.
 
@@ -246,7 +246,7 @@ Never start the desktop app, an Electron binary, a dev server, Metro or any wind
 ## Reviewer brief
 
 ```text
-You review upstream T3 Code nightly <tag> (commit <commit>) merged into the T13Z Code fork on branch <branch>, in the worktree <worktree>. The merge commit is <merge commit>. main is at <main>; its last upstream base is <base>. You only read. Do not edit, commit, check out, install or start anything, and do not change the main checkout. Use git read commands on the branch, and read files in the worktree.
+You review upstream T3 Code nightly <tag> (commit <commit>) merged into the t13z Code fork on branch <branch>, in the worktree <worktree>. The merge commit is <merge commit>. main is at <main>; its last upstream base is <base>. You only read. Do not edit, commit, check out, install or start anything, and do not change the main checkout. Use git read commands on the branch, and read files in the worktree.
 
 First run `git -C <worktree> rev-parse <branch>` and note the full sha. You review the branch at that commit.
 
