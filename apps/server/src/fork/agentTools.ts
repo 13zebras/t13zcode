@@ -1,7 +1,8 @@
+import { forkAppName } from "@t3tools/shared/fork/agentText";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Effect from "effect/Effect";
 // oxlint-disable-next-line t3code/no-raw-mcp-registration -- it only skips registrations McpHttpServer makes and adds none.
-import { McpServer } from "effect/ai";
+import { McpSchema, McpServer } from "effect/ai";
 
 /**
  * Agent MCP tools of features a switch turns off. Scheduled tasks, every pull request and CI tool
@@ -33,12 +34,21 @@ const removedAgentTools: ReadonlySet<string> = new Set(
   SWITCHED_AGENT_TOOLS.flatMap(([feature, tools]) => (forkPolicy[feature] ? [] : tools)),
 );
 
+/** A tool whose description and argument descriptions call the app by the fork's name. */
+const withForkAppName = (tool: McpSchema.Tool) =>
+  new McpSchema.Tool({
+    ...tool,
+    description: tool.description === undefined ? undefined : forkAppName(tool.description),
+    inputSchema: JSON.parse(forkAppName(JSON.stringify(tool.inputSchema))),
+  });
+
 /** The agent tools the fork does not register while their switches are off. */
 export const forkRemovedAgentTools = () => removedAgentTools;
 
 /**
- * Runs a tool registration that skips the tools `forkRemovedAgentTools` names. A tool that is
- * never registered is absent from every session's list, `tool_search` and `tool_call`.
+ * Runs a tool registration that skips the tools `forkRemovedAgentTools` names and renames the app
+ * in the rest. A tool that is never registered is absent from every session's list, `tool_search`
+ * and `tool_call`.
  */
 export const withForkAgentTools = Effect.fn("withForkAgentTools")(function* <A, E, R>(
   registration: Effect.Effect<A, E, R>,
@@ -50,8 +60,10 @@ export const withForkAgentTools = Effect.fn("withForkAgentTools")(function* <A, 
       McpServer.McpServer.of({
         ...server,
         addTool: Effect.fn("McpServer.addTool")(function (options) {
-          // oxlint-disable-next-line t3code/no-raw-mcp-registration -- passes on McpHttpServer's own registration unchanged.
-          return removedAgentTools.has(options.tool.name) ? Effect.void : server.addTool(options);
+          return removedAgentTools.has(options.tool.name)
+            ? Effect.void
+            : // oxlint-disable-next-line t3code/no-raw-mcp-registration -- passes on McpHttpServer's own registration with only the app renamed.
+              server.addTool({ ...options, tool: withForkAppName(options.tool) });
         }),
       }),
     ),

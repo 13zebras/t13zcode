@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { FORK_AGENT_TEXT_CUTS, forkAgentText } from "@t3tools/shared/fork/agentText";
+import { FORK_AGENT_TEXT_CUTS, forkAgentText, forkAppName } from "@t3tools/shared/fork/agentText";
 import * as Effect from "effect/Effect";
 import { vi } from "vite-plus/test";
 
@@ -48,9 +48,9 @@ const toolkits = [
   WorktreeToolkit,
 ];
 
-it("removes no tool and cuts no text with every switch on", () => {
+it("removes no tool and only renames the app with every switch on", () => {
   expect([...forkRemovedAgentTools()]).toEqual([]);
-  for (const text of injectedInstructions()) expect(forkAgentText(text)).toBe(text);
+  for (const text of injectedInstructions()) expect(forkAgentText(text)).toBe(forkAppName(text));
 });
 
 it.effect("registers every tool upstream's toolkits define", () =>
@@ -62,6 +62,7 @@ it.effect("registers every tool upstream's toolkits define", () =>
 );
 
 // An upstream rewrite that leaves a passage unmatched would otherwise keep the text silently.
+// The texts read here are already renamed, so look for each passage renamed too.
 it.effect("finds every passage the fork cuts in upstream's text", () =>
   Effect.gen(function* () {
     const texts = [
@@ -70,7 +71,7 @@ it.effect("finds every passage the fork cuts in upstream's text", () =>
     ];
     for (const [, passage] of FORK_AGENT_TEXT_CUTS) {
       expect(
-        texts.some((text) => text.includes(passage)),
+        texts.some((text) => text.includes(forkAppName(passage))),
         passage,
       ).toBe(true);
     }

@@ -1,5 +1,7 @@
 # T3 Code
 
+> **This checkout is T13Z Code**, the owner's personal fork of T3 Code (see [FORK.md](FORK.md)). The owner also runs the official T3 Code app. When you talk to them, call this app T13Z Code; say "upstream T3 Code" only when you mean the official app or its source. The rest of this file is upstream's and says "T3 Code" throughout; read it as describing this fork's code.
+
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 
 You can think of T3 Code as an open source "bring-your-own-subscription" alternative to apps like Claude Desktop, Codex App, Cursor Glass and Conductor.

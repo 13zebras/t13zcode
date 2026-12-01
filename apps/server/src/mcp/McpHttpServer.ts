@@ -32,6 +32,7 @@ import {
 } from "@t3tools/contracts";
 
 import packageJson from "../../package.json" with { type: "json" };
+import { forkAppName } from "@t3tools/shared/fork/agentText";
 import { withForkAgentTools } from "../fork/agentTools.ts";
 import { parseBearerToken } from "../auth/EnvironmentAuth.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
@@ -1699,12 +1700,13 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
   yield* server.addTool({
     tool: new McpSchema.Tool({
       name: McpToolExposure.TOOL_CALL,
-      description:
+      description: forkAppName(
         "Invoke any T3 Code MCP tool by exact name (find schemas with tool_search first).",
+      ),
       inputSchema: {
         type: "object",
         properties: {
-          name: { type: "string", description: "Exact T3 MCP tool name." },
+          name: { type: "string", description: forkAppName("Exact T3 MCP tool name.") },
           arguments: { type: "object", description: "Arguments object for that tool." },
         },
         required: ["name"],
