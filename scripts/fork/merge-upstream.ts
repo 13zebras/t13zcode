@@ -104,6 +104,8 @@ interface PreflightResult {
   /** The upstream commit main last merged: `report --from`. */
   readonly base?: string;
   readonly branch?: string;
+  /** Commits on main that origin lacked, which preflight pushed before going on. */
+  readonly pushed?: number;
   /** Earlier nights' branches: reported, never reused. */
   readonly unfinishedBranches: ReadonlyArray<LeftoverBranch>;
 }
@@ -145,10 +147,12 @@ export function preflight(repo: string): PreflightResult {
     return { status: "stop", reason: "There is no `upstream` remote.", unfinishedBranches: [] };
   }
   const unfinishedBranches = leftoverBranches(git);
+  let pushed = 0;
   const stop = (reason: string, extra: Partial<PreflightResult> = {}): PreflightResult => ({
     status: "stop",
     reason,
     ...extra,
+    ...(pushed ? { pushed } : {}),
     unfinishedBranches,
   });
 
@@ -163,10 +167,20 @@ export function preflight(repo: string): PreflightResult {
       .out(["rev-list", "--left-right", "--count", "main...refs/remotes/origin/main"])
       .trim()
       .split(/\s+/);
-    return stop(
-      `main differs from origin/main (${ahead} unpushed, ${behindOrigin} unpulled commits).`,
-      { main },
-    );
+    if (behindOrigin !== "0") {
+      return stop(
+        `main differs from origin/main (${ahead} unpushed, ${behindOrigin} unpulled commits). Only a main that is purely ahead is pushed.`,
+        { main },
+      );
+    }
+    // Landed or committed by hand but never pushed: push it, so no night stops on it.
+    const push = git.run(["push", "--quiet", "origin", "main"]);
+    if (push.status !== 0) {
+      return stop(`Could not push main's ${ahead} unpushed commits: ${push.stderr.trim()}`, {
+        main,
+      });
+    }
+    pushed = Number(ahead);
   }
 
   const listed = git.run(["ls-remote", "--tags", "--refs", "upstream", "v*-nightly.*"]);
@@ -187,7 +201,13 @@ export function preflight(repo: string): PreflightResult {
   const found = { main, tag: tag.name, commit };
 
   if (git.ok(["merge-base", "--is-ancestor", commit, "main"])) {
-    return { status: "nothing-to-do", ...found, behind: 0, unfinishedBranches };
+    return {
+      status: "nothing-to-do",
+      ...found,
+      behind: 0,
+      ...(pushed ? { pushed } : {}),
+      unfinishedBranches,
+    };
   }
   const current = git.run(["symbolic-ref", "--quiet", "--short", "HEAD"]).stdout.trim();
   if (current !== "main") {
@@ -207,7 +227,15 @@ export function preflight(repo: string): PreflightResult {
   }
   const behind = Number(git.out(["rev-list", "--count", `main..${commit}`]).trim());
   const base = git.out(["merge-base", "main", commit]).trim();
-  return { status: "go", ...found, behind, base, branch, unfinishedBranches };
+  return {
+    status: "go",
+    ...found,
+    behind,
+    base,
+    branch,
+    ...(pushed ? { pushed } : {}),
+    unfinishedBranches,
+  };
 }
 
 // GT catalogs: one top-level key per line at two spaces; a JSX entry's value runs over the
@@ -952,6 +980,7 @@ function main(argv: ReadonlyArray<string>): number {
             `upstream ${result.tag} (${result.commit}), main is ${result.behind ?? "?"} commits behind`,
           );
         if (result.branch) console.log(`branch ${result.branch}`);
+        if (result.pushed) console.log(`pushed ${result.pushed} unpushed commits on main first`);
         for (const left of result.unfinishedBranches)
           console.log(
             `unfinished earlier branch: ${left.branch}${left.worktree ? ` (${left.worktree})` : ""}: ${left.state.join(", ")}`,

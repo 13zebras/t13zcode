@@ -324,12 +324,24 @@ describe("preflight in throwaway repositories", () => {
     expect(preflight(fork.path)).toMatchObject({ status: "stop" });
   });
 
-  it("stops every night main differs from origin, even with no new tag", () => {
-    const { fork, commit } = makeRepos();
+  it("pushes a main that is only ahead of origin, then goes on", () => {
+    const { root, fork, commit } = makeRepos();
+    const landed = commit(fork, "fork.txt", "landed but never pushed");
+    expect(preflight(fork.path)).toMatchObject({ status: "nothing-to-do", pushed: 1 });
+    expect(gitIn(NodePath.join(root, "origin.git")).out(["rev-parse", "main"]).trim()).toBe(landed);
+    expect(preflight(fork.path)).not.toHaveProperty("pushed");
+  });
+
+  it("stops every night main is behind origin, even with no new tag", () => {
+    const { root, fork, commit } = makeRepos();
+    const other = NodePath.join(root, "other");
+    fork.git.out(["clone", "--quiet", NodePath.join(root, "origin.git"), other]);
+    commit({ path: other, git: gitIn(other) }, "other.txt", "pushed from elsewhere");
+    gitIn(other).out(["push", "--quiet", "origin", "main"]);
     commit(fork, "fork.txt", "landed but never pushed");
     expect(preflight(fork.path)).toMatchObject({
       status: "stop",
-      reason: expect.stringContaining("differs from origin/main (1 unpushed"),
+      reason: expect.stringContaining("differs from origin/main (1 unpushed, 1 unpulled"),
     });
   });
 

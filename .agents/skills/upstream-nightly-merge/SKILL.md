@@ -12,7 +12,7 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, n
 ## Your rules
 
 - Touch only this repository: the main checkout and the doer's worktree.
-- Never use `--no-verify`. Never force-push. Never create, fetch or push a git tag; fetch upstream only by commit id (`preflight` does this). Push only `main`, only in step 5. The release `nightlyBuild.ts` publishes in step 5 makes its tag on GitHub; that is expected.
+- Never use `--no-verify`. Never force-push. Never create, fetch or push a git tag; fetch upstream only by commit id (`preflight` does this). Push only `main`: `preflight` pushes it when it is only ahead of `origin`, and you push it in step 5. The release `nightlyBuild.ts` publishes in step 5 makes its tag on GitHub; that is expected.
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
 - Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. The doer's worktree, under `~/.t13z/worktrees`, is the one exception: you install, check, build and remove it there. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
@@ -32,7 +32,7 @@ node scripts/fork/merge-upstream.ts preflight --json
 - Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
 - Any other exit: the script itself failed. Stop, quoting its stderr.
 
-Whatever the exit, if `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches.
+Before anything else, `preflight` pushes `main` when it is only ahead of `origin/main` (a push that failed, or commits made by hand), and stops when `main` is behind. Whatever the exit, if the result has `pushed`, say in the final message that preflight pushed that many commits on `main`. If `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches.
 
 ## 2. Merge: the doer
 
@@ -141,7 +141,7 @@ node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS>
 
 4 and 5 only clean up. If one fails, skip what follows it and quote the error in the final message: the night is still merged and built.
 
-If the push fails, say so plainly: local `main` is then ahead of `origin`, and every night's preflight stops until the owner pushes it.
+If the push fails, say so plainly: local `main` is then ahead of `origin`. The next night's preflight pushes it before it does anything else.
 
 ## Stop rules
 
