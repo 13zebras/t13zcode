@@ -78,6 +78,13 @@ const policy = {
    * thread rows, its status polling and auto-settle of merged threads stay.
    */
   pullRequestPages: false,
+  /**
+   * Settings > Appearance > "Thread row details" (FORK.md, "Project-organised sidebar"). Upstream's
+   * arrangeable sidebar rows replaced the second line this setting chose the items of, so it
+   * has no effect on a row. Off, the row and its search item are hidden; the code, the stored
+   * `threadRowDetailsItems` and its tests stay for a rebuild on upstream's layout.
+   */
+  threadRowDetails: false,
   /** Durable workflows from the workflows folder, with their page and webhook triggers. */
   workflows: false,
 

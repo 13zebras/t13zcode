@@ -3,7 +3,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { createMemoryHistory } from "@tanstack/react-router";
 import type * as Context from "effect/Context";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { page } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 // The thread route loads ChatView lazily; its first transform would eat the test's timeout.
@@ -20,7 +20,6 @@ import {
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
 import { ProjectFolderName } from "./ProjectFolderName";
-import { ThreadRowDetailsRow } from "./ThreadRowDetailsRow";
 
 // The socket is the only fake layer.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
@@ -37,13 +36,8 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   trackRpcRequestSent: () => {},
 }));
 
-const rowDetailOrder = (details: Element) =>
-  Array.from(details.querySelectorAll<HTMLElement>("[data-row-detail]"), (item) => {
-    return item.dataset.rowDetail;
-  });
-
 describe("project-organised sidebar", () => {
-  it("shows the default second line and hides an item as soon as it is unticked", async () => {
+  it("draws upstream's row layout and none of the fork's second line", async () => {
     await page.viewport(1400, 900);
     const thread = threadWithHistory("details", 1);
     using _environment = installFakeEnvironment([thread]);
@@ -61,24 +55,10 @@ describe("project-organised sidebar", () => {
       router: false,
     });
 
+    // `forkPolicy.threadRowDetails` is off: upstream's layout draws the row.
     const row = page.getByTestId("sidebar-row-folder").filter({ hasText: thread.title });
-    const details = row.getByTestId("thread-row-details");
-    await expect.element(details).toBeVisible();
-    // The provider icon appears once the server config names the thread's provider.
-    await vi.waitFor(() => {
-      expect(rowDetailOrder(details.element())).toEqual(["branch", "model", "providerIcon"]);
-    });
-    expect(details.element().querySelector('[data-row-detail="providerIcon"] svg')).not.toBeNull();
-    await expect.element(details.getByText("main")).toBeVisible();
-    // One machine, so its name stays off.
-    await expect.element(details).not.toHaveTextContent("Render scenarios");
-
-    // The settings row works on the same device settings as the sidebar.
-    await using _settings = await render(<ThreadRowDetailsRow />, { router: false });
-    await userEvent.click(page.getByRole("button", { name: "Thread row details: 6 of 8 on" }));
-    await userEvent.click(page.getByRole("menuitemcheckbox", { name: "Branch" }));
-    await expect.element(details.getByText("main")).not.toBeInTheDocument();
-    expect(rowDetailOrder(details.element())).toEqual(["model", "providerIcon"]);
+    await expect.element(row).toBeVisible();
+    expect(row.element().querySelector('[data-testid="thread-row-details"]')).toBeNull();
   });
 
   it("colours a folder name like a monogram icon and keeps it neutral for an emoji", async () => {

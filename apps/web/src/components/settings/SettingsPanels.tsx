@@ -660,7 +660,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt("Thread title instructions")]
       : []),
     ...getChangedBrowserSettingLabels(settings, messages),
-    ...(isDefaultThreadRowDetails(settings) ? [] : [gt("Thread row details")]),
+    ...(!forkPolicy.threadRowDetails || isDefaultThreadRowDetails(settings)
+      ? []
+      : [gt("Thread row details")]),
     ...changedExternalMediaSettingLabels(settings, messages),
     ...(settings.enableAgentBrowserAccess !== DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess
       ? [gt("Agent browser access")]
@@ -797,7 +799,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       browserAutoShowFloatingPreview: DEFAULT_UNIFIED_SETTINGS.browserAutoShowFloatingPreview,
       pullRequestLinksOpenInApp: DEFAULT_UNIFIED_SETTINGS.pullRequestLinksOpenInApp,
       enableAgentBrowserAccess: DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess,
-      ...RESET_THREAD_ROW_DETAILS_ITEMS,
+      ...(forkPolicy.threadRowDetails ? RESET_THREAD_ROW_DETAILS_ITEMS : {}),
     });
     onRestored?.();
   };
@@ -1979,6 +1981,7 @@ export function ThreadsSettingsPanel() {
   const textGenerationModelSelection = resolveAppModelSelectionState(
     settings,
     textGenerationProviders,
+    textGenerationTargets.entries,
   );
   const textGenInstanceId = textGenerationModelSelection.instanceId;
   const textGenModel = textGenerationModelSelection.model;
@@ -2295,6 +2298,7 @@ export function ThreadsSettingsPanel() {
                           ),
                         },
                         textGenerationProviders,
+                        textGenerationTargets.entries,
                       ),
                     });
                   }}
@@ -2320,6 +2324,7 @@ export function ThreadsSettingsPanel() {
                             ),
                           },
                           textGenerationProviders,
+                          textGenerationTargets.entries,
                         ),
                       });
                     }}

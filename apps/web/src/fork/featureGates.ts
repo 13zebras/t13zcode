@@ -41,6 +41,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
     ],
   ],
   [forkPolicy.workflows, ["workflows-beta", "workflow-skipped-runs"]],
+  [forkPolicy.threadRowDetails, ["thread-row-details"]],
 ];
 
 /** Command palette item values. */

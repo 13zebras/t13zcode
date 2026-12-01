@@ -306,11 +306,13 @@ export const make = Effect.gen(function* () {
       linkThreadStream: forkPolicy.remoteEnvironments,
       linkClientPairing: forkPolicy.remoteEnvironments,
       linkPairingForLink: forkPolicy.remoteEnvironments,
+      threadImport: forkPolicy.remoteEnvironments,
       mcpApprovalCodes: forkPolicy.mcpForOtherApps,
       peerLinkPairingCodes: forkPolicy.remoteEnvironments,
       mcpHostedApproval: forkPolicy.mcpForOtherApps,
       shellThreadFamilies: true,
       shellOlderSettled: true,
+      htmlPreviewTheme: true,
       agentFeedback: true,
     },
   };

@@ -66,6 +66,7 @@ it.effect("turns the capabilities of switched-off features off", () =>
     assert.equal(capabilities.npmReleaseLookup === true, forkPolicy.updateTrackSwitch);
     assert.equal(capabilities.peerLinks === true, forkPolicy.remoteEnvironments);
     assert.equal(capabilities.linkClientPairing === true, forkPolicy.remoteEnvironments);
+    assert.equal(capabilities.threadImport === true, forkPolicy.remoteEnvironments);
     assert.equal(capabilities.mcpApprovalCodes === true, forkPolicy.mcpForOtherApps);
     assert.equal(capabilities.mcpHostedApproval === true, forkPolicy.mcpForOtherApps);
     assert.equal(capabilities.agentActivityPublishing === true, !forkKeepsConnectOff);
