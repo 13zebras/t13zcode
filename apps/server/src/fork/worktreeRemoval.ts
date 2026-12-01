@@ -252,8 +252,10 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
       return yield* fail(`fatal: '${worktreePath}' is not a working tree of this repository`);
     }
 
+    // Only the project's folder under the worktrees folder: a task folder's own subfolders stay,
+    // because upstream's rollback links the repository back into them.
     const parent = path.dirname(worktreePath);
-    if (inside(root, parent)) {
+    if (path.dirname(parent) === root) {
       yield* Effect.gen(function* () {
         const names = yield* fs.readDirectory(parent);
         if (!names.every((name) => name === ".DS_Store")) return;

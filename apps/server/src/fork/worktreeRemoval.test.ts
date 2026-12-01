@@ -173,6 +173,20 @@ describe("removeWorktreeCompletely", () => {
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.live("keeps the empty folder around a worktree nested in a task folder", () =>
+    Effect.gen(function* () {
+      const { fs, path, project, addWorktree, remove } = yield* fixture();
+      const nested = path.join(project, "feature-task", "tools");
+      yield* fs.makeDirectory(nested, { recursive: true });
+      const worktree = yield* addWorktree("web", nested);
+
+      yield* remove(worktree);
+
+      assert.isFalse(yield* fs.exists(worktree));
+      assert.isTrue(yield* fs.exists(nested));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.live("deletes a folder whose git record is gone only with force", () =>
     Effect.gen(function* () {
       const f = yield* fixture();

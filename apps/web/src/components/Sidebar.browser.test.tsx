@@ -9,7 +9,7 @@ import * as shelfHooks from "../state/olderSettledShelf";
 import { createWorkspaceFocusController, workspaceAreaProps } from "../lib/workspaceFocus";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
-  DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_CLIENT_SETTINGS as FORK_CLIENT_SETTINGS,
   EnvironmentId,
   IssueTrackerKind,
   type LocalApi,
@@ -82,6 +82,13 @@ vi.mock("./sidebar/SidebarChrome", () => ({
   SidebarChromeHeader: () => null,
   SidebarChromeFooter: () => null,
 }));
+
+// Upstream's tests expect upstream's sidebar: no project folders, no two-line rows.
+const DEFAULT_CLIENT_SETTINGS = {
+  ...FORK_CLIENT_SETTINGS,
+  boringSidebarEnabled: false,
+  boringSidebarMultilineRows: false,
+};
 
 function project(id: string): Project {
   return {
