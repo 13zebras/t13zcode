@@ -27,7 +27,7 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
   ["devices", " device_*,"],
 ];
 
-// Agents echo the name they are given, and the owner also runs the official T3 Code, so "T3"
+// Agents echo the name they are given, and "T3" means only Upstream T3 Code, so it
 // must not name this app. Tool names (`t3_*`), headers (`T3-*`) and env vars (`T3_*`) stay.
 const UPSTREAM_APP_NAME = /\bT3 Code\b/g;
 const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;

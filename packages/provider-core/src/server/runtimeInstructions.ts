@@ -22,7 +22,7 @@ Link each PR you create, take over, or push to: link_pull_request, or link_pull_
 If available, call link_issue for each issue you take on or file, even via CLI; skip issues you only read.
 </pull_request_linking>`);
 
-// The owner also runs the official app, so an agent naming the wrong one sends them to the wrong place.
+// Tool names and upstream text still say T3, so the note keeps agents from calling this app that.
 const FORK_NAME_NOTE = `${FORK_AGENT_APP_NAME} is a personal fork of the official (upstream) T3 Code. Call this app ${FORK_AGENT_APP_NAME}. Say ${UPSTREAM_AGENT_APP_NAME} when you mean the T3 Code app that ${FORK_AGENT_APP_NAME} is a fork of. The \`t3\` in tool and command names belongs to ${FORK_AGENT_APP_NAME}.`;
 
 /** Omit model and effort when the harness manages them dynamically. */

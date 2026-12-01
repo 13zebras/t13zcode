@@ -431,7 +431,7 @@ The fork's own tests are `apps/server/src/fork/providers.test.ts`, `apps/web/src
 
 ## Agent-facing name
 
-The owner also runs the official T3 Code app, so an agent that says "in T3" leaves them unsure which app it means. Agents are told the fork's name instead.
+An agent that says "in T3" leaves the owner unsure whether it means this fork or Upstream T3 Code, which the fork merges every night. Agents are told the fork's name instead.
 
 - `forkAppName` (`packages/shared/src/fork/agentText.ts`) turns "T3 Code" into "t13z Code" and a bare "T3" into "t13z". The owner spells the fork with a lowercase t and z. Tool names (`t3_*`, `mcp__t3-code__*`), headers (`T3-*`), environment variables (`T3_*`) and "T3 Connect" stay. `forkAgentText` applies it after its cuts, so the cut passages still match upstream's wording.
 - It covers every instruction block in `runtimeInstructions.ts` and `orchestrationInstructions.ts`, and every MCP tool's description and argument descriptions, renamed as `withForkAgentTools` registers them (plus `tool_call`, which `McpHttpServer.ts` registers directly). Error messages and tool results are not renamed: results carry the user's own text.
