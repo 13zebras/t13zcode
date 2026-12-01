@@ -104,6 +104,8 @@ interface PreflightResult {
   /** The upstream commit main last merged: `report --from`. */
   readonly base?: string;
   readonly branch?: string;
+  /** Nothing to do only: the fork's published nightly built from main's commit, if there is one. */
+  readonly nightly?: string;
   /** Commits on main that origin lacked, which preflight pushed before going on. */
   readonly pushed?: number;
   /** Earlier nights' branches: reported, never reused. */
@@ -201,10 +203,19 @@ export function preflight(repo: string): PreflightResult {
   const found = { main, tag: tag.name, commit };
 
   if (git.ok(["merge-base", "--is-ancestor", commit, "main"])) {
+    // Listed, never fetched: publishing a nightly makes a lightweight tag on main's commit.
+    const forkTags = git.run(["ls-remote", "--tags", "--refs", "origin", "v*-nightly.*"]);
+    if (forkTags.status !== 0) {
+      return stop(`Could not list origin's nightly tags: ${forkTags.stderr.trim()}`, found);
+    }
+    const nightly = sortNightlyTags(parseNightlyTags(forkTags.stdout)).findLast(
+      (forkTag) => forkTag.object === main,
+    )?.name;
     return {
       status: "nothing-to-do",
       ...found,
       behind: 0,
+      ...(nightly ? { nightly } : {}),
       ...(pushed ? { pushed } : {}),
       unfinishedBranches,
     };
@@ -980,6 +991,12 @@ function main(argv: ReadonlyArray<string>): number {
             `upstream ${result.tag} (${result.commit}), main is ${result.behind ?? "?"} commits behind`,
           );
         if (result.branch) console.log(`branch ${result.branch}`);
+        if (result.status === "nothing-to-do")
+          console.log(
+            result.nightly
+              ? `main is already nightly ${result.nightly}`
+              : "main has no nightly yet: build it",
+          );
         if (result.pushed) console.log(`pushed ${result.pushed} unpushed commits on main first`);
         for (const left of result.unfinishedBranches)
           console.log(

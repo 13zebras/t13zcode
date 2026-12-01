@@ -332,6 +332,23 @@ describe("preflight in throwaway repositories", () => {
     expect(preflight(fork.path)).not.toHaveProperty("pushed");
   });
 
+  it("names the fork's nightly built from main, and none once main moves past it", () => {
+    const { root, fork, commit } = makeRepos();
+    const origin = gitIn(NodePath.join(root, "origin.git"));
+    expect(preflight(fork.path)).not.toHaveProperty("nightly");
+
+    origin.out(["tag", "v0.1.14-nightly.20261201.807", "main"]);
+    expect(preflight(fork.path)).toMatchObject({
+      status: "nothing-to-do",
+      nightly: "v0.1.14-nightly.20261201.807",
+    });
+    expect(fork.git.lines(["tag"])).toEqual([]);
+
+    commit(fork, "fork.txt", "a local change after that nightly");
+    expect(preflight(fork.path)).toMatchObject({ status: "nothing-to-do", pushed: 1 });
+    expect(preflight(fork.path)).not.toHaveProperty("nightly");
+  });
+
   it("stops every night main is behind origin, even with no new tag", () => {
     const { root, fork, commit } = makeRepos();
     const other = NodePath.join(root, "other");

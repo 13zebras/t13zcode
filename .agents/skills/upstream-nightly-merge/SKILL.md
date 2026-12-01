@@ -7,7 +7,7 @@ description: Merge upstream T3 Code's newest nightly tag into the t13z Code fork
 
 You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges, a reviewer reviews, and you run what their sandbox cannot run and land the result. Their briefs call you "the Orchestrator". `FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
 
-A night ends in one of three ways: **nothing to do**, **merged** (main pushed, nightly built and published, or "merged, not built" when only the build failed) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
+A night ends in one of four ways: **nothing to do** (nothing new upstream and `main` already has a nightly), **built** (nothing new upstream, but `main` had no nightly, so you built it), **merged** (main pushed, nightly built and published, or "merged, not built" when only the build failed) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
 
 ## Your rules
 
@@ -18,7 +18,7 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, n
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Network: run these in the sandbox with Bash `allowed_domains`, never with the sandbox switched off. If one is refused, stop and quote the error.
   - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
-- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `nightlyBuild.ts`, `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5). `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks. If anything else needs a bypass, stop.
+- Outside the sandbox you may run only these: `vp i`, `vp run check:changed`, the web browser tests, the rerun of a timed-out test file (step 3), and `nightlyBuild.ts`, `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5), or `vp i` and `nightlyBuild.ts` in the main checkout (step 1, exit 10). `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks. If anything else needs a bypass, stop.
 - `vp` is not on `PATH`. In the main checkout it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`; in the doer's worktree, after the install, `./node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 
 ## 1. Preflight
@@ -27,7 +27,9 @@ A night ends in one of three ways: **nothing to do**, **merged** (main pushed, n
 node scripts/fork/merge-upstream.ts preflight --json
 ```
 
-- Exit 10: the night ends with "nothing to do".
+- Exit 10: upstream has nothing new.
+  - With `nightly` in the result, `main` already has a published nightly: the night ends with "nothing to do", and the final message is the short one below.
+  - Without `nightly`, `main` has commits no nightly holds: build it in the main checkout. Run `/Users/tom/coding/t13zcode/node_modules/.bin/vp i` there, outside the sandbox, then step 5's item 3 as `node /Users/tom/coding/t13zcode/scripts/fork/nightlyBuild.ts --repo /Users/tom/coding/t13zcode`. A failed `vp i` or build ends the night "not built": quote the output's last lines. The final message leaves out the doer, the reviewer and the checks.
 - Exit 20: stop, using its `reason`.
 - Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
 - Any other exit: the script itself failed. Stop, quoting its stderr.
@@ -165,10 +167,19 @@ On a stop:
 
 ## Final message, every night
 
+On a "nothing to do" night, the whole message is these two lines:
+
+```text
+Nothing new from upstream: <tag> is already in main.
+Nothing local to build: main <short main> is already nightly <nightly>.
+```
+
+Add a line only when `pushed` or `unfinishedBranches` has something to report. Every other night:
+
 Keep it short, in this order:
 
 1. The upstream tag and commit.
-2. Merged, nothing to do, or stopped and why: the stop rule, with the exact failing test or finding.
+2. Merged, built, or stopped and why: the stop rule, with the exact failing test or finding.
 3. Commits on the branch (hash and title).
 4. Checks and their results.
 5. What was pushed, and the published nightly's tag and link, or why it was not built.
