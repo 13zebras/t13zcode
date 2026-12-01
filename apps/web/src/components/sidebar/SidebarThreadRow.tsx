@@ -1545,6 +1545,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                       <button
                         type="button"
                         aria-label={gt("Settle thread")}
+                        data-fork-settle-button
                         onClick={handleSettleClick}
                         onPointerDown={handleActionPointerDown}
                         className={cn(
@@ -1757,6 +1758,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                           <button
                             type="button"
                             aria-label={gt("Settle thread")}
+                            data-fork-settle-button
                             onClick={handleSettleClick}
                             onPointerDown={handleActionPointerDown}
                             className="-mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"

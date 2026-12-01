@@ -343,6 +343,19 @@
   --text-3xl: calc(1rem + 6px);
 }
 
+/* The sidebar's Settle buttons (SidebarThreadRow.tsx): a bigger, bolder check that grows on hover. */
+[data-fork-settle-button] svg {
+  height: 1rem;
+  width: 1rem;
+  stroke-width: 3;
+}
+
+[data-fork-settle-button]:hover svg {
+  transform: scale(1.25);
+  background-color: hsl(240 10% 90% / 0.17);
+  border-radius: 4px;
+}
+
 /* ================================ Stream colours ================================ */
 
 /*
