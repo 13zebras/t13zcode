@@ -1,3 +1,4 @@
+import { forkIdentity } from "./identity.ts";
 import { forkPolicy } from "./policy.ts";
 
 /**
@@ -31,8 +32,8 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
 const UPSTREAM_APP_NAME = /\bT3 Code\b/g;
 const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;
 
-/** The fork's name in agent text, lowercase t and z as the owner spells it. */
-export const FORK_AGENT_APP_NAME = "t13z Code";
+/** The fork's name in agent text. */
+export const FORK_AGENT_APP_NAME = forkIdentity.appName;
 /** The only name agents use for the app this one forks. */
 export const UPSTREAM_AGENT_APP_NAME = "Upstream T3 Code";
 

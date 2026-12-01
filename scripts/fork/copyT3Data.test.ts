@@ -338,9 +338,9 @@ describe("copyT3Data", () => {
       message: /T3 Code server .* is using/,
     },
     {
-      label: "T13Z Code's server holds its lock",
+      label: "t13z Code's server holds its lock",
       setUp: (paths: Paths) => holdLock(NodePath.join(paths.toState, "server-owner.sqlite")),
-      message: /T13Z Code server .* is using/,
+      message: /t13z Code server .* is using/,
     },
     {
       label: "T3 Code's server lock cannot be read",
@@ -359,9 +359,9 @@ describe("copyT3Data", () => {
       message: /T3 Code's background service is running .* Stop the background service first/,
     },
     {
-      label: "T13Z Code's background service runs",
+      label: "t13z Code's background service runs",
       setUp: (paths: Paths) => holdLock(launcherLock(paths.toState)),
-      message: /T13Z Code's background service is running/,
+      message: /t13z Code's background service is running/,
     },
     {
       label: "T3 Code's background service is installed with launchd",
@@ -377,7 +377,7 @@ describe("copyT3Data", () => {
         /T3 Code's background service is installed .* Turn the background service off in T3 Code's settings/,
     },
     {
-      label: "T13Z Code's background service is installed with launchd",
+      label: "t13z Code's background service is installed with launchd",
       setUp: (paths: Paths) => {
         NodeFS.mkdirSync(paths.launchAgents, { recursive: true });
         NodeFS.writeFileSync(
@@ -386,7 +386,7 @@ describe("copyT3Data", () => {
         );
         return () => {};
       },
-      message: /T13Z Code's background service is installed/,
+      message: /t13z Code's background service is installed/,
     },
     {
       label: "T3 Code's window lock names another host",
@@ -587,25 +587,25 @@ describe("copyT3Data", () => {
 
   it("overwrites an existing target only with --overwrite, keeping the old one aside", () => {
     const { paths, run, write } = makeFixture();
-    write(paths.toState, "statev2.sqlite", "earlier T13Z database");
+    write(paths.toState, "statev2.sqlite", "earlier t13z database");
 
     expect(() => run()).toThrow(/already contains a database/);
     expect(NodeFS.readFileSync(NodePath.join(paths.toState, "statev2.sqlite"), "utf8")).toBe(
-      "earlier T13Z database",
+      "earlier t13z database",
     );
 
     const result = run({ overwrite: true });
 
     expect(result.backups).toHaveLength(1);
     expect(NodeFS.readFileSync(NodePath.join(result.backups[0]!, "statev2.sqlite"), "utf8")).toBe(
-      "earlier T13Z database",
+      "earlier t13z database",
     );
     expect(NodeFS.readFileSync(NodePath.join(paths.toState, "settings.json"), "utf8")).toBe(
       '{"defaultThreadEnvMode":"worktree"}',
     );
   });
 
-  it("moves an existing T13Z Code profile aside only with --overwrite", () => {
+  it("moves an existing t13z Code profile aside only with --overwrite", () => {
     const { paths, run, write } = makeFixture();
     write(paths.toProfile, "Preferences", "earlier preferences");
 
@@ -680,7 +680,7 @@ describe("copyT3Data", () => {
 
   it("fails a dry run that a real run would refuse, with the reasons last", () => {
     const { root, paths, write } = makeFixture();
-    write(paths.toState, "statev2.sqlite", "earlier T13Z database");
+    write(paths.toState, "statev2.sqlite", "earlier t13z database");
     const before = snapshot(root);
 
     const child = runCommand(root, paths);

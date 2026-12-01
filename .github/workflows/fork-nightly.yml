@@ -1,6 +1,6 @@
 name: Fork nightly
 
-# Builds a signed, notarised macOS arm64 T13Z Code from main, publishes it as a prerelease, then
+# Builds a signed, notarised macOS arm64 t13z Code from main, publishes it as a prerelease, then
 # points the `update-feed` release at it. The nightly builds on the owner's Mac
 # (scripts/fork/nightlyBuild.ts); this is the backup, started by hand. See FORK.md, "Nightly build".
 
@@ -192,7 +192,7 @@ jobs:
           app_dir="$RUNNER_TEMP/launch-check"
           log="$RUNNER_TEMP/launch-check.log"
           ditto -x -k release/*.zip "$app_dir"
-          "$app_dir/T13Z Code.app/Contents/MacOS/T13Z Code" > "$log" 2>&1 &
+          "$app_dir/t13z Code.app/Contents/MacOS/t13z Code" > "$log" 2>&1 &
           pid=$!
           started=false
           for _ in $(seq 1 120); do
@@ -284,7 +284,7 @@ jobs:
           shopt -s failglob
           gh release create "$TAG" --draft --prerelease --latest=false \
             --target "$GITHUB_SHA" \
-            --title "T13Z Code Nightly $VERSION ($SHORT_SHA)" \
+            --title "t13z Code Nightly $VERSION ($SHORT_SHA)" \
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             release-assets/*.dmg release-assets/*.zip release-assets/*.blockmap release-assets/nightly-mac.yml
 

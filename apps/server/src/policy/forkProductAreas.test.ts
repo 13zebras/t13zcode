@@ -53,7 +53,7 @@ const callThroughAuthorization = (method: string) =>
 it.effect("refuses each switched-off area's RPC methods, naming the app, before they run", () =>
   Effect.gen(function* () {
     const refusedWhileOff = (enabled: boolean, answer: string) =>
-      enabled ? answer === "handled" : answer.includes("T13Z Code");
+      enabled ? answer === "handled" : answer.includes("t13z Code");
     assert.isTrue(
       refusedWhileOff(
         forkPolicy.issues,

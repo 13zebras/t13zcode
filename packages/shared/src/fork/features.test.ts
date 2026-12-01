@@ -136,7 +136,7 @@ describe("withUpstreamPolicy", () => {
 describe("forkFeatureOffMessage", () => {
   it("names the fork as the one that turned the feature off", () => {
     expect(forkFeatureOffMessage("voice and dictation")).toBe(
-      "T13Z Code has voice and dictation turned off.",
+      "t13z Code has voice and dictation turned off.",
     );
   });
 });
@@ -172,7 +172,7 @@ describe("fork product areas", () => {
       !forkPolicy.pullRequestPages,
     );
     if (!forkPolicy.issues)
-      expect(forkRefusedRpcMethod(WS_METHODS.issuesList)).toContain("T13Z Code");
+      expect(forkRefusedRpcMethod(WS_METHODS.issuesList)).toContain("t13z Code");
   });
 
   it("names only real RPC methods, and none the pull request badge or scheduled tasks use", () => {
@@ -218,7 +218,7 @@ describe("forkKeepsProvider", () => {
 
   it("says the fork turned a hidden provider off", () => {
     expect(forkProviderOffReason("cursor", "Cursor")).toBe(
-      "T13Z Code has the Cursor provider turned off.",
+      "t13z Code has the Cursor provider turned off.",
     );
     expect(forkProviderOffReason("codex", "Codex")).toBeUndefined();
   });

@@ -24,7 +24,7 @@ const repoRoot = NodeURL.fileURLToPath(new URL("../..", import.meta.url));
 
 it.layer(NodeServices.layer)("fork desktop identity", (it) => {
   it.effect.each(VERSIONS)(
-    "packages %s as one T13Z Code app with its own bundle id and link schemes",
+    "packages %s as one t13z Code app with its own bundle id and link schemes",
     (version) =>
       Effect.gen(function* () {
         const config = yield* createBuildConfig(
@@ -48,7 +48,7 @@ it.layer(NodeServices.layer)("fork desktop identity", (it) => {
       }),
   );
 
-  it.effect.each(VERSIONS)("names %s's build files T13Z-Code-<version>-<arch>", (version) =>
+  it.effect.each(VERSIONS)("names %s's build files t13z-Code-<version>-<arch>", (version) =>
     Effect.gen(function* () {
       const config = yield* createBuildConfig(
         "mac",
@@ -61,7 +61,7 @@ it.layer(NodeServices.layer)("fork desktop identity", (it) => {
       );
 
       // electron-builder fills in the ${...} macros, so the update manifest names the same files.
-      assert.equal(config.artifactName, "T13Z-Code-${version}-${arch}.${ext}");
+      assert.equal(config.artifactName, "t13z-Code-${version}-${arch}.${ext}");
     }),
   );
 

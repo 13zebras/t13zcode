@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off globalDate:off - A build step the nightly agent runs; plain Node keeps every command in plain sight.
 
-// Builds, signs, notarises and checks T13Z Code on this Mac from a clean checkout of `main`, then
+// Builds, signs, notarises and checks t13z Code on this Mac from a clean checkout of `main`, then
 // publishes it as the next nightly and points the update feed at it. See FORK.md, "Nightly build".
 
 import * as NodeChildProcess from "node:child_process";

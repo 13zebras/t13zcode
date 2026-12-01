@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off globalDate:off - A one-time copy the owner runs by hand; plain Node keeps every file operation in plain sight.
 
-// Copies the official T3 Code's data into T13Z Code once: `node scripts/fork/copyT3Data.ts --dry-run`.
+// Copies the official T3 Code's data into t13z Code once: `node scripts/fork/copyT3Data.ts --dry-run`.
 // The source is only ever read. See FORK.md, "Copying data from T3 Code".
 
 import * as NodeCrypto from "node:crypto";
@@ -166,13 +166,13 @@ const PROFILE_NETWORK_STATE = new Set([
 function profileLeftBehindReason(name: string): string {
   if (name.startsWith("Singleton")) return "the official app's single-instance lock";
   if (PROFILE_ORIGIN_STORAGE.has(name)) {
-    return `web storage of ${UPSTREAM_LINK_SCHEME}://app, which T13Z Code (${forkIdentity.linkScheme}://app) never reads`;
+    return `web storage of ${UPSTREAM_LINK_SCHEME}://app, which t13z Code (${forkIdentity.linkScheme}://app) never reads`;
   }
   if (PROFILE_NETWORK_STATE.has(name)) return "cookies, site sessions and network state";
   if (/cache/i.test(name)) return "cache";
   if (name === ".updaterId") return "the official app's updater id";
   if (name === "Local State") return "Chromium state tied to the official app";
-  return "not needed by T13Z Code";
+  return "not needed by t13z Code";
 }
 
 export interface ProcessProbe {
@@ -652,7 +652,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
       );
     } else if (ownFolders.some((folder) => overlaps(folder, link.target))) {
       problems.push(
-        `${link.name} is a link to ${link.target}, inside T3 Code's or T13Z Code's own folders, so the copy would share those files with T3 Code. Replace it with a real copy, then retry.`,
+        `${link.name} is a link to ${link.target}, inside T3 Code's or t13z Code's own folders, so the copy would share those files with T3 Code. Replace it with a real copy, then retry.`,
       );
     } else {
       linksKept.push(link);
@@ -660,7 +660,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   }
   for (const [dir, app] of [
     [fromState, "T3 Code"],
-    [toState, "T13Z Code"],
+    [toState, "t13z Code"],
   ] as const) {
     const server = serverLockState(dir);
     if (server === "held") {
@@ -687,7 +687,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   // On macOS a background service waits for the app to quit without holding any lock.
   for (const [bundleId, app] of [
     [UPSTREAM_BUNDLE_ID, "T3 Code"],
-    [forkIdentity.bundleId, "T13Z Code"],
+    [forkIdentity.bundleId, "t13z Code"],
   ] as const) {
     const plist = NodePath.join(options.launchAgents, `${bundleId}.service.plist`);
     if (NodeFS.existsSync(plist)) {
@@ -698,7 +698,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   }
   for (const [dir, app] of [
     [fromProfile, "T3 Code"],
-    [toProfile, "T13Z Code"],
+    [toProfile, "t13z Code"],
   ] as const) {
     const state = electronLockState(dir, probe);
     if (state === "stale")
@@ -736,7 +736,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   const warnMentions = (dir: string) => {
     for (const { file, root } of settingsMentioning(dir, sourceRoots)) {
       log(
-        `Warning: ${file} names ${root}, a T3 Code folder, so T13Z Code may read or write T3 Code's files through that setting. Check it in T13Z Code's settings; this script does not change it.`,
+        `Warning: ${file} names ${root}, a T3 Code folder, so t13z Code may read or write T3 Code's files through that setting. Check it in t13z Code's settings; this script does not change it.`,
       );
     }
   };
@@ -842,7 +842,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
     for (const backup of backups) log(`  Moved the earlier target aside to ${backup}`);
     if (stripped.unfinishedThreads > 0 || stripped.unfinishedWorkflowRuns > 0) {
       log(
-        `Warning: ${stripped.unfinishedThreads} thread(s) and ${stripped.unfinishedWorkflowRuns} workflow run(s) had work queued or running when T3 Code last closed. T13Z Code may resume it on first start, and T3 Code may too when it next opens. Do not open both apps until that work is settled in one of them.`,
+        `Warning: ${stripped.unfinishedThreads} thread(s) and ${stripped.unfinishedWorkflowRuns} workflow run(s) had work queued or running when T3 Code last closed. t13z Code may resume it on first start, and T3 Code may too when it next opens. Do not open both apps until that work is settled in one of them.`,
       );
     }
     warnMentions(toState);
@@ -865,18 +865,18 @@ export function copyT3Data(options: CopyOptions): CopyResult {
   }
 }
 
-const USAGE = `Copies T3 Code's threads, projects and settings into T13Z Code once. T3 Code's data is only read.
+const USAGE = `Copies T3 Code's threads, projects and settings into t13z Code once. T3 Code's data is only read.
 
 Quit both apps first. Run with --dry-run to see the plan.
 
 Options:
   --from <dir>           T3 Code's state folder        (default ~/${UPSTREAM_STATE_DIR_NAME}/userdata)
-  --to <dir>             T13Z Code's state folder      (default ~/${forkIdentity.stateDirName}/userdata)
+  --to <dir>             t13z Code's state folder      (default ~/${forkIdentity.stateDirName}/userdata)
   --from-profile <dir>   T3 Code's Electron profile    (default ~/Library/Application Support/${UPSTREAM_USER_DATA_DIR_NAME})
-  --to-profile <dir>     T13Z Code's Electron profile  (default ~/Library/Application Support/${forkIdentity.userDataDirName})
+  --to-profile <dir>     t13z Code's Electron profile  (default ~/Library/Application Support/${forkIdentity.userDataDirName})
   --launch-agents <dir>  Where launchd keeps background services (default ~/Library/LaunchAgents)
   --dry-run              Print what would be copied and stripped, and write nothing
-  --overwrite            Move an existing T13Z Code target aside and copy anyway
+  --overwrite            Move an existing t13z Code target aside and copy anyway
   --help`;
 
 if (import.meta.main) {

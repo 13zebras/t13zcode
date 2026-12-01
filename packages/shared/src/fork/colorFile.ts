@@ -6,7 +6,7 @@ export const COLOR_FILE_NAME = "t13z-colors.css";
 export const COLOR_FILE_DEFAULTS_NAME = "t13z-colors.defaults.css";
 
 const COLOR_FILE_HEADER = `/*
-  T13Z Code colours
+  t13z Code colours
 
   Edit a value and save: the open app updates within a second, with no restart.
   The comment above each line keeps its default. ${COLOR_FILE_DEFAULTS_NAME}, next to
@@ -19,7 +19,7 @@ const COLOR_FILE_HEADER = `/*
 */`;
 
 const DEFAULTS_HEADER = `/*
-  T13Z Code colours: the built-in defaults
+  t13z Code colours: the built-in defaults
 
   Rewritten every time the app starts, and never read by it. Your colours are in
   ${COLOR_FILE_NAME}, next to this file: copy any line you need from here into it.

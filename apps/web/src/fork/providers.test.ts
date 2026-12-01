@@ -26,7 +26,7 @@ describe("forkShowsProvider", () => {
 describe("forkHiddenProviderNotice", () => {
   it("tells a thread on a hidden provider that the fork turned it off", () => {
     expect(forkHiddenProviderNotice(entries, "cursor")).toBe(
-      "T13Z Code has the Cursor provider turned off.",
+      "t13z Code has the Cursor provider turned off.",
     );
     expect(forkHiddenProviderNotice(entries, "codex")).toBeNull();
     expect(forkHiddenProviderNotice(entries, "missing")).toBeNull();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot asset export; plain Node keeps it small.
 
-// Renders T13Z Code's icons from assets/fork/icon.svg: `node scripts/fork/exportIcons.ts`.
+// Renders t13z Code's icons from assets/fork/icon.svg: `node scripts/fork/exportIcons.ts`.
 
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

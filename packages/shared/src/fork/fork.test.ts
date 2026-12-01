@@ -7,7 +7,7 @@ import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
 
 describe("fork scaffolds", () => {
   it("resolve through the package's subpath exports", () => {
-    expect(forkIdentity.appName).toBe("T13Z Code");
+    expect(forkIdentity.appName).toBe("t13z Code");
     expect(forkIdentity.linkScheme).not.toContain(":");
     expect(forkPolicy.importLegacyProfiles).toBe(false);
   });

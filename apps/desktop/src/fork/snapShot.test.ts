@@ -65,7 +65,7 @@ const layer = MacPermissions.layer.pipe(
         DesktopEnvironment.DesktopEnvironment,
         DesktopEnvironment.DesktopEnvironment.of({
           platform: "darwin",
-          displayName: "T13Z Code",
+          displayName: "t13z Code",
           stateDir: "/state",
           appRoot: "/repo",
           linuxDesktopEntryName: "t13zcode.desktop",

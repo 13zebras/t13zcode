@@ -1,9 +1,9 @@
-/** The names T13Z Code uses where upstream T3 Code names itself. */
+/** The names t13z Code uses where upstream T3 Code names itself. */
 export const forkIdentity = {
   /** Product name for every channel; nightly lives in the version string, not the name. */
-  appName: "T13Z Code",
-  /** Start of every desktop build file name, as in `T13Z-Code-1.2.3-arm64.dmg`; upstream uses `T3-Code`. */
-  artifactNamePrefix: "T13Z-Code",
+  appName: "t13z Code",
+  /** Start of every desktop build file name, as in `t13z-Code-1.2.3-arm64.dmg`; upstream uses `T3-Code`. */
+  artifactNamePrefix: "t13z-Code",
   bundleId: "com.13zebras.t13zcode",
   /** Dev launcher bundles append a worktree suffix to this; upstream uses `com.t3tools.t3code.dev`. */
   devBundleId: "com.13zebras.t13zcode.dev",

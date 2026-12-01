@@ -57,7 +57,7 @@ import * as GitVcsDriver from "./GitVcsDriver.ts";
 import { VcsAutomaticFetchInterval } from "./VcsAutomaticFetchInterval.ts";
 import { gitConfigEnv } from "./VcsProcess.ts";
 
-// T13Z: these tests expect upstream's one-off worktree folders, so the fork's worktree pool is off.
+// t13z: these tests expect upstream's one-off worktree folders, so the fork's worktree pool is off.
 vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
   (await import("@t3tools/shared/fork/testing")).withoutWorktreePool(await importOriginal()),
 );

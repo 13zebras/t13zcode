@@ -5,7 +5,7 @@ import {
 } from "../lib/brand-assets.ts";
 
 /**
- * T13Z Code's icon files. `exportIcons.ts` renders every PNG and ICO here from `iconSvg`, so
+ * t13z Code's icon files. `exportIcons.ts` renders every PNG and ICO here from `iconSvg`, so
  * final artwork replaces that one file. The build converts `dmgBackgroundSvg` itself.
  */
 export const FORK_BRAND_ASSET_PATHS = {
