@@ -98,16 +98,27 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
         run: input.run,
       });
     if (root === undefined) return yield* upstreamRemoval(input.force);
-    const commonDir = yield* input
-      .execute({
-        operation: input.operation,
-        cwd: input.cwd,
-        args: ["rev-parse", "--git-common-dir"],
-      })
-      .pipe(
-        Effect.flatMap((result) => realLocation(path.resolve(input.cwd, result.stdout.trim()))),
-        Effect.mapError((cause) => fail(`fatal: '${input.cwd}' is not a git repository`, cause)),
-      );
+    const commonDirFrom = (cwd: string) =>
+      input
+        .execute({ operation: input.operation, cwd, args: ["rev-parse", "--git-common-dir"] })
+        .pipe(Effect.flatMap((result) => realLocation(path.resolve(cwd, result.stdout.trim()))));
+    // `safe.bareRepository=explicit` stops git discovering a bare repository from its own folder,
+    // as upstream's removal notes, so then the worktree names it and the folder must be it.
+    const commonDir = yield* commonDirFrom(input.cwd).pipe(
+      Effect.catch((cause) =>
+        commonDirFrom(worktreePath).pipe(
+          Effect.flatMap((fromWorktree) =>
+            realLocation(path.resolve(input.cwd)).pipe(
+              Effect.flatMap((cwd) =>
+                cwd === fromWorktree ? Effect.succeed(fromWorktree) : Effect.fail(cause),
+              ),
+            ),
+          ),
+          Effect.catch(() => Effect.fail(cause)),
+        ),
+      ),
+      Effect.mapError((cause) => fail(`fatal: '${input.cwd}' is not a git repository`, cause)),
+    );
     const recordsDir = path.join(commonDir, "worktrees");
     const repo = path.basename(commonDir) === ".git" ? path.dirname(commonDir) : commonDir;
 
