@@ -59,6 +59,7 @@ import { makeWorktreeCheckoutCache } from "./worktreeCheckoutCache.ts";
 import { WORKTREE_REMOVE_TIMEOUT_MS } from "./worktreeRemoval.ts";
 import { removeWorktreeCompletely } from "../fork/worktreeRemoval.ts";
 import * as WorktreePool from "../fork/worktreePool.ts";
+import * as WorktreeInclude from "../fork/worktreeInclude.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
 import {
   parseRemoteNames,
@@ -6644,6 +6645,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   });
 
   const forkPool = WorktreePool.forDriver(fileSystem, path, execute);
+  const forkInclude = yield* WorktreeInclude.forDriver(fileSystem, path, execute);
   const createWorktree: GitVcsDriver.GitVcsDriver["Service"]["createWorktree"] = Effect.fn(
     "createWorktree",
   )(function* (input, options) {
@@ -7078,6 +7080,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       );
     }
 
+    yield* forkInclude.copyInto(worktreePath);
     return {
       worktree: {
         path: worktreePath,

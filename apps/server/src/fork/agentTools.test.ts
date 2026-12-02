@@ -92,3 +92,19 @@ it.effect("describes no removed tool in tool descriptions or injected instructio
     }
   }),
 );
+
+it("inserts the worktree pool bullet once directly after the anchor in injected orchestration sections", () => {
+  const anchor = "Shell worktrees don't bind it";
+  const bulletPrefix = "- Your own worktree:";
+  const entriesWithAnchor = injectedInstructions().filter((text) => text.includes(anchor));
+  expect(entriesWithAnchor.length).toBeGreaterThan(0);
+
+  for (const text of entriesWithAnchor) {
+    const matches = text.match(/- Your own worktree:/g) ?? [];
+    expect(matches).toHaveLength(1);
+    const lines = text.split("\n");
+    const anchorIndex = lines.findIndex((line) => line.includes(anchor));
+    expect(anchorIndex).toBeGreaterThanOrEqual(0);
+    expect(lines[anchorIndex + 1]?.startsWith(bulletPrefix)).toBe(true);
+  }
+});

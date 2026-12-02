@@ -1,5 +1,5 @@
 import type { ProviderInteractionMode } from "@t3tools/contracts";
-import { forkAgentText } from "@t3tools/shared/fork/agentText";
+import { forkAgentText, forkOrchestrationSections } from "@t3tools/shared/fork/agentText";
 import type { McpToolExposureMode } from "./mcpSession.ts";
 
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
@@ -32,7 +32,7 @@ Ordinary coding tasks need no T3 tools.
 ];
 
 export const t3CodeOrchestrationSections = (nativeSubagents = true) =>
-  upstreamOrchestrationSections(nativeSubagents).map(forkAgentText);
+  forkOrchestrationSections(upstreamOrchestrationSections(nativeSubagents));
 
 export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = `
 

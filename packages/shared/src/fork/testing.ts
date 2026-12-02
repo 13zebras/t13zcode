@@ -28,7 +28,13 @@ export function withUpstreamPolicy(policyModule: unknown) {
  */
 export function withUpstreamAgentText(agentTextModule: unknown) {
   const asWritten = (text: string) => text;
-  return { ...(agentTextModule as object), forkAppName: asWritten, forkAgentText: asWritten };
+  const sectionsAsWritten = (sections: ReadonlyArray<string>) => sections;
+  return {
+    ...(agentTextModule as object),
+    forkAppName: asWritten,
+    forkAgentText: asWritten,
+    forkOrchestrationSections: sectionsAsWritten,
+  };
 }
 
 /**
