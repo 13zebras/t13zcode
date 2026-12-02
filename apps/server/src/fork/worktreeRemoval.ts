@@ -106,15 +106,11 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
     // as upstream's removal notes, so then the worktree names it and the folder must be it.
     const commonDir = yield* commonDirFrom(input.cwd).pipe(
       Effect.catch((cause) =>
-        commonDirFrom(worktreePath).pipe(
-          Effect.flatMap((fromWorktree) =>
-            realLocation(path.resolve(input.cwd)).pipe(
-              Effect.flatMap((cwd) =>
-                cwd === fromWorktree ? Effect.succeed(fromWorktree) : Effect.fail(cause),
-              ),
-            ),
+        Effect.all([commonDirFrom(worktreePath), realLocation(path.resolve(input.cwd))]).pipe(
+          Effect.flatMap(([fromWorktree, cwd]) =>
+            cwd === fromWorktree ? Effect.succeed(fromWorktree) : Effect.fail(cause),
           ),
-          Effect.catch(() => Effect.fail(cause)),
+          Effect.mapError(() => cause),
         ),
       ),
       Effect.mapError((cause) => fail(`fatal: '${input.cwd}' is not a git repository`, cause)),
