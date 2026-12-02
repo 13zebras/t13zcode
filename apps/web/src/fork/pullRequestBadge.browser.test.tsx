@@ -1,3 +1,4 @@
+import { resolveThreadPullRequestBadge } from "@t3tools/client-runtime/thread-pull-requests";
 import { EnvironmentId, type ThreadPullRequestLink } from "@t3tools/contracts";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { expect, it, vi } from "vite-plus/test";
@@ -5,7 +6,6 @@ import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../test/render";
 import { InlineButton } from "../components/ui/button";
 import {
-  resolveThreadPullRequestBadge,
   ThreadPullRequestBadgeControl,
   ThreadRowLeadingStatus,
 } from "../components/ThreadStatusIndicators";
@@ -69,6 +69,8 @@ it("opens the pull request itself, not the linked items panel, while the pages a
       <ThreadPullRequestBadgeControl
         render={<InlineButton />}
         badge={resolveThreadPullRequestBadge(pullRequests)}
+        environmentId={environmentId}
+        projectId={null}
         pullRequests={pullRequests}
         number={7}
         url={pullRequests[0]!.url}
