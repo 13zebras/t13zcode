@@ -80,6 +80,8 @@ import type { MessageResolver } from "../../i18n/messages";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { useOpenPrLink } from "../../lib/openPullRequestLink";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
+import { ThreadRowDetailsLine, useThreadRowDetailsVisibility } from "~/fork/ThreadRowDetailsLine";
+import { resolveThreadRowDetails } from "~/fork/threadRowDetails";
 import { useUiStateStore } from "../../uiStateStore";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -840,6 +842,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, messages);
   const terminalProcessCount = runningTerminalIds.length;
   const hasUnsentDraft = useThreadHasUnsentDraft(threadRef) && !props.isRouteThread;
+  const rowDetailsVisibility = useThreadRowDetailsVisibility();
   const handleDiscardDraftClick = (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1684,7 +1687,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const topTokens = tokensFor("top").filter((token) => token !== slotTime);
   // The pin sits after a leading project icon, where it sat before the line could be arranged.
   const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
-  const metaLine = bottomFolds ? null : (
+  const layoutMetaLine = bottomFolds ? null : (
     <div
       className={cn(
         // A kept line holds its height with nothing on it.
@@ -1699,7 +1702,46 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       {renderLine("bottom", tokensFor("bottom"))}
     </div>
   );
-  const titleLineItems = renderLine("middle", tokensFor("middle"));
+  const layoutTitleLineItems = renderLine("middle", tokensFor("middle"));
+  // Two-line project-folder rows draw the fork's own second line (13Z-880) instead of the layout's.
+  const forkRowDetails = forkPolicy.threadRowDetails && variant === "folder-multiline";
+  const rowDetails = resolveThreadRowDetails(rowDetailsVisibility, {
+    branch: checkoutThread.branch,
+    worktreePath: checkoutThread.worktreePath,
+    machineLabel: props.environmentLabel,
+    hasTerminalActivity: runningTerminalIds.length > 0,
+    hasBadges: prBadge !== null || issueBadge !== null,
+    hasDiff: false,
+  });
+  const metaLine = !forkRowDetails ? (
+    layoutMetaLine
+  ) : rowDetails.empty ? null : (
+    <ThreadRowDetailsLine
+      shown={rowDetails.shown}
+      branch={checkoutThread.branch}
+      modelLabel={modelLabel}
+      providerIcon={providerIcon}
+      worktreePath={checkoutThread.worktreePath}
+      machineLabel={props.environmentLabel}
+      machineKind={props.environmentMachine}
+      terminal={terminalStatusIcon}
+      badges={
+        <>
+          {prBadge}
+          {issueBadge}
+        </>
+      }
+      diff={null}
+    />
+  );
+  // Only the provider icon would remain, so it moves up to the title line instead.
+  const titleLineItems = !forkRowDetails ? (
+    layoutTitleLineItems
+  ) : rowDetails.empty && rowDetails.shown.providerIcon ? (
+    <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
+      {providerIcon}
+    </span>
+  ) : null;
   // Matches the rendered height so content-visibility reserves the right space before a row paints.
   // A growing title is hinted at one line: a card that has not painted yet can be one line short.
   // Summed in px at the 16px default, then set in rem so the card grows with the interface font

@@ -8,7 +8,7 @@ import { ThreadRowDetailsLine } from "./ThreadRowDetailsLine";
 import { ThreadRowDetailsRow } from "./ThreadRowDetailsRow";
 import { resolveThreadRowDetails, THREAD_ROW_DETAILS_ITEMS } from "./threadRowDetails";
 
-// The row is hidden while `forkPolicy.threadRowDetails` is off; this tests the kept component.
+// Tests the settings row and the line on their own, under upstream policy.
 vi.mock("@t3tools/shared/fork/policy", async (load) =>
   (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await load()),
 );
