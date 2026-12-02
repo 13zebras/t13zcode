@@ -97,8 +97,8 @@ export function RightPanelSurfaceContent(props: {
   if (!forkShowsPanelSurface(surface)) {
     return (
       <PullRequestsUnavailableState
-        title={gt("Turned off")}
-        error={gt("This feature is turned off in {appName}.", { appName: forkIdentity.appName })}
+        title={gt`Turned off`}
+        error={gt`This feature is turned off in ${{ appName: forkIdentity.appName }}.`}
       />
     );
   }
@@ -143,8 +143,8 @@ export function RightPanelSurfaceContent(props: {
       if (!pullRequest.supported) {
         return (
           <PullRequestsUnavailableState
-            title={gt("Pull requests unavailable")}
-            error={gt("Update this environment's T3 Code server to browse pull requests.")}
+            title={gt`Pull requests unavailable`}
+            error={gt`Update this environment's T3 Code server to browse pull requests.`}
           />
         );
       }
@@ -201,8 +201,8 @@ export function RightPanelSurfaceContent(props: {
       if (!props.issuesSupported) {
         return (
           <PullRequestsUnavailableState
-            title={gt("Issues unavailable")}
-            error={gt("Update this environment's T3 Code server to browse issues.")}
+            title={gt`Issues unavailable`}
+            error={gt`Update this environment's T3 Code server to browse issues.`}
           />
         );
       }

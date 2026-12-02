@@ -20,16 +20,14 @@ export function ExternalMediaSettingsSection() {
   const enabled = useScopedSettings((settings) => settings.loadExternalMediaAutomatically);
   const updateSettings = useUpdateScopedSettings();
   return (
-    <SettingsSection id="remote-media" title={gt("External media")}>
+    <SettingsSection id="remote-media" title={gt`External media`}>
       <SettingsRow
         {...setting("external-media")}
-        description={gt(
-          "Show images, video and audio from other websites in replies and previews without a click. Those websites then learn your IP address and when you read the reply.",
-        )}
+        description={gt`Show images, video and audio from other websites in replies and previews without a click. Those websites then learn your IP address and when you read the reply.`}
         resetAction={
           enabled !== DEFAULT_UNIFIED_SETTINGS.loadExternalMediaAutomatically ? (
             <SettingResetButton
-              ariaLabel={gt("Reset external media loading to default")}
+              ariaLabel={gt`Reset external media loading to default`}
               onClick={() =>
                 updateSettings({
                   loadExternalMediaAutomatically:
@@ -45,7 +43,7 @@ export function ExternalMediaSettingsSection() {
             onCheckedChange={(checked) =>
               updateSettings({ loadExternalMediaAutomatically: Boolean(checked) })
             }
-            aria-label={gt("Load external media automatically")}
+            aria-label={gt`Load external media automatically`}
           />
         }
       />

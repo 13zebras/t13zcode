@@ -127,11 +127,11 @@ function SidebarThreadsFontRow() {
   return (
     <SettingsRow
       {...searchableSetting("sidebar-threads-font")}
-      description={gt("Thread titles and their details line. Uses the sidebar projects typeface.")}
+      description={gt`Thread titles and their details line. Uses the sidebar projects typeface.`}
       resetAction={
         size === null ? null : (
           <SettingResetButton
-            ariaLabel={gt("Reset sidebar threads font to follow the interface")}
+            ariaLabel={gt`Reset sidebar threads font to follow the interface`}
             onClick={() => updateSettings({ fontSizeSidebarThreads: null })}
           />
         )
@@ -150,7 +150,7 @@ function SidebarThreadsFontRow() {
           <SelectTrigger
             size="sm"
             className="w-22 shrink-0"
-            aria-label={gt("Sidebar threads font size")}
+            aria-label={gt`Sidebar threads font size`}
           >
             <SelectValue>{shownSize} px</SelectValue>
           </SelectTrigger>
@@ -174,11 +174,9 @@ export function SidebarFontRows(props: RegionRowsProps) {
       <RegionFontRow
         {...props}
         searchId="sidebar-projects-font"
-        description={gt(
-          "Project and folder names in the sidebar. The typeface also applies to sidebar threads.",
-        )}
-        resetLabel={gt("Reset sidebar projects font to follow the interface")}
-        sizeLabel={gt("Sidebar projects font size")}
+        description={gt`Project and folder names in the sidebar. The typeface also applies to sidebar threads.`}
+        resetLabel={gt`Reset sidebar projects font to follow the interface`}
+        sizeLabel={gt`Sidebar projects font size`}
         sizeKey="fontSizeSidebarProjects"
         familyKey="fontFamilySidebar"
       />
@@ -194,18 +192,18 @@ export function ConversationFontRows(props: RegionRowsProps) {
       <RegionFontRow
         {...props}
         searchId="conversation-font"
-        description={gt("Agent replies and your sent messages.")}
-        resetLabel={gt("Reset conversation font to follow the interface")}
-        sizeLabel={gt("Conversation font size")}
+        description={gt`Agent replies and your sent messages.`}
+        resetLabel={gt`Reset conversation font to follow the interface`}
+        sizeLabel={gt`Conversation font size`}
         sizeKey="fontSizeConversation"
         familyKey="fontFamilyConversation"
       />
       <RegionFontRow
         {...props}
         searchId="work-log-font"
-        description={gt("Tool call rows, such as file reads and commands, and their details.")}
-        resetLabel={gt("Reset work log font to follow the interface")}
-        sizeLabel={gt("Work log font size")}
+        description={gt`Tool call rows, such as file reads and commands, and their details.`}
+        resetLabel={gt`Reset work log font to follow the interface`}
+        sizeLabel={gt`Work log font size`}
         sizeKey="fontSizeWorkLog"
         familyKey="fontFamilyWorkLog"
       />
@@ -219,9 +217,9 @@ export function ChromeFontRow(props: RegionRowsProps) {
     <RegionFontRow
       {...props}
       searchId="chrome-font"
-      description={gt("Menus, the command palette, and the top bar.")}
-      resetLabel={gt("Reset menus and chrome font to follow the interface")}
-      sizeLabel={gt("Menus and chrome font size")}
+      description={gt`Menus, the command palette, and the top bar.`}
+      resetLabel={gt`Reset menus and chrome font to follow the interface`}
+      sizeLabel={gt`Menus and chrome font size`}
       sizeKey="fontSizeChrome"
       familyKey="fontFamilyChrome"
     />

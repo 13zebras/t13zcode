@@ -68,20 +68,20 @@ export function ExternalMediaGate(props: {
   const host = externalMediaHost(props.uri, document.baseURI);
   const label = [
     props.kind === "audio"
-      ? gt("Audio from {host}", { host })
+      ? gt`Audio from ${{ host }}`
       : props.kind === "video"
-        ? gt("Video from {host}", { host })
-        : gt("Image from {host}", { host }),
+        ? gt`Video from ${{ host }}`
+        : gt`Image from ${{ host }}`,
     props.alt.trim(),
   ]
     .filter(Boolean)
     .join(" · ");
   const loadLabel =
     props.kind === "audio"
-      ? gt("Load audio")
+      ? gt`Load audio`
       : props.kind === "video"
-        ? gt("Load video")
-        : gt("Load image");
+        ? gt`Load video`
+        : gt`Load image`;
   const Icon = KIND_ICONS[props.kind];
   const framed = props.kind === "video" || (props.kind === "image" && props.standalone);
 
@@ -109,7 +109,7 @@ export function ExternalMediaGate(props: {
           {loadLabel}
         </Button>
         <Button type="button" variant="ghost-muted" size="micro" onClick={alwaysLoad}>
-          {gt("Always load external media")}
+          {gt`Always load external media`}
         </Button>
       </span>
     </span>

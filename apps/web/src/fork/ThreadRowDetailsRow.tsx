@@ -37,15 +37,10 @@ export function ThreadRowDetailsRow() {
     <SettingsRow
       {...searchableSetting("thread-row-details")}
       devicePreference
-      description={gt(
-        "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
-      )}
+      description={gt`Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.`}
       resetAction={
         isDefault ? null : (
-          <SettingResetButton
-            ariaLabel={gt("Reset thread row details to default")}
-            onClick={reset}
-          />
+          <SettingResetButton ariaLabel={gt`Reset thread row details to default`} onClick={reset} />
         )
       }
       control={
@@ -56,10 +51,7 @@ export function ThreadRowDetailsRow() {
                 variant="outline"
                 size="sm"
                 className="w-full justify-between sm:w-40"
-                aria-label={gt("Thread row details: {enabled} of {total} on", {
-                  enabled,
-                  total: THREAD_ROW_DETAILS_ITEMS.length,
-                })}
+                aria-label={gt`Thread row details: ${{ enabled }} of ${{ total: THREAD_ROW_DETAILS_ITEMS.length }} on`}
               />
             }
           >

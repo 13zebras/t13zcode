@@ -42,9 +42,7 @@ export function forkShowsProviderSettings(
 
 /** What a card or a thread's composer says about a provider the fork hides. */
 export const forkProviderOffMessage = (provider: string, resolve: MessageResolver = m) =>
-  resolve(
-    msg("{app} has the {provider} provider turned off.", { app: forkIdentity.appName, provider }),
-  );
+  resolve(msg`${{ app: forkIdentity.appName }} has the ${{ provider }} provider turned off.`);
 
 /**
  * The composer's notice for a thread whose provider the fork hides, or null for any other. The
