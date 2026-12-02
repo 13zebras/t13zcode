@@ -32,6 +32,10 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
 const UPSTREAM_APP_NAME = /\bT3 Code\b/g;
 const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;
 
+const WORKTREE_POOL_ANCHOR = "Shell worktrees don't bind it";
+const WORKTREE_POOL_BULLET =
+  '- Your own worktree: `t3_worktree_handoff` moves this thread into a pooled worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: it skips t13z Code\'s worktree pool and leaves the thread unbound.';
+
 /** The fork's name in agent text. */
 export const FORK_AGENT_APP_NAME = forkIdentity.appName;
 /** The only name agents use for the app this one forks. */
@@ -50,3 +54,25 @@ export const forkAgentText = (text: string) =>
       text,
     ),
   );
+
+/** Upstream orchestration sections after fork text cuts/renames, plus the worktree pool bullet. */
+export const forkOrchestrationSections = (
+  sections: ReadonlyArray<string>,
+  pool: boolean = forkPolicy.worktreePool,
+): ReadonlyArray<string> => {
+  const renamed = sections.map(forkAgentText);
+  if (!pool) return renamed;
+  let inserted = false;
+  return renamed.map((section) => {
+    if (inserted || !section.includes(WORKTREE_POOL_ANCHOR)) return section;
+    const lines = section.split("\n");
+    const anchorIndex = lines.findIndex((line) => line.includes(WORKTREE_POOL_ANCHOR));
+    if (anchorIndex === -1) return section;
+    inserted = true;
+    return [
+      ...lines.slice(0, anchorIndex + 1),
+      WORKTREE_POOL_BULLET,
+      ...lines.slice(anchorIndex + 1),
+    ].join("\n");
+  });
+};
