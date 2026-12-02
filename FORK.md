@@ -286,7 +286,7 @@ New worktree threads take turns using up to five fixed folders per project, `<wo
 
 ## Worktree include file
 
-When a project's main checkout (the checkout that owns `.git`, even when worktree creation is called from a linked worktree) has a `.worktreeinclude` file on disk, every new worktree gets a copy of each listed path that git ignores and that the worktree does not already have. A project without `.worktreeinclude` is unaffected.
+When a project's main checkout (the checkout that owns `.git`, even when worktree creation is called from a linked worktree) has a `.worktreeinclude` file on disk, every new worktree gets a copy of each listed path that git ignores and that the worktree does not already have. A project without `.worktreeinclude` is unaffected. This repository's own `.worktreeinclude` lists `node_modules`, `.vite-hooks/_`, `.env` and `infra/relay/.env`.
 
 **Coverage and setup scripts.** Because the hook lives in `GitVcsDriverCore.createWorktree` itself and runs no project code, it covers thread worktrees, `delegate_task` worktrees and `t3_worktree_handoff` in every runtime mode. By contrast, `runOnWorktreeCreate` project scripts share one preparation path across thread and delegate worktrees, run in every mode for user-started worktree threads, and are silently skipped for agent-asked worktrees (including `delegate_task`) unless the calling thread is in Full access with default interaction (`ThreadLaunchService.ts`, `TaskFolders.projectCommandsForAgent`).
 
