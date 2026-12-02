@@ -45,6 +45,15 @@ import {
 } from "./run.ts";
 import { briefRoute, gradeDevice, shellInvocations } from "./device-grading.ts";
 import { taskPrompt } from "../../apps/server/src/mcp/delegatedTaskModes.ts";
+import { vi } from "vite-plus/test";
+
+// The evals check upstream's tools and text, so every fork switch is on and no text is renamed.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
+vi.mock("@t3tools/shared/fork/agentText", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamAgentText(await importOriginal()),
+);
 
 it("grades Codex shell and subagent calls with the shared rules", () => {
   const calls = [

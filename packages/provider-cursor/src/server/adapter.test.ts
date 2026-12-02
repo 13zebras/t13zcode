@@ -52,6 +52,11 @@ import * as CursorSdk from "./CursorSdk.ts";
 import { loadCursorSdk } from "./sdk.ts";
 import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
 
+// These tests read upstream's instruction text; the fork's renamed text has its own tests.
+vi.mock("@t3tools/shared/fork/agentText", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamAgentText(await importOriginal()),
+);
+
 // The SDK reads CURSOR_BACKEND_URL once when it loads, before any test body runs.
 const cursorBackendUrl = await vi.hoisted(async () => {
   const NodeNet = await import("node:net");

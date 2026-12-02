@@ -99,6 +99,12 @@ import {
   acpRegistryPromptFailure,
   registerMistralVibeAcpExtensions,
 } from "@t3tools/provider-acp-registry/testing";
+import { vi } from "vite-plus/test";
+
+// These tests read upstream's instruction text; the fork's renamed text has its own tests.
+vi.mock("@t3tools/shared/fork/agentText", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamAgentText(await importOriginal()),
+);
 
 const DROID_SETTINGS = Schema.decodeSync(AcpRegistrySettings)({ agentId: "factory-droid" });
 const DEVIN_SETTINGS = Schema.decodeSync(AcpRegistrySettings)({ agentId: "devin" });

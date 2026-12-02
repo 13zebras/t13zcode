@@ -21,6 +21,17 @@ export function withUpstreamPolicy(policyModule: unknown) {
 }
 
 /**
+ * Agent text as upstream writes it, neither renamed nor cut, for upstream tests that read the
+ * instructions an adapter sends:
+ * `vi.mock("@t3tools/shared/fork/agentText", async (load) =>
+ * (await import("@t3tools/shared/fork/testing")).withUpstreamAgentText(await load()))`.
+ */
+export function withUpstreamAgentText(agentTextModule: unknown) {
+  const asWritten = (text: string) => text;
+  return { ...(agentTextModule as object), forkAppName: asWritten, forkAgentText: asWritten };
+}
+
+/**
  * The fork's switches with the worktree pool off, for upstream tests of worktree creation and
  * removal, which expect a one-off folder per worktree:
  * `vi.mock("@t3tools/shared/fork/policy", async (load) =>
