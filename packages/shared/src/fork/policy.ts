@@ -79,12 +79,12 @@ const policy = {
    */
   pullRequestPages: false,
   /**
-   * Settings > Appearance > "Thread row details" (FORK.md, "Project-organised sidebar"). Upstream's
-   * arrangeable sidebar rows replaced the second line this setting chose the items of, so it
-   * has no effect on a row. Off, the row and its search item are hidden; the code, the stored
-   * `threadRowDetailsItems` and its tests stay for a rebuild on upstream's layout.
+   * Settings > Appearance > "Thread row details" (FORK.md, "Project-organised sidebar"). On, a
+   * two-line project-folder row draws the fork's second line, whose items this setting picks,
+   * instead of the lines from upstream's arrangeable layout. Cards keep upstream's layout. Off,
+   * folder rows follow upstream's layout and the setting is hidden.
    */
-  threadRowDetails: false,
+  threadRowDetails: true,
   /** Durable workflows from the workflows folder, with their page and webhook triggers. */
   workflows: false,
 
