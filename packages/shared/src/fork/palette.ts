@@ -290,6 +290,23 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
     ],
   },
   {
+    title: "Notification sounds",
+    entries: [
+      {
+        name: "--fork-sound-on",
+        description: "Sidebar speaker button while notification sounds are on",
+        dark: "hsl(130 85% 52%)",
+        light: "hsl(140 90% 27%)",
+      },
+      {
+        name: "--fork-sound-muted",
+        description: "Sidebar speaker button while notification sounds are muted",
+        dark: "hsl(355 100% 64%)",
+        light: "hsl(356 85% 44%)",
+      },
+    ],
+  },
+  {
     title: "Not colours, but worth tuning",
     entries: [
       {

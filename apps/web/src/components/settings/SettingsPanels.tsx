@@ -140,6 +140,10 @@ import {
   changedExternalMediaSettingLabels,
   EXTERNAL_MEDIA_DEFAULT_SETTINGS,
 } from "../../fork/externalMedia";
+import {
+  changedNotificationVolumeLabels,
+  NOTIFICATION_SOUND_DEFAULT_SETTINGS,
+} from "../../fork/notificationSound";
 import { ExternalMediaSettingsSection } from "../../fork/ExternalMediaSettings";
 
 const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
@@ -660,6 +664,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? []
       : [gt`Thread row details`]),
     ...changedExternalMediaSettingLabels(settings, messages),
+    ...changedNotificationVolumeLabels(settings, messages),
     ...(settings.enableAgentBrowserAccess !== DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess
       ? [gt`Agent browser access`]
       : []),
@@ -728,6 +733,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       language: DEFAULT_UNIFIED_SETTINGS.language,
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
+      ...NOTIFICATION_SOUND_DEFAULT_SETTINGS,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
       persistComposerContextStrip: DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,

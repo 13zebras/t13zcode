@@ -446,6 +446,10 @@
   --fork-status-warning: hsl(36 100% 31%);
   --fork-status-pending: hsl(330 15% 45%);
 
+  /* ---- Notification sounds ---- */
+  --fork-sound-on: hsl(140 90% 27%);
+  --fork-sound-muted: hsl(356 85% 44%);
+
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 14%;
   --fork-work-row-gap: 4px;
@@ -507,6 +511,10 @@
   --fork-status-failed: hsl(355 100% 60%);
   --fork-status-warning: hsl(45 100% 56%);
   --fork-status-pending: hsl(260 6% 62%);
+
+  /* ---- Notification sounds ---- */
+  --fork-sound-on: hsl(130 85% 52%);
+  --fork-sound-muted: hsl(355 100% 64%);
 
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 18%;
@@ -1008,4 +1016,18 @@
 
 :root[data-fork-colors] :where([data-fork-todo-status="pending"]) {
   color: var(--fork-status-pending);
+}
+
+/* The sidebar footer's speaker button and the fill of its volume slider (fork/SoundControls.tsx).
+   SidebarMenuButton sets the icon colour on the svg, its direct child, so the rule does too. */
+:root[data-fork-colors] :where([data-fork-sound="on"] > svg) {
+  color: var(--fork-sound-on);
+}
+
+:root[data-fork-colors] :where([data-fork-sound="muted"] > svg) {
+  color: var(--fork-sound-muted);
+}
+
+:root[data-fork-colors] :where([data-fork-sound-fill="on"]) {
+  background-color: var(--fork-sound-on);
 }
