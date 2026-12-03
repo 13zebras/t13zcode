@@ -4,12 +4,30 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+// The real settings store, with a write the test can hold back the way a slow desktop write does.
+const persistence = vi.hoisted(() => ({ held: null as Promise<void> | null }));
+vi.mock(import("~/hooks/useSettings"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    updateClientSettings: (patch: Parameters<typeof actual.updateClientSettings>[0]) =>
+      actual.persistClientSettingsPatch(patch, async () => {
+        await persistence.held;
+      }),
+  };
+});
+
 import { SidebarMenu, SidebarProvider } from "~/components/ui/sidebar";
-import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
+import {
+  __setClientSettingsForTests,
+  getClientSettings,
+  updateClientSettings,
+} from "~/hooks/useSettings";
 import { render } from "../../test/render";
 import { ForkSoundControls } from "./SoundControls";
 
 function renderControls(settings: Partial<typeof DEFAULT_CLIENT_SETTINGS>) {
+  persistence.held = null;
   __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, ...settings });
   return render(
     <SidebarProvider>
@@ -80,4 +98,35 @@ it("stores a drag once, on release, and leaves the slider where it was dropped",
   pointer("pointerup", bottom + 50);
   await vi.waitFor(() => expect(getClientSettings().notificationSoundVolume).toBe(5));
   await expect.element(slider).toHaveAttribute("aria-valuenow", "5");
+});
+
+it("rests at the level last released while its write is on the way, then follows the store", async () => {
+  await using screen = await renderControls({ notificationSoundVolume: 100 });
+  const written = Promise.withResolvers<void>();
+  persistence.held = written.promise;
+  const button = screen.getByRole("button", { name: "Notification volume" });
+  const dialog = page.getByRole("dialog", { name: "Notification volume" });
+  const slider = page.getByRole("slider", { name: "Notification volume" });
+
+  await userEvent.click(button);
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "100");
+  slider.element().focus();
+  // The first release's write is held, so the second waits and the store stays at the first.
+  await userEvent.keyboard("{ArrowDown}");
+  await userEvent.keyboard("{Home}");
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "5");
+  expect(getClientSettings().notificationSoundVolume).toBe(95);
+
+  await userEvent.keyboard("{Escape}");
+  await expect.element(dialog).not.toBeInTheDocument();
+  await userEvent.click(button);
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "5");
+  await expect.element(page.getByText("5%", { exact: true })).toBeVisible();
+
+  written.resolve();
+  await vi.waitFor(() => expect(getClientSettings().notificationSoundVolume).toBe(5));
+  // Stored, so a change from elsewhere (another window, Restore defaults) shows in the open popup.
+  await updateClientSettings({ notificationSoundVolume: 80 });
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "80");
+  await expect.element(page.getByText("80%")).toBeVisible();
 });

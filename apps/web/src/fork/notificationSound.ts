@@ -3,6 +3,7 @@ import {
   type ClientSettings,
 } from "@t3tools/contracts/settings";
 import { msg } from "gt-react";
+import { useSyncExternalStore } from "react";
 
 import completionUrl from "../assets/notification-completion.mp3";
 import {
@@ -45,9 +46,35 @@ export function toggleNotificationMute(): Promise<void> {
 // The level the slider was last released at, until the settings store holds it.
 let unsavedVolume: number | null = null;
 let savingVolume = false;
+const unsavedVolumeListeners = new Set<() => void>();
+
+// The one answer to "what is the volume": what plays and what the slider rests at.
+function currentVolume(): number {
+  return unsavedVolume ?? getClientSettings().notificationSoundVolume;
+}
 
 function applyVolume(): void {
-  setNotificationSoundVolume(unsavedVolume ?? getClientSettings().notificationSoundVolume);
+  setNotificationSoundVolume(currentVolume());
+}
+
+function setUnsavedVolume(volume: number | null): void {
+  unsavedVolume = volume;
+  applyVolume();
+  for (const listener of unsavedVolumeListeners) listener();
+}
+
+function subscribeVolume(listener: () => void): () => void {
+  unsavedVolumeListeners.add(listener);
+  const unsubscribeSettings = subscribeClientSettings(listener);
+  return () => {
+    unsavedVolumeListeners.delete(listener);
+    unsubscribeSettings();
+  };
+}
+
+/** The level the slider rests at: the one last released until the store holds it, then the store's. */
+export function useNotificationVolume(): number {
+  return useSyncExternalStore(subscribeVolume, currentVolume);
 }
 
 // One write at a time, the newest level last. The store's queue puts each waiting patch back over
@@ -57,7 +84,7 @@ async function saveVolume(): Promise<void> {
   while (unsavedVolume !== null) {
     const volume = unsavedVolume;
     await updateClientSettings({ notificationSoundVolume: volume });
-    if (unsavedVolume === volume) unsavedVolume = null;
+    if (unsavedVolume === volume) setUnsavedVolume(null);
   }
   savingVolume = false;
 }
@@ -67,8 +94,7 @@ async function saveVolume(): Promise<void> {
  * Moving the slider before that touches nothing here.
  */
 export function commitNotificationVolume(volume: number): void {
-  unsavedVolume = volume;
-  applyVolume();
+  setUnsavedVolume(volume);
   void previewNotificationSound();
   if (!savingVolume) void saveVolume();
 }

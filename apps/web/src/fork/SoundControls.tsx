@@ -15,7 +15,11 @@ import { SidebarMenuButton, SidebarMenuItem } from "../components/ui/sidebar";
 import { useClientSettings } from "../hooks/useSettings";
 import { cn } from "../lib/utils";
 import { hasNotificationSound, unlockNotificationAudio } from "../threadNotifications";
-import { commitNotificationVolume, toggleNotificationMute } from "./notificationSound";
+import {
+  commitNotificationVolume,
+  toggleNotificationMute,
+  useNotificationVolume,
+} from "./notificationSound";
 
 /**
  * The sidebar footer's two sound buttons (13Z-912): a speaker that mutes and unmutes notification
@@ -25,12 +29,11 @@ import { commitNotificationVolume, toggleNotificationMute } from "./notification
 export function ForkSoundControls() {
   const gt = useGT();
   const soundOn = useClientSettings((settings) => hasNotificationSound(settings.notificationMode));
-  const storedVolume = useClientSettings((settings) => settings.notificationSoundVolume);
+  const restingVolume = useNotificationVolume();
   const [volumeOpen, setVolumeOpen] = useState(false);
-  // What the slider was last moved to, while its popup is open. The level is stored on release,
-  // and the store can be several steps behind a slow write, so the slider must not read it back.
+  // Where a drag in progress has the slider. Nothing is stored until it is released.
   const [draftVolume, setDraftVolume] = useState<number | null>(null);
-  const volume = draftVolume ?? storedVolume;
+  const volume = draftVolume ?? restingVolume;
   const sound = soundOn ? "on" : "muted";
   const volumeLabel = gt`Notification volume`;
 
@@ -78,7 +81,10 @@ export function ForkSoundControls() {
                 max={MAX_NOTIFICATION_SOUND_VOLUME}
                 min={MIN_NOTIFICATION_SOUND_VOLUME}
                 onValueChange={(next) => setDraftVolume(next)}
-                onValueCommitted={(next) => commitNotificationVolume(next)}
+                onValueCommitted={(next) => {
+                  commitNotificationVolume(next);
+                  setDraftVolume(null);
+                }}
                 orientation="vertical"
                 step={NOTIFICATION_SOUND_VOLUME_STEP}
                 // Keeps the thumb inside the control at both ends, clear of the popup's edge and
@@ -105,7 +111,8 @@ export function ForkSoundControls() {
               {/* The slider announces its own value; a live output would say it twice. */}
               <output
                 aria-live="off"
-                className="font-mono text-xs font-medium tabular-nums text-muted-foreground"
+                // As wide as "100%", or the centred popup would shift when the level reaches it.
+                className="w-[4ch] text-center font-mono text-xs font-medium tabular-nums text-muted-foreground"
               >
                 {volume}%
               </output>
