@@ -68,7 +68,7 @@ const WINDOWS: Record<
 };
 
 /** Maps `agy usage --json` output; groups such as Gemini and Claude/GPT are metered apart. */
-function antigravityUsageOutputToLimits(
+export function antigravityUsageOutputToLimits(
   stdout: string,
   checkedAt: string,
 ): ServerProviderUsageLimits {
