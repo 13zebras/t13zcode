@@ -19,6 +19,7 @@ import * as AcpErrors from "effect-acp/errors";
 
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
+import { antigravityUserConfigFilesFor } from "../fork/antigravityUserConfig.ts";
 import {
   antigravityUserSkillDirectories,
   resolveAntigravityUserHome,
@@ -300,12 +301,12 @@ class AntigravitySkillLinkError extends Schema.TaggedError<AntigravitySkillLinkE
   }
 }
 
-const antigravityUserConfigFiles = [
+const antigravityUserConfigFiles = antigravityUserConfigFilesFor([
   ["AGENTS.md"],
   ["GEMINI.md"],
   ["config", "skills.json"],
   ["config", "mcp_config.json"],
-] as const;
+] as const);
 
 /** Private GEMINI_HOME isolates credentials and hooks; link global skills, rules and MCP servers from the real ~/.gemini. */
 const linkAntigravityUserConfig = Effect.fn("linkAntigravityUserConfig")(function* (input: {

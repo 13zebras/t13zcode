@@ -9,6 +9,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ProviderInstanceId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { describe, expect, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -35,6 +36,11 @@ import {
   prepareAntigravityProfile,
   resolveAntigravityInstanceDirectories,
 } from "./antigravityAuthSupport.ts";
+
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, forkPolicy: { ...original.forkPolicy, antigravityUserMcpConfig: true } };
+});
 
 const authorizationUrl =
   "https://accounts.google.com/o/oauth2/v2/auth?response_type=code" +

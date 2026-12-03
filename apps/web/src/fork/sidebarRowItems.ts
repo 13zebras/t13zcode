@@ -1,4 +1,8 @@
-import type { SidebarRowItemId, SidebarRowLayout } from "@t3tools/client-runtime/thread-row-layout";
+import {
+  resolveSidebarRowLayout,
+  type SidebarRowItemId,
+  type SidebarRowLayout,
+} from "@t3tools/client-runtime/thread-row-layout";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 
 /** Sidebar row items of features a switch turns off, which no row draws and the editor omits. */
@@ -21,4 +25,18 @@ export function forkRowLayout(layout: SidebarRowLayout): SidebarRowLayout {
     bottom: without(layout.bottom),
     hidden: without(layout.hidden),
   };
+}
+
+const lineKey = (tokens: SidebarRowLayout["top"]) =>
+  tokens.map((token) => `${token.id}:${token.form ?? ""}`).join();
+
+/** Upstream's check compares with a default that still has the hidden items, so a filtered layout never matched it. */
+export function isDefaultForkRowLayout(layout: SidebarRowLayout) {
+  const expected = forkRowLayout(resolveSidebarRowLayout({}));
+  return (
+    layout.keepLines.join() === expected.keepLines.join() &&
+    (["top", "middle", "bottom", "hidden"] as const).every(
+      (line) => lineKey(layout[line]) === lineKey(expected[line]),
+    )
+  );
 }

@@ -19,6 +19,10 @@ import {
 } from "../../../test/fakeEnvironment";
 import { render } from "../../../test/render";
 
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
+
 // The socket is the only fake layer.
 vi.mock(
   "../../../../../packages/client-runtime/src/connection/driver.ts",

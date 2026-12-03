@@ -88,6 +88,13 @@ const policy = {
   /** Durable workflows from the workflows folder, with their page and webhook triggers. */
   workflows: false,
 
+  /**
+   * Linking the real `~/.gemini/config/mcp_config.json` into Antigravity's private profile. Off,
+   * the profile keeps no MCP servers, so Antigravity text generation (titles, commit messages)
+   * stays available; agents get MCP servers from t13z Code's `mcpServers` setting.
+   */
+  antigravityUserMcpConfig: false,
+
   // Background work
 
   /**
