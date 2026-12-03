@@ -415,6 +415,7 @@
   --fork-reply-link: hsl(208 100% 38%);
   --fork-path: hsl(176 100% 24%);
   --fork-reply-hr: var(--color-border);
+  --fork-message-time: var(--color-muted-foreground);
   --fork-answer-edge: var(--fork-reply-heading);
   --fork-turn-fold-line: color-mix(in oklab, var(--color-border) 80%, transparent);
 
@@ -481,6 +482,7 @@
   --fork-reply-link: hsl(190 100% 60%);
   --fork-path: hsl(180 100% 56%);
   --fork-reply-hr: var(--contrast-muted-foreground);
+  --fork-message-time: var(--color-muted-foreground);
   --fork-answer-edge: var(--fork-reply-heading);
   --fork-turn-fold-line: color-mix(in oklab, var(--color-border) 80%, transparent);
 
@@ -1016,6 +1018,11 @@
 
 :root[data-fork-colors] :where([data-fork-todo-status="pending"]) {
   color: var(--fork-status-pending);
+}
+
+/* The time and date under a reply (TimelineAssistantRows.tsx). */
+:root[data-fork-colors] :where([data-fork-message-time]) {
+  color: var(--fork-message-time);
 }
 
 /* The sidebar footer's speaker button and the fill of its volume slider (fork/SoundControls.tsx).

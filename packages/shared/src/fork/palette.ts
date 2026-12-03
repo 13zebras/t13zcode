@@ -129,6 +129,12 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
         light: "var(--color-border)",
       },
       {
+        name: "--fork-message-time",
+        description: "Time and date under a reply",
+        dark: "var(--color-muted-foreground)",
+        light: "var(--color-muted-foreground)",
+      },
+      {
         name: "--fork-answer-edge",
         description: "Edge beside the final answer",
         dark: "var(--fork-reply-heading)",
