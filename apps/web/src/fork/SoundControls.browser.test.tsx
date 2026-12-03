@@ -1,7 +1,7 @@
 import "~/index.css";
 
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { SidebarMenu, SidebarProvider } from "~/components/ui/sidebar";
@@ -39,6 +39,7 @@ it("mutes and unmutes the sound half of the notification mode from the speaker b
 it("stores the level the volume popup's slider is moved to, and stops at its floor", async () => {
   await using screen = await renderControls({ notificationSoundVolume: 15 });
   await userEvent.click(screen.getByRole("button", { name: "Notification volume" }));
+  await expect.element(page.getByRole("dialog", { name: "Notification volume" })).toBeVisible();
   const slider = page.getByRole("slider", { name: "Notification volume" });
   await expect.element(slider).toHaveAttribute("aria-valuenow", "15");
   await expect.element(page.getByText("15%")).toBeVisible();
@@ -51,4 +52,32 @@ it("stores the level the volume popup's slider is moved to, and stops at its flo
   await userEvent.keyboard("{Home}");
   await expect.element(page.getByText("5%", { exact: true })).toBeVisible();
   expect(getClientSettings().notificationSoundVolume).toBe(5);
+});
+
+it("stores a drag once, on release, and leaves the slider where it was dropped", async () => {
+  await using screen = await renderControls({ notificationSoundVolume: 50 });
+  await userEvent.click(screen.getByRole("button", { name: "Notification volume" }));
+  const slider = page.getByRole("slider", { name: "Notification volume" });
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "50");
+
+  // The range input sits in the thumb, and the thumb in the track.
+  const track = slider.element().parentElement!.parentElement!;
+  const { left, top, bottom } = track.getBoundingClientRect();
+  // Past both ends, so the levels do not depend on the popup's size or its opening transition.
+  const pointer = (type: string, clientY: number) =>
+    track.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, buttons: 1, clientX: left, clientY }),
+    );
+
+  pointer("pointerdown", top - 50);
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "100");
+  pointer("pointermove", bottom + 50);
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "5");
+  await expect.element(page.getByText("5%", { exact: true })).toBeVisible();
+  // Nothing is stored while the slider moves: every stored step would queue its own write.
+  expect(getClientSettings().notificationSoundVolume).toBe(50);
+
+  pointer("pointerup", bottom + 50);
+  await vi.waitFor(() => expect(getClientSettings().notificationSoundVolume).toBe(5));
+  await expect.element(slider).toHaveAttribute("aria-valuenow", "5");
 });

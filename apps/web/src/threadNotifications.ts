@@ -135,3 +135,8 @@ export async function playNotificationSound(
     // A failed load is retried on the next alert.
   }
 }
+
+/** Fork (13Z-912): the volume preview plays on the alerts' own context, from their decoded sounds. */
+export function forkNotificationAudio() {
+  return { context: audioContext, load: loadNotificationBuffer };
+}

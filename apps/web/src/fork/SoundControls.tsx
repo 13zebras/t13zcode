@@ -6,6 +6,7 @@ import {
 } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";
 import { SlidersVerticalIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
+import { useState } from "react";
 
 import { ITEM_ICON_CLASS, type CommandPaletteActionItem } from "../components/CommandPalette.logic";
 import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
@@ -14,11 +15,7 @@ import { SidebarMenuButton, SidebarMenuItem } from "../components/ui/sidebar";
 import { useClientSettings } from "../hooks/useSettings";
 import { cn } from "../lib/utils";
 import { hasNotificationSound, unlockNotificationAudio } from "../threadNotifications";
-import {
-  previewNotificationSound,
-  setNotificationVolume,
-  toggleNotificationMute,
-} from "./notificationSound";
+import { commitNotificationVolume, toggleNotificationMute } from "./notificationSound";
 
 /**
  * The sidebar footer's two sound buttons (13Z-912): a speaker that mutes and unmutes notification
@@ -28,7 +25,12 @@ import {
 export function ForkSoundControls() {
   const gt = useGT();
   const soundOn = useClientSettings((settings) => hasNotificationSound(settings.notificationMode));
-  const volume = useClientSettings((settings) => settings.notificationSoundVolume);
+  const storedVolume = useClientSettings((settings) => settings.notificationSoundVolume);
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  // What the slider was last moved to, while its popup is open. The level is stored on release,
+  // and the store can be several steps behind a slow write, so the slider must not read it back.
+  const [draftVolume, setDraftVolume] = useState<number | null>(null);
+  const volume = draftVolume ?? storedVolume;
   const sound = soundOn ? "on" : "muted";
   const volumeLabel = gt`Notification volume`;
 
@@ -53,11 +55,16 @@ export function ForkSoundControls() {
       <SidebarMenuItem className="shrink-0">
         <Popover
           onOpenChange={(open) => {
-            // Opening is the gesture that lets the browser play the preview on release.
+            setVolumeOpen(open);
+            // Opening is a gesture, so the sounds are loaded by the time the slider is released.
             if (open) unlockNotificationAudio();
+            else setDraftVolume(null);
           }}
+          open={volumeOpen}
         >
           <SharedTooltipTrigger
+            // Both open above the button, and the tooltip would cover the open popup.
+            disabled={volumeOpen}
             render={
               <PopoverTrigger aria-label={volumeLabel} render={<SidebarMenuButton size="icon" />} />
             }
@@ -65,15 +72,18 @@ export function ForkSoundControls() {
           >
             <SlidersVerticalIcon />
           </SharedTooltipTrigger>
-          <PopoverPopup align="center" padding="compact" side="top">
+          <PopoverPopup align="center" aria-label={volumeLabel} padding="compact" side="top">
             <div className="flex flex-col items-center gap-2">
               <Slider.Root
                 max={MAX_NOTIFICATION_SOUND_VOLUME}
                 min={MIN_NOTIFICATION_SOUND_VOLUME}
-                onValueChange={setNotificationVolume}
-                onValueCommitted={previewNotificationSound}
+                onValueChange={(next) => setDraftVolume(next)}
+                onValueCommitted={(next) => commitNotificationVolume(next)}
                 orientation="vertical"
                 step={NOTIFICATION_SOUND_VOLUME_STEP}
+                // Keeps the thumb inside the control at both ends, clear of the popup's edge and
+                // of the readout below.
+                thumbAlignment="edge"
                 value={volume}
               >
                 <Slider.Control className="flex h-32 w-6 cursor-pointer touch-none justify-center select-none">
@@ -92,7 +102,11 @@ export function ForkSoundControls() {
                   </Slider.Track>
                 </Slider.Control>
               </Slider.Root>
-              <output className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+              {/* The slider announces its own value; a live output would say it twice. */}
+              <output
+                aria-live="off"
+                className="font-mono text-xs font-medium tabular-nums text-muted-foreground"
+              >
                 {volume}%
               </output>
             </div>

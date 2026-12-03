@@ -4,6 +4,7 @@ import {
 } from "@t3tools/contracts/settings";
 import { msg } from "gt-react";
 
+import completionUrl from "../assets/notification-completion.mp3";
 import {
   getClientSettings,
   subscribeClientSettings,
@@ -11,11 +12,11 @@ import {
 } from "../hooks/useSettings";
 import type { MessageResolver } from "../i18n/messages";
 import {
+  forkNotificationAudio,
   hasNotificationSound,
-  playNotificationSound,
   unlockNotificationAudio,
 } from "../threadNotifications";
-import { setNotificationSoundVolume } from "./notificationVolume";
+import { forkNotificationOutput, setNotificationSoundVolume } from "./notificationVolume";
 
 type NotificationMode = ClientSettings["notificationMode"];
 
@@ -41,23 +42,68 @@ export function toggleNotificationMute(): Promise<void> {
   return updateClientSettings({ notificationMode });
 }
 
-/** Stores the level and applies it at once, so a sound played right after uses it. */
-export function setNotificationVolume(notificationSoundVolume: number): void {
-  setNotificationSoundVolume(notificationSoundVolume);
-  void updateClientSettings({ notificationSoundVolume });
+// The level the slider was last released at, until the settings store holds it.
+let unsavedVolume: number | null = null;
+let savingVolume = false;
+
+function applyVolume(): void {
+  setNotificationSoundVolume(unsavedVolume ?? getClientSettings().notificationSoundVolume);
 }
 
-/** Plays the completion sound at the current volume, muted or not: the listener asked to hear it. */
-export function previewNotificationSound(): void {
+// One write at a time, the newest level last. The store's queue puts each waiting patch back over
+// the snapshot when its turn comes, so a burst of queued levels would replay through the slider.
+async function saveVolume(): Promise<void> {
+  savingVolume = true;
+  while (unsavedVolume !== null) {
+    const volume = unsavedVolume;
+    await updateClientSettings({ notificationSoundVolume: volume });
+    if (unsavedVolume === volume) unsavedVolume = null;
+  }
+  savingVolume = false;
+}
+
+/**
+ * The slider was released, or stepped by a key: the level applies at once, is heard, and is stored.
+ * Moving the slider before that touches nothing here.
+ */
+export function commitNotificationVolume(volume: number): void {
+  unsavedVolume = volume;
+  applyVolume();
+  void previewNotificationSound();
+  if (!savingVolume) void saveVolume();
+}
+
+let previewSource: AudioBufferSourceNode | undefined;
+let previewRequest = 0;
+
+/**
+ * Plays the completion sound at the current volume, muted or not: the listener asked to hear it.
+ * It waits for a suspended context to resume, and a newer preview replaces one still playing, so
+ * every release is heard at its own level. Alerts keep upstream's coalescing.
+ */
+async function previewNotificationSound(): Promise<void> {
   unlockNotificationAudio();
-  void playNotificationSound("completion", () => true);
+  const { context, load } = forkNotificationAudio();
+  if (!context) return;
+  previewRequest += 1;
+  const request = previewRequest;
+  try {
+    const [buffer] = await Promise.all([load(context, completionUrl), context.resume()]);
+    if (request !== previewRequest || context.state !== "running") return;
+    previewSource?.stop();
+    previewSource = context.createBufferSource();
+    previewSource.buffer = buffer;
+    previewSource.connect(forkNotificationOutput(context));
+    previewSource.start();
+  } catch {
+    // Nothing to hear: the sound did not load, or the browser keeps the context suspended.
+  }
 }
 
 /** Started once from appInit: notification sounds follow the stored volume from then on. */
 export function followNotificationSoundVolume(): void {
-  const apply = () => setNotificationSoundVolume(getClientSettings().notificationSoundVolume);
-  apply();
-  subscribeClientSettings(apply);
+  applyVolume();
+  subscribeClientSettings(applyVolume);
 }
 
 // The volume has no Settings row of its own, so these two put it into Settings > Restore defaults.
