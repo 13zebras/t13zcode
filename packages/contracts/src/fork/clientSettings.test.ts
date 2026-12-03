@@ -5,7 +5,8 @@ import { ClientSettingsPatch, ClientSettingsSchema, DEFAULT_CLIENT_SETTINGS } fr
 import { forkClientSettingsDefaults } from "./clientSettings.ts";
 
 const decode = Schema.decodeUnknownSync(ClientSettingsSchema);
-const decodePatch = Schema.decodeSync(ClientSettingsPatch);
+const decodePatch = Schema.decodeUnknownSync(ClientSettingsPatch);
+const encode = Schema.encodeSync(ClientSettingsSchema);
 
 describe("fork client settings", () => {
   it("default to the project-organised sidebar with two-line rows", () => {
@@ -31,5 +32,27 @@ describe("fork client settings", () => {
     expect(decodePatch({ threadRowDetailsItems: { branch: false } })).toEqual({
       threadRowDetailsItems: { branch: false },
     });
+  });
+
+  it("play notification sounds at full volume by default and keep a stored level", () => {
+    expect(DEFAULT_CLIENT_SETTINGS.notificationSoundVolume).toBe(100);
+    const stored = encode({ ...DEFAULT_CLIENT_SETTINGS, notificationSoundVolume: 30 });
+    expect(decode(stored).notificationSoundVolume).toBe(30);
+    expect(decodePatch({ notificationSoundVolume: 5 })).toEqual({ notificationSoundVolume: 5 });
+    expect(() => decodePatch({ notificationSoundVolume: 0 })).toThrow();
+  });
+
+  it.each([
+    [0, 5],
+    [-20, 5],
+    [250, 100],
+    [42.4, 42],
+    ["loud", 100],
+    [null, 100],
+    [Number.NaN, 100],
+  ])("read a stored volume of %s as %s without losing the other settings", (stored, volume) => {
+    const settings = decode({ notificationSoundVolume: stored, notificationMode: "sound" });
+    expect(settings.notificationSoundVolume).toBe(volume);
+    expect(settings.notificationMode).toBe("sound");
   });
 });

@@ -281,6 +281,7 @@ import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { forkShowsPaletteItem } from "../fork/featureGates";
 import { forkSourceControlDefinitions } from "../fork/providers";
+import { useForkSoundPaletteItem } from "../fork/SoundControls";
 import { openUseInAnotherApp } from "./mcp/UseInAnotherAppDialog";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -506,6 +507,7 @@ function OpenCommandPaletteDialog(props: {
     setHighlightedItemValue(null);
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
+  const soundPaletteItem = useForkSoundPaletteItem();
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
   });
@@ -1900,6 +1902,7 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/usage" });
     },
   });
+  actionItems.push(soundPaletteItem);
 
   for (const direction of [1, -1] as const) {
     const title =

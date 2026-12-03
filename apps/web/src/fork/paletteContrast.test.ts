@@ -51,6 +51,8 @@ const CHECKS: ReadonlyArray<
   ["--fork-status-failed", "canvas", TEXT],
   ["--fork-status-warning", "canvas", TEXT],
   ["--fork-status-pending", "canvas", TEXT],
+  ["--fork-sound-on", "canvas", TEXT],
+  ["--fork-sound-muted", "canvas", TEXT],
 ];
 
 /**

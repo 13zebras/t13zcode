@@ -390,21 +390,26 @@ export function startThreadNotifications(
 
   // Listeners that only exist for some notification modes, rebuilt when the mode changes.
   let appliedMode: ClientSettings["notificationMode"] | null = null;
-  let stopModeListeners = () => {};
+  let stopModeListeners = (_keepPending?: boolean) => {};
   const applyMode = () => {
     const nextMode = getClientSettings().notificationMode;
     if (nextMode === appliedMode) return;
+    // Fork (13Z-912): the sidebar's mute button changes only the sound half of the mode, and that
+    // must not close pending alerts or reset the badge.
+    const onlySoundChanged =
+      appliedMode !== null &&
+      hasDesktopNotifications(appliedMode) === hasDesktopNotifications(nextMode);
     appliedMode = nextMode;
-    stopModeListeners();
-    clearPending();
-    const stops: Array<() => void> = [];
+    stopModeListeners(onlySoundChanged);
+    if (!onlySoundChanged) clearPending();
+    const stops: Array<(keepPending?: boolean) => void> = [];
     if (hasDesktopNotifications(nextMode)) {
       const unsubscribeBadgeClear = window.desktopBridge?.onNotificationBadgeClear(clearPending);
       window.addEventListener("focus", clearPending);
-      stops.push(() => {
+      stops.push((keepPending) => {
         unsubscribeBadgeClear?.();
         window.removeEventListener("focus", clearPending);
-        clearPending();
+        if (!keepPending) clearPending();
       });
     }
     if (hasNotificationSound(nextMode)) {
@@ -417,8 +422,8 @@ export function startThreadNotifications(
         document.removeEventListener("keydown", unlockNotificationAudio);
       });
     }
-    stopModeListeners = () => {
-      for (const stop of stops) stop();
+    stopModeListeners = (keepPending) => {
+      for (const stop of stops) stop(keepPending);
     };
   };
 

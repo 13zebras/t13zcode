@@ -261,6 +261,24 @@ it.each(["hasPendingApprovals", "hasPendingUserInput"] as const)(
   },
 );
 
+it("keeps pending alerts and the badge when only the sound half of the mode changes", async () => {
+  await using app = setup();
+  state.mode = "notifications-and-sound";
+  app.start();
+  state.shells.set("one", shell({ hasPendingApprovals: true }));
+  const notification = TestNotification.sent[0]!;
+  for (const mode of ["notifications", "notifications-and-sound"]) {
+    state.mode = mode;
+    app.changeSettings();
+  }
+  expect(notification.close).not.toHaveBeenCalled();
+  expect(state.badge).toHaveBeenLastCalledWith(1);
+  // The rebuilt listeners still clear them when the window gets focus.
+  window.dispatchEvent(new Event("focus"));
+  expect(notification.close).toHaveBeenCalled();
+  expect(state.badge).toHaveBeenLastCalledWith(0);
+});
+
 it.each(["hasPendingApprovals", "hasPendingUserInput"] as const)(
   "notifies once per %s request, not again as queued runs start behind it",
   async (flag) => {

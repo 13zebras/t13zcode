@@ -14,6 +14,7 @@ import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from ".
 import { createRegionFontApplier } from "./fork/regionFontVariables";
 import { applyStreamColorsGate } from "./fork/streamColors";
 import { startForkColorFile } from "./fork/colorFile";
+import { followNotificationSoundVolume } from "./fork/notificationSound";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
 import { startPreviewTitleRecording } from "./browserHistoryStore";
@@ -283,6 +284,7 @@ export function startAppServices(): AppRouter {
 
   startClientAppearance();
   startForkColorFile();
+  followNotificationSoundVolume();
   startI18n();
   startDocumentTitle(router);
   startHostEnvironmentLookup();

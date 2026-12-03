@@ -1,6 +1,10 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import {
+  NotificationSoundSettingsFields,
+  NotificationSoundSettingsPatchFields,
+} from "./notificationSound.ts";
 import { RegionFontSettingsFields, RegionFontSettingsPatchFields } from "./regionFonts.ts";
 
 /**
@@ -22,10 +26,12 @@ export const ForkClientSettingsFields = {
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
   ...RegionFontSettingsFields,
+  ...NotificationSoundSettingsFields,
 };
 
 /** Patch keys for `ForkClientSettingsFields`, spread into `ClientSettingsPatch`. */
 export const ForkClientSettingsPatchFields = {
   threadRowDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),
   ...RegionFontSettingsPatchFields,
+  ...NotificationSoundSettingsPatchFields,
 };

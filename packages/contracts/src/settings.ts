@@ -31,6 +31,7 @@ import {
 } from "./fork/clientSettings.ts";
 import { FORK_MAX_FONT_SIZE } from "./fork/regionFonts.ts";
 export * from "./fork/regionFonts.ts";
+export * from "./fork/notificationSound.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
 import { containsSecretReference, SettingsSecretValue } from "./settingsSecretValue.ts";
 import { EnvironmentMachineKind, ThreadEnvMode, WorktreeSubmodules } from "./environment.ts";

@@ -4,6 +4,7 @@ import { msg, type Msg } from "gt-react";
 
 import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
+import { forkNotificationOutput } from "./fork/notificationVolume";
 
 type NotificationMode = ClientSettings["notificationMode"];
 export const NOTIFICATION_MODE_LABELS = {
@@ -127,10 +128,15 @@ export async function playNotificationSound(
     if (context.currentTime < (playingUntil.get(url) ?? 0)) return;
     const source = context.createBufferSource();
     source.buffer = decoded;
-    source.connect(context.destination);
+    source.connect(forkNotificationOutput(context));
     source.start();
     playingUntil.set(url, context.currentTime + decoded.duration);
   } catch {
     // A failed load is retried on the next alert.
   }
+}
+
+/** Fork (13Z-912): the volume preview plays on the alerts' own context, from their decoded sounds. */
+export function forkNotificationAudio() {
+  return { context: audioContext, load: loadNotificationBuffer };
 }
