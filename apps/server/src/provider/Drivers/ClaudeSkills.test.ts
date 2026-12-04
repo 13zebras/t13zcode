@@ -713,7 +713,8 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
         ["pstack-copy", "pstack", "copied"],
         ["tools", "tools", "synced-tool"],
         ["a_b", undefined, "renamed"],
-        ["PSTACK", "PSTACK", "shouted"],
+        // Its own folder: a case-insensitive disk would merge PSTACK into pstack.
+        ["pstack-shouted", "PSTACK", "shouted"],
       ] as const) {
         yield* writeSkill(path.join(bucket, directory, "skills"), skill, "# Synced");
         if (prefix === undefined) continue;
@@ -726,7 +727,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
       yield* fs.writeFileString(
         path.join(bucket, "manifest.json"),
         JSON.stringify({
-          plugins: ["pstack", "pstack-copy", "tools", "a:b. ", "PSTACK", "no-id"].map(
+          plugins: ["pstack", "pstack-copy", "tools", "a:b. ", "pstack-shouted", "no-id"].map(
             (name, index) => (name === "no-id" ? { name } : { pluginId: `plugin_0${index}`, name }),
           ),
         }),
