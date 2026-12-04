@@ -105,9 +105,9 @@ The first runs the file alone in the doer's worktree; the second runs it on `mai
 
 In the report:
 
-- A **new workflow file** goes live on GitHub as soon as the merge reaches `main`. The doer must have added it to fork/FORK.md's "Inherited workflows" table as disabled. You disable it on GitHub in step 5, right after the push.
+- A **new workflow file** goes live on GitHub as soon as the merge reaches `main`. The doer must have added it to fork/FORK.md's "Inherited workflows" list as disabled. You disable it on GitHub in step 5, right after the push.
 - **New hosts**, **new dependencies**, **new packages** and **new provider drivers** must each match a decision in the doer's report. One that matches none goes to the doer, the same way as table gaps.
-- **Table gaps** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run step 3 again, at least the report.
+- **Gaps in fork/upstream-files.md** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run step 3 again, at least the report.
 
 The report is a first pass, not a net. The doer and the reviewer read the diff themselves. It misses:
 
@@ -243,7 +243,7 @@ Upstream-Nightly: <tag>
      - The deny-lists show anything new until it is added: HIDDEN_SETTINGS, HIDDEN_PALETTE_ITEMS and HIDDEN_ROUTES (apps/web/src/fork/featureGates.ts), the agentTools.ts map, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod and withForkFeatureSettings.
      - Where an existing switch clearly covers a new thing, extend the list. Add a focused test where the fork tests the neighbouring entry.
      - A new kind of thing no switch covers gets a new switch, off (see below). That covers a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, and a new dependency that is an SDK for a cloud, telemetry, voice or tracker service unless an existing switch keeps it unreachable.
-     - A new workflow file gets a row in fork/FORK.md's "Inherited workflows" table, as disabled. The Orchestrator disables it on GitHub.
+     - A new workflow file gets an entry in fork/FORK.md's "Inherited workflows" list, as disabled. The Orchestrator disables it on GitHub.
 6. Update fork/FORK.md and fork/upstream-files.md wherever they have become wrong. Check the fork/FORK.md sections about the features upstream's diff touched; there is no need to reread the rest.
 7. Run `vp run check:changed` once and report what failed. In your sandbox it reports false failures: "unused patches", bootService.test.ts, electron-launcher.test.mjs, the DesktopCliShim AppImage tests, tunnel.test.ts timeouts, DesktopLinuxUrlHandler.test.ts, and real file-watch tests timing out. Browser tests cannot run in your sandbox; the Orchestrator runs them.
 8. Make small separate commits after the merge commit, with conventional titles. Each body ends with the model. Leave no uncommitted files.

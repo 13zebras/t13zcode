@@ -709,7 +709,7 @@ function report(
   const forkMd = git.show(branch, "fork/FORK.md") ?? "";
   const workflowsNotInForkMd = workflows.filter((path) => {
     const name = path.split("/").at(-1)!;
-    return !name.startsWith("fork-") && !forkMd.includes(`| \`${name}\``);
+    return !name.startsWith("fork-") && !forkMd.includes(`\n- \`${name}\``);
   });
 
   const added = parseAddedLines(
@@ -838,7 +838,7 @@ function printReport(result: Report) {
   };
   console.log(`Upstream ${result.from}..${result.to}, branch ${result.branch}`);
   section("New workflow files", result.newWorkflows);
-  section("Workflows not in fork/FORK.md's table", result.workflowsNotInForkMd);
+  section("Workflows not in fork/FORK.md's Inherited workflows list", result.workflowsNotInForkMd);
   section(
     "New URL hosts in app code",
     result.newHosts.map(({ host, at }) => `${host}  (${at})`),
