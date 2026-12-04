@@ -1,6 +1,6 @@
 /**
  * tailscale - which of the server's own reads of the local Tailscale daemon run while the fork's
- * switches keep clients on this Mac. FORK.md, "Cloud and remote features", lists every caller of
+ * switches keep clients on this Mac. fork/FORK.md, "Cloud and remote features", lists every caller of
  * `@t3tools/tailscale` and the switch that keeps it from running.
  *
  * @module tailscale

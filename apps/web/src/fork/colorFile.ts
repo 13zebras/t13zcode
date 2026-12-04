@@ -61,7 +61,7 @@ export function receiveForkColorCss(css: string): void {
 }
 
 /**
- * Applies the cached colour file, then follows the primary environment's (FORK.md, "Stream
+ * Applies the cached colour file, then follows the primary environment's (fork/FORK.md, "Stream
  * colours"). Off by `forkPolicy.colorFile`, it does nothing.
  */
 export function startForkColorFile(): void {

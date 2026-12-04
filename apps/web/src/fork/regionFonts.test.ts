@@ -8,7 +8,7 @@ const sourceDirectory = NodePath.join(import.meta.dirname, "..");
 const read = (file: string) => NodeFS.readFileSync(NodePath.join(sourceDirectory, file), "utf8");
 
 // fork.css (region text sizes, placeholder, welcome heading) selects these strings from upstream
-// markup. If one is gone after an upstream merge, fix the matching fork.css rule (FORK.md, "Region
+// markup. If one is gone after an upstream merge, fix the matching fork.css rule (fork/FORK.md, "Region
 // fonts") and then this list.
 const expectations: Record<string, ReadonlyArray<string>> = {
   "components/sidebar/SidebarThreadRow.tsx": [

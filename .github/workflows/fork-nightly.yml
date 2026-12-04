@@ -2,7 +2,7 @@ name: Fork nightly
 
 # Builds a signed, notarised macOS arm64 t13z Code from main, publishes it as a prerelease, then
 # points the `update-feed` release at it. The nightly builds on the owner's Mac
-# (scripts/fork/nightlyBuild.ts); this is the backup, started by hand. See FORK.md, "Nightly build".
+# (scripts/fork/nightlyBuild.ts); this is the backup, started by hand. See fork/FORK.md, "Nightly build".
 
 on:
   workflow_dispatch:
@@ -66,7 +66,7 @@ jobs:
           RUN_STARTED_AT: ${{ github.run_started_at }}
         run: echo "date=$(date -u -d "$RUN_STARTED_AT" +%Y%m%d)" >> "$GITHUB_OUTPUT"
 
-      # The nightly upstream merge (FORK.md, "Keeping up with upstream") marks its merge commit.
+      # The nightly upstream merge (fork/FORK.md, "Keeping up with upstream") marks its merge commit.
       - id: upstream
         name: Find the upstream nightly main sits on
         run: |
@@ -99,7 +99,7 @@ jobs:
             [[ -n "${!name}" ]] || missing+=("$name")
           done
           if [[ ${#missing[@]} -gt 0 ]]; then
-            echo "::error::Missing repository secrets: ${missing[*]}. See FORK.md, \"Signed builds\"."
+            echo "::error::Missing repository secrets: ${missing[*]}. See fork/FORK.md, \"Signed builds\"."
             exit 1
           fi
 
@@ -258,7 +258,7 @@ jobs:
           path: release-assets
 
       # Upstream's notes for every upstream nightly this build added, above the one-line body
-      # (FORK.md, "Release notes"). Any failure leaves the one-line body.
+      # (fork/FORK.md, "Release notes"). Any failure leaves the one-line body.
       - name: Write release notes
         run: |
           line="Nightly build of \`main\` at $GITHUB_SHA."
@@ -297,7 +297,7 @@ jobs:
           gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '{tag_name, name, body}' > nightly.json
           gh release view update-feed > /dev/null 2>&1 ||
             gh release create update-feed --prerelease --latest=false --title "Update feed" \
-              --notes "The desktop updater reads this release to find the newest nightly. Do not delete it. See FORK.md."
+              --notes "The desktop updater reads this release to find the newest nightly. Do not delete it. See fork/FORK.md."
           gh release upload update-feed nightly.json --clobber
           gh release edit update-feed --draft=false --prerelease --latest=false
 

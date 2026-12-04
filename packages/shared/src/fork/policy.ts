@@ -79,7 +79,7 @@ const policy = {
    */
   pullRequestPages: false,
   /**
-   * Settings > Appearance > "Thread row details" (FORK.md, "Project-organised sidebar"). On, a
+   * Settings > Appearance > "Thread row details" (fork/FORK.md, "Project-organised sidebar"). On, a
    * two-line project-folder row draws the fork's second line, whose items this setting picks,
    * instead of the lines from upstream's arrangeable layout. Cards keep upstream's layout. Off,
    * folder rows follow upstream's layout and the setting is hidden.
@@ -113,7 +113,7 @@ const policy = {
    * The worktree pool: up to five fixed folders per project (`<worktrees>/<project>/1` to `5`)
    * that new worktree threads take turns using, so dependencies and build caches stay warm.
    * Cleanup parks a slot instead of deleting it. Off, every worktree is a one-off folder and
-   * existing slot folders are removed like any other worktree (FORK.md, "Worktree pool").
+   * existing slot folders are removed like any other worktree (fork/FORK.md, "Worktree pool").
    */
   worktreePool: true,
 
@@ -127,7 +127,7 @@ const policy = {
   streamColors: true,
   /**
    * The colour file `t13z-colors.css` in the server's state directory, which the open app
-   * applies within a second of a save (FORK.md, "Stream colours"). Off, the server writes and
+   * applies within a second of a save (fork/FORK.md, "Stream colours"). Off, the server writes and
    * watches nothing and the client applies nothing.
    */
   colorFile: true,

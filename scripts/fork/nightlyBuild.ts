@@ -2,7 +2,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off globalDate:off - A build step the nightly agent runs; plain Node keeps every command in plain sight.
 
 // Builds, signs, notarises and checks t13z Code on this Mac from a clean checkout of `main`, then
-// publishes it as the next nightly and points the update feed at it. See FORK.md, "Nightly build".
+// publishes it as the next nightly and points the update feed at it. See fork/FORK.md, "Nightly build".
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
@@ -16,7 +16,7 @@ import { releaseBody } from "./upstreamReleaseNotes.ts";
 /** 0: built (and published). 20: refused, with the reason printed. 1: the script itself failed. */
 const EXIT = { ok: 0, stop: 20, error: 1 } as const;
 
-/** The notarytool keychain profile the build notarises with (FORK.md, "Signed builds"). */
+/** The notarytool keychain profile the build notarises with (fork/FORK.md, "Signed builds"). */
 export const NOTARY_PROFILE = "t13zcode-notary";
 const REPO = forkIdentity.updateRepository;
 const UPSTREAM_NIGHTLY = /^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
@@ -308,7 +308,7 @@ function main(argv: ReadonlyArray<string>): number {
         "--title",
         "Update feed",
         "--notes",
-        "The desktop updater reads this release to find the newest nightly. Do not delete it. See FORK.md.",
+        "The desktop updater reads this release to find the newest nightly. Do not delete it. See fork/FORK.md.",
       );
     }
     gh("release", "upload", "update-feed", feedFile, "--clobber");

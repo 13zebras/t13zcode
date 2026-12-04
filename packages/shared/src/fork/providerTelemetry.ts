@@ -2,7 +2,7 @@ import { forkPolicy } from "./policy.ts";
 
 /**
  * Telemetry opt-outs given to every provider process, as defaults under the host environment
- * and an instance's own environment settings. Sources and what each leaves on are in FORK.md.
+ * and an instance's own environment settings. Sources and what each leaves on are in fork/FORK.md.
  * Claude Code reads the first two, Pi the last; no other provider reads these names.
  * Claude's `DISABLE_TELEMETRY` is left unset on the owner's word: it also stops feature flags.
  */

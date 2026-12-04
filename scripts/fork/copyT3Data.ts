@@ -2,7 +2,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off globalDate:off - A one-time copy the owner runs by hand; plain Node keeps every file operation in plain sight.
 
 // Copies the official T3 Code's data into t13z Code once: `node scripts/fork/copyT3Data.ts --dry-run`.
-// The source is only ever read. See FORK.md, "Copying data from T3 Code".
+// The source is only ever read. See fork/FORK.md, "Copying data from T3 Code".
 
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

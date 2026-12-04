@@ -63,7 +63,7 @@ export interface RemoveWorktreeInput<A, E, R> {
  * Removes a worktree inside `worktreesRoots`, folder and git record. A delete that stops partway
  * is tried again without upstream's checks, which already passed. It is never more eager than
  * upstream: what upstream refuses without force, this refuses too. A worktree pool slot is given
- * back instead of removed. See FORK.md, "Removing worktrees completely" and "Worktree pool".
+ * back instead of removed. See fork/FORK.md, "Removing worktrees completely" and "Worktree pool".
  */
 export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWorktreeCompletely")(
   function* <A, E, R>(input: RemoveWorktreeInput<A, E, R>) {

@@ -5,7 +5,7 @@ description: Merge upstream T3 Code's newest nightly tag into the t13z Code fork
 
 # Upstream nightly merge
 
-You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges, a reviewer reviews, and you run what their sandbox cannot run and land the result. Their briefs call you "the Orchestrator". `FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
+You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges, a reviewer reviews, and you run what their sandbox cannot run and land the result. Their briefs call you "the Orchestrator". `fork/FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
 
 A night ends in one of four ways: **nothing to do** (nothing new upstream and `main` already has a nightly), **built** (nothing new upstream, but `main` had no nightly, so you built it), **merged** (main pushed, nightly built and published, or "merged, not built" when only the build failed) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
 
@@ -105,7 +105,7 @@ The first runs the file alone in the doer's worktree; the second runs it on `mai
 
 In the report:
 
-- A **new workflow file** goes live on GitHub as soon as the merge reaches `main`. The doer must have added it to FORK.md's "Inherited workflows" table as disabled. You disable it on GitHub in step 5, right after the push.
+- A **new workflow file** goes live on GitHub as soon as the merge reaches `main`. The doer must have added it to fork/FORK.md's "Inherited workflows" table as disabled. You disable it on GitHub in step 5, right after the push.
 - **New hosts**, **new dependencies**, **new packages** and **new provider drivers** must each match a decision in the doer's report. One that matches none goes to the doer, the same way as table gaps.
 - **Table gaps** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run step 3 again, at least the report.
 
@@ -212,14 +212,14 @@ Keep it short, in this order:
 ```text
 You merge upstream T3 Code nightly <tag> (commit <commit>) into the t13z Code fork, in your worktree, on branch <branch>. main is at <main>. Its last upstream base is <base>; main is <behind> commits behind the tag. The commit is already in the shared object store: do not fetch anything.
 
-Read first, in full: AGENTS.md, FORK.md (above all "How the fork is organised", "Upstream files touched", "Translations" and "Checking the table after a merge") and packages/shared/src/fork/policy.ts. The fork's rule: new behaviour lives in fork-owned files (*/fork/, scripts/fork/, FORK.md). Edits to upstream files are small hooks, each with a FORK.md table row. "Not remove, disable": a feature the fork does not want is switched off behind forkPolicy, never deleted. Do not rewrite upstream files beyond what a conflict or a broken hook needs.
+Read first: AGENTS.md, packages/shared/src/fork/policy.ts, and these sections of fork/FORK.md: "How the fork is organised", "Translations" and "Keeping up with upstream". Do not read fork/FORK.md or fork/upstream-files.md end to end. fork/upstream-files.md has one line per upstream file the fork edits: look up each file you handle with `grep -F '`<path>`' fork/upstream-files.md`. Open another fork/FORK.md section only when an entry or the merge points you to it. The fork's rule: new behaviour lives in fork-owned files (*/fork/, scripts/fork/, fork/). Edits to upstream files are small hooks, each with an entry in fork/upstream-files.md. "Not remove, disable": a feature the fork does not want is switched off behind forkPolicy, never deleted. Do not rewrite upstream files beyond what a conflict or a broken hook needs.
 
 Phase 1: merge, then stop for the install.
 1. `git branch -m <branch>`.
 2. `git merge --no-ff --no-commit <commit>`. Always --no-commit: the merge commit is made in phase 2, with hooks and the trailer.
-3. Catalogs: `node scripts/fork/merge-upstream.ts catalogs`. It writes and stages every conflicted catalog and every catalog upstream added. If it refuses a file (exit 20), resolve that file by hand, following FORK.md "Translations" (never a full `gt generate`), and say how.
-4. Other conflicts: read each file's FORK.md row and keep both the fork's hook and upstream's new behaviour.
-5. Files that merged on their own but carry a fork hook. List them with `git diff --name-only <base> <commit>`, then keep the ones in FORK.md's table. Read each one: upstream may have renamed, moved or rewritten what the hook relies on. Upstream may also have added a new path around the hook, for example a new caller that skips a fork filter, or a new fallback the fork's version ignores. That is where the real work was last time.
+3. Catalogs: `node scripts/fork/merge-upstream.ts catalogs`. It writes and stages every conflicted catalog and every catalog upstream added. If it refuses a file (exit 20), resolve that file by hand, following fork/FORK.md "Translations" (never a full `gt generate`), and say how.
+4. Other conflicts: read each file's fork/upstream-files.md entry and keep both the fork's hook and upstream's new behaviour.
+5. Files that merged on their own but carry a fork hook. List them with `git diff --name-only <base> <commit>`, then keep the ones listed in fork/upstream-files.md. Read each one: upstream may have renamed, moved or rewritten what the hook relies on. Upstream may also have added a new path around the hook, for example a new caller that skips a fork filter, or a new fallback the fork's version ignores. That is where the real work was last time.
 6. Where you are not sure, resolve it with "When the fork's rules do not settle it" below. Do not stop for it.
 7. End with `PHASE 1 DONE: NEED INSTALL`, your worktree path, and one line per conflict with how you resolved it. node_modules is missing until the Orchestrator installs; do not run `vp i`.
 
@@ -232,19 +232,19 @@ Upstream-Nightly: <tag>
 
    Then run `git log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD`. It must print exactly `<tag>`. If it does not, git did not read the line as a trailer: fix the message with `NODE_ENV=production git commit --amend` before going on. If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
 3. `vp run typecheck`, and fix what broke.
-4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests FORK.md's table lists, and the tests of packages where upstream changed files the fork also touches. Fix failures the fork's way: read forkPolicy or forkIdentity, and add a FORK.md row. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
+4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests named in the fork/upstream-files.md entries of the files involved, and the tests of packages where upstream changed files the fork also touches. Fix failures the fork's way: read forkPolicy or forkIdentity, and add or update the file's fork/upstream-files.md entry. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
 5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. The report is an aid, a first pass. It misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. So also read upstream's diff itself, leaving out tests, catalogs, the lockfile, docs and vendored references:
    git diff --no-renames <base> <commit> -- . ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/i18n/translations/**' ':(exclude)pnpm-lock.yaml' ':(exclude,glob)**/*.md' ':(exclude)docs' ':(exclude).repos'
    Then:
-   - Make FORK.md's "Upstream files touched" table match.
+   - Make fork/upstream-files.md match: one line per file, `- `<path>`: <what the hook does and what it reads> (<issues>)`.
    - Fix every moved file:line reference it lists.
    - For each new thing upstream added, decide:
      - The fork's allow-lists hide anything new already: forkProviderDrivers and forkSourceControlHosts.
      - The deny-lists show anything new until it is added: HIDDEN_SETTINGS, HIDDEN_PALETTE_ITEMS and HIDDEN_ROUTES (apps/web/src/fork/featureGates.ts), the agentTools.ts map, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod and withForkFeatureSettings.
      - Where an existing switch clearly covers a new thing, extend the list. Add a focused test where the fork tests the neighbouring entry.
      - A new kind of thing no switch covers gets a new switch, off (see below). That covers a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, and a new dependency that is an SDK for a cloud, telemetry, voice or tracker service unless an existing switch keeps it unreachable.
-     - A new workflow file gets a row in FORK.md's "Inherited workflows" table, as disabled. The Orchestrator disables it on GitHub.
-6. Update FORK.md wherever it has become wrong.
+     - A new workflow file gets a row in fork/FORK.md's "Inherited workflows" table, as disabled. The Orchestrator disables it on GitHub.
+6. Update fork/FORK.md and fork/upstream-files.md wherever they have become wrong. Check the fork/FORK.md sections about the features upstream's diff touched; there is no need to reread the rest.
 7. Run `vp run check:changed` once and report what failed. In your sandbox it reports false failures: "unused patches", bootService.test.ts, electron-launcher.test.mjs, the DesktopCliShim AppImage tests, tunnel.test.ts timeouts, DesktopLinuxUrlHandler.test.ts, and real file-watch tests timing out. Browser tests cannot run in your sandbox; the Orchestrator runs them.
 8. Make small separate commits after the merge commit, with conventional titles. Each body ends with the model. Leave no uncommitted files.
 
@@ -261,7 +261,7 @@ Final message, in this order:
 When the fork's rules do not settle it, take these defaults and finish. The owner decides later; the Orchestrator lists them.
 - Upstream replaces or reworks something the owner built: keep the owner's feature working, and put upstream's new version behind a new switch, off. Where the two cannot live side by side, take upstream's and switch the owner's off behind a new switch. Never delete the owner's code, settings, tests or catalog keys.
 - A conflict you are unsure of: take the resolution that keeps both the fork's hook and upstream's behaviour, and say why in the merge commit's body.
-- A new switch: a `false` entry in packages/shared/src/fork/policy.ts, wired like its neighbours (gates, a FORK.md row, a focused test). The provider and source-control allow-lists already hide new entries, so those need none.
+- A new switch: a `false` entry in packages/shared/src/fork/policy.ts, wired like its neighbours (gates, a fork/upstream-files.md entry, a focused test). The provider and source-control allow-lists already hide new entries, so those need none.
 
 Never start the desktop app, an Electron binary, a dev server, Metro or any window. Never write to ~/.t3, ~/.t13z or ~/Library/Application Support/t3code* / t13zcode*, and never start a server against them. Never touch ~/.claude, ~/.codex or any config file in the owner's home folder. Never kill a process you did not start. Never set VITE_HTTP_URL or VITE_WS_URL. Never use --no-verify. Do not push, do not merge into main, do not create or fetch tags.
 
@@ -275,20 +275,20 @@ You review upstream T3 Code nightly <tag> (commit <commit>) merged into the t13z
 
 First run `git -C <worktree> rev-parse <branch>` and note the full sha. You review the branch at that commit.
 
-Read AGENTS.md, FORK.md and packages/shared/src/fork/policy.ts first. The fork's rule: new behaviour lives in fork-owned files. Edits to upstream files are small hooks, each with a FORK.md table row. "Not remove, disable."
+Read AGENTS.md, packages/shared/src/fork/policy.ts and fork/FORK.md's "How the fork is organised" first. fork/upstream-files.md has one line per upstream file the fork edits: look files up in it with grep rather than reading it whole, and open other fork/FORK.md sections only as a check needs them. The fork's rule: new behaviour lives in fork-owned files. Edits to upstream files are small hooks, each with an entry in fork/upstream-files.md. "Not remove, disable."
 
 Check:
 1. Conflict resolutions: `git -C <worktree> show --remerge-diff <merge commit>`. Both the fork's hook and upstream's new behaviour must survive.
-2. Files that merged on their own but carry a fork hook. These are the files in both `git diff --name-only <base> <commit>` and FORK.md's table. Look for hooks that upstream's change broke or bypassed: a new caller, a new fallback, a renamed symbol.
+2. Files that merged on their own but carry a fork hook. These are the files in both `git diff --name-only <base> <commit>` and fork/upstream-files.md. Look for hooks that upstream's change broke or bypassed: a new caller, a new fallback, a renamed symbol.
 3. The repair commits after the merge (`git log <main>..<branch>`): small, the fork's way, with tests where the fork tests the neighbouring behaviour, and no test skipped or deleted.
 4. What upstream added that a fork switch is meant to hide. The script's report is below, but it is only an aid: it misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. Read `git diff --no-renames <base> <commit>` yourself where it touches app code. The doer must have sorted every new workflow, host, dependency, provider, source-control host, settings id, palette item, route, RPC method and agent tool. The allow-lists (forkProviderDrivers, forkSourceControlHosts) hide anything new already. The deny-lists (featureGates.ts, agentTools.ts, FORK_AGENT_TEXT_CUTS, forkRefusedRpcMethod, withForkFeatureSettings) do not. A new dependency that is an SDK for a cloud, telemetry, voice or tracker service is a defect unless an existing switch keeps it unreachable.
-5. FORK.md: the table matches the report, file:line references are current, and no prose has become wrong.
+5. The fork docs: fork/upstream-files.md matches the report, file:line references in fork/ are current, and no fork/FORK.md prose about what the merge touched has become wrong.
 6. Catalogs, if you doubt them: `node scripts/fork/merge-upstream.ts catalogs --dry-run --repo <worktree> --fork <merge commit>^1 --upstream <commit>` must exit 0, unless a later commit on the branch changed a catalog on purpose.
 
 The script's report:
 <report>
 
-The first line of your final message is `PASS <full sha you noted>` or `FAIL`. Then list the findings, most severe first. Each finding gives file:line, what is wrong, the failure it causes, and the fix. FAIL only for a defect: a broken hook, a lost behaviour, a feature that shows when a switch should hide it, or a wrong FORK.md. Mark everything else minor; minor findings alone are a PASS.
+The first line of your final message is `PASS <full sha you noted>` or `FAIL`. Then list the findings, most severe first. Each finding gives file:line, what is wrong, the failure it causes, and the fix. FAIL only for a defect: a broken hook, a lost behaviour, a feature that shows when a switch should hide it, or wrong fork docs. Mark everything else minor; minor findings alone are a PASS.
 
 <the three lines>
 ```

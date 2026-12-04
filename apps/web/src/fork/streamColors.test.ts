@@ -132,7 +132,7 @@ describe("the gate", () => {
 });
 
 // Colour rules in fork.css select these strings from upstream markup. If one is gone after an
-// upstream merge, fix the matching fork.css rule (FORK.md, "Stream colours") and then this list.
+// upstream merge, fix the matching fork.css rule (fork/FORK.md, "Stream colours") and then this list.
 const expectations: Record<string, ReadonlyArray<string>> = {
   "appInit.tsx": ["applyStreamColorsGate(root);"],
   "components/chat/MessagesTimeline.tsx": [

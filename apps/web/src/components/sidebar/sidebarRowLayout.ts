@@ -7,7 +7,7 @@ import { forkRowLayout, isDefaultForkRowLayout } from "~/fork/sidebarRowItems";
 
 export * from "@t3tools/client-runtime/thread-row-layout";
 
-/** Upstream's layout without the items of features the fork turns off (FORK.md). */
+/** Upstream's layout without the items of features the fork turns off (fork/FORK.md). */
 export const resolveSidebarRowLayout = (
   ...args: Parameters<typeof upstreamResolveSidebarRowLayout>
 ) => forkRowLayout(upstreamResolveSidebarRowLayout(...args));

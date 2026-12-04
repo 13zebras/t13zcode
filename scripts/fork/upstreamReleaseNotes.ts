@@ -2,7 +2,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off - The fork nightly's publish job runs this with Node alone, before any install.
 
 // Builds a fork nightly's release body from upstream T3 Code's release notes, for every upstream
-// nightly the build added since the previous fork nightly. See FORK.md, "Release notes".
+// nightly the build added since the previous fork nightly. See fork/FORK.md, "Release notes".
 // It reads release lists fetched by nightlyBuild.ts or .github/workflows/fork-nightly.yml and makes no network call.
 
 import * as NodeFS from "node:fs";

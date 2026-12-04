@@ -1,6 +1,6 @@
 import { forkPalette, type ForkPaletteEntry } from "./palette.ts";
 
-/** The colour file the owner edits, in the server's state directory (FORK.md, "Stream colours"). */
+/** The colour file the owner edits, in the server's state directory (fork/FORK.md, "Stream colours"). */
 export const COLOR_FILE_NAME = "t13z-colors.css";
 /** The reference copy beside it, rewritten at every server start and never read. */
 export const COLOR_FILE_DEFAULTS_NAME = "t13z-colors.defaults.css";

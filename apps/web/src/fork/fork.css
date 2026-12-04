@@ -1,7 +1,7 @@
 /* t13z Code fork styles: colour variables and typography rules. Imported once from index.css. */
 
 /*
- * Region text scaling (13Z-881). FORK.md, "Region fonts", has the maintainer notes.
+ * Region text scaling (13Z-881). fork/FORK.md, "Region fonts", has the maintainer notes.
  *
  * Each region reads one size and one typeface from <html>, and each takes effect only while its
  * matching attribute is on <html>, so with nothing set no rule here matches and theme CSS keeps
@@ -319,7 +319,7 @@
 
 /*
  * Two fixed changes, not tied to a setting (13Z-883). :where() keeps them at zero specificity, so
- * any theme rule for the same element wins. FORK.md, "Region fonts", says how to undo them.
+ * any theme rule for the same element wins. fork/FORK.md, "Region fonts", says how to undo them.
  */
 
 /* Message box placeholder at half opacity; typed text keeps its colour. */
@@ -356,7 +356,7 @@
 /* ================================ Stream colours ================================ */
 
 /*
- * Stream colours (13Z-891). FORK.md, "Stream colours", has the maintainer notes. The palette's one
+ * Stream colours (13Z-891). fork/FORK.md, "Stream colours", has the maintainer notes. The palette's one
  * source of truth is packages/shared/src/fork/palette.ts; fork/streamColors.test.ts checks that
  * the defaults below match it.
  *

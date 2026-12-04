@@ -57,7 +57,7 @@ const CHECKS: ReadonlyArray<
 
 /**
  * Owner's values that fall short on a built-in theme, kept as they are by the owner's decision
- * (FORK.md, "Stream colours"). Written as `<theme> <appearance> <variable> on <against>`.
+ * (fork/FORK.md, "Stream colours"). Written as `<theme> <appearance> <variable> on <against>`.
  */
 const KNOWN_EXCEPTIONS: ReadonlyArray<string> = [
   "grove dark --fork-work-search on canvas", // 4.45:1

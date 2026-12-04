@@ -2,7 +2,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off - A git helper the nightly agent runs; plain Node keeps every git call in plain sight.
 
 // The mechanical steps of the nightly upstream merge: `preflight`, `catalogs`, `report`, `land`.
-// The judgement steps stay with the agent; see FORK.md, "Keeping up with upstream".
+// The judgement steps stay with the agent; see fork/FORK.md, "Keeping up with upstream".
 // No package imports: the doer runs `catalogs` before its worktree has node_modules.
 
 import * as NodeChildProcess from "node:child_process";
@@ -596,7 +596,7 @@ interface StaleReference {
 }
 
 /**
- * `file:line` references in FORK.md whose named line no longer holds what it held before the
+ * `file:line` references in the fork docs whose named line no longer holds what it held before the
  * merge. `before` and `after` read a file at the old fork commit and at the merged branch.
  * References already rewritten in `afterForkMd` are not reported.
  */
@@ -631,11 +631,9 @@ export function staleReferences(
   return stale;
 }
 
-/** File paths named in the first column of FORK.md's "Upstream files touched" table. */
-export function forkTableFiles(forkMd: string): string[] {
-  const section =
-    forkMd.split(/^## /m).find((part) => part.startsWith("Upstream files touched")) ?? "";
-  return [...section.matchAll(/^\| `([^`]+)`/gm)].map((match) => match[1]!);
+/** File paths listed in fork/upstream-files.md, one `- \`path\`: ...` entry each. */
+export function forkTableFiles(upstreamFilesMd: string): string[] {
+  return [...upstreamFilesMd.matchAll(/^- `([^`]+)`/gm)].map((match) => match[1]!);
 }
 
 const setDifference = (a: Iterable<string>, b: Iterable<string>) => {
@@ -706,7 +704,9 @@ function report(
     git.lines(["diff", "--name-only", "--no-renames", "--diff-filter=A", from, to, "--", ...paths]);
 
   const workflows = git.lines(["ls-tree", "-r", "--name-only", branch, "--", ".github/workflows"]);
-  const forkMd = git.show(branch, "FORK.md") ?? "";
+  const forkDocs = (rev: string) =>
+    ["fork/FORK.md", "fork/upstream-files.md"].map((path) => git.show(rev, path) ?? "").join("\n");
+  const forkMd = git.show(branch, "fork/FORK.md") ?? "";
   const workflowsNotInForkMd = workflows.filter((path) => {
     const name = path.split("/").at(-1)!;
     return !name.startsWith("fork-") && !forkMd.includes(`| \`${name}\``);
@@ -775,11 +775,11 @@ function report(
     `${to}...${branch}`,
     "--",
     ".",
-    ":!FORK.md",
+    ":!fork/*",
     ":!*/fork/*",
     ":!.github/workflows/fork-*",
   ]);
-  const table = forkTableFiles(forkMd);
+  const table = forkTableFiles(git.show(branch, "fork/upstream-files.md") ?? "");
   const forkChanged = git.lines(["diff", "--name-only", `${to}...${branch}`, "--", "apps/web"]);
   const besideChanged = new Set(
     forkChanged.map((path) => {
@@ -825,7 +825,7 @@ function report(
     tableMissing: setDifference(touched, table),
     tableExtra: setDifference(table, touched),
     browserTests,
-    staleReferences: staleReferences(git.show(before, "FORK.md") ?? "", forkMd, (side, path) =>
+    staleReferences: staleReferences(forkDocs(before), forkDocs(branch), (side, path) =>
       git.show(side === "before" ? before : branch, path),
     ),
   };
@@ -838,7 +838,7 @@ function printReport(result: Report) {
   };
   console.log(`Upstream ${result.from}..${result.to}, branch ${result.branch}`);
   section("New workflow files", result.newWorkflows);
-  section("Workflows not in FORK.md's table", result.workflowsNotInForkMd);
+  section("Workflows not in fork/FORK.md's table", result.workflowsNotInForkMd);
   section(
     "New URL hosts in app code",
     result.newHosts.map(({ host, at }) => `${host}  (${at})`),
@@ -856,10 +856,10 @@ function printReport(result: Report) {
     "Browser tests to run (paths relative to apps/web; run them from apps/web)",
     result.browserTests,
   );
-  section("Touched upstream files missing from FORK.md's table", result.tableMissing);
-  section("FORK.md table rows the fork no longer touches", result.tableExtra);
+  section("Touched upstream files missing from fork/upstream-files.md", result.tableMissing);
+  section("fork/upstream-files.md entries the fork no longer touches", result.tableExtra);
   section(
-    "FORK.md file:line references whose line changed",
+    "fork/ docs file:line references whose line changed",
     result.staleReferences.map(
       (stale) =>
         `${stale.reference}${stale.suggestion ? ` -> line ${stale.suggestion}` : " (text not found once)"}\n      was: ${stale.was}`,

@@ -50,7 +50,7 @@ export const forkFeatureOffMessage = (feature: string) =>
   `${forkIdentity.appName} has ${feature} turned off.`;
 /**
  * Client RPC methods the server refuses per switch. Pull request pages refuse only methods the
- * hidden page, panels and review guides call; FORK.md lists the methods kept for other features.
+ * hidden page, panels and review guides call; fork/FORK.md lists the methods kept for other features.
  * Agent tools call the services directly, so they are unaffected.
  */
 const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArray<string>]> = [

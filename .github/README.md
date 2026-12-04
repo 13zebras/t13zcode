@@ -9,4 +9,4 @@
 
 t13z Code is a personal build of [T3 Code](https://github.com/pingdotgg/t3code) for one Mac: the desktop app and the web UI on that machine. It aims to be easier to read, more private and smaller, with the features it does not use switched off, and to follow upstream's latest code.
 
-[FORK.md](../FORK.md) lists what the fork changes and every upstream file it touches. For T3 Code itself, see [upstream's repository](https://github.com/pingdotgg/t3code).
+[fork/FORK.md](../fork/FORK.md) lists what the fork changes and every upstream file it touches. For T3 Code itself, see [upstream's repository](https://github.com/pingdotgg/t3code).

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Removes worktrees completely, folder and git record: one by `--path`, or every merged one with
-// `--merged`. A dry run unless `--yes`; uncommitted work is kept unless `--force`. See FORK.md,
+// `--merged`. A dry run unless `--yes`; uncommitted work is kept unless `--force`. See fork/FORK.md,
 // "Removing worktrees completely".
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";

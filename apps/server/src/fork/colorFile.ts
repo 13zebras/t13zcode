@@ -24,7 +24,7 @@ import * as ServerConfig from "../config.ts";
 import { readThemeFileGuarded } from "../environmentTheme.ts";
 
 /**
- * The colour file `t13z-colors.css` (FORK.md, "Stream colours"): its last accepted content first,
+ * The colour file `t13z-colors.css` (fork/FORK.md, "Stream colours"): its last accepted content first,
  * then each accepted change. Without the layer, as in tests that build the RPC handlers alone, it
  * serves no overrides.
  */

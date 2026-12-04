@@ -1,7 +1,7 @@
 import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 
-/** The <html> attribute every colour rule in fork.css is gated on (FORK.md, "Stream colours"). */
+/** The <html> attribute every colour rule in fork.css is gated on (fork/FORK.md, "Stream colours"). */
 export const STREAM_COLORS_ATTRIBUTE = "data-fork-colors";
 
 /** Switches fork.css's colour rules on or off by `forkPolicy.streamColors`. */

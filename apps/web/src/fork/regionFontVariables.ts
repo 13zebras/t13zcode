@@ -4,7 +4,7 @@ import { appearanceFontStack } from "~/appearanceFonts";
 
 /**
  * Each region setting and the name fork.css reads it by: `--fork-<name>` holds the value and the
- * empty attribute `data-fork-<name>` on <html> switches the region's rules on (FORK.md, "Region fonts").
+ * empty attribute `data-fork-<name>` on <html> switches the region's rules on (fork/FORK.md, "Region fonts").
  */
 const SIZE_VARIABLES = [
   ["fontSizeSidebarProjects", "sidebar-projects-size"],

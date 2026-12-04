@@ -217,7 +217,7 @@ describe("report helpers", () => {
     ]);
   });
 
-  it("reports a FORK.md line reference whose line moved, with where it went", () => {
+  it("reports a fork/FORK.md line reference whose line moved, with where it went", () => {
     const files = {
       before: { "a.ts": "one\ntwo\nthree\n", "b.ts": "x\ny\n" },
       after: { "a.ts": "zero\none\ntwo\nthree\n", "b.ts": "x\ny\n" },
@@ -228,20 +228,17 @@ describe("report helpers", () => {
     expect(staleReferences(forkMd, forkMd, read)).toEqual([
       { reference: "a.ts:2", was: "two", now: "one", suggestion: 3 },
     ]);
-    // Once FORK.md names the new line, the old reference is no longer reported.
+    // Once fork/FORK.md names the new line, the old reference is no longer reported.
     expect(staleReferences(forkMd, "See `a.ts:3` and `b.ts:2`.", read)).toEqual([]);
   });
 
-  it("reads the files of the upstream table only", () => {
-    const forkMd = [
-      "## Upstream files touched",
-      "| File | Reason |",
-      "| --- | --- |",
-      "| `apps/x.ts` | hook |",
-      "## Other",
-      "| `not/this.ts` | no |",
+  it("reads the path of each upstream-files entry only", () => {
+    const upstreamFilesMd = [
+      "# Upstream files touched",
+      "- `apps/x.ts`: hook, reads `fork/y.ts` (13Z-1)",
+      "Prose naming `not/this.ts`.",
     ].join("\n");
-    expect(forkTableFiles(forkMd)).toEqual(["apps/x.ts"]);
+    expect(forkTableFiles(upstreamFilesMd)).toEqual(["apps/x.ts"]);
   });
 });
 

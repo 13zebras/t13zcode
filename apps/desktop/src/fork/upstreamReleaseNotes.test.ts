@@ -6,7 +6,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { normalizeDesktopUpdateReleaseNotes } from "../updates/releaseNotes.ts";
 
-// A fork nightly that added upstream nightlies 5425, 5438 and 5452 (FORK.md, "Release notes").
+// A fork nightly that added upstream nightlies 5425, 5438 and 5452 (fork/FORK.md, "Release notes").
 const THREE_NIGHTLIES_BODY = NodeFS.readFileSync(
   NodePath.join(import.meta.dirname, "../../../../scripts/fork/upstreamReleaseNotes.body.txt"),
   "utf8",
