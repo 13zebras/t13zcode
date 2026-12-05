@@ -67,6 +67,7 @@ import { isNonRepositoryGitStderr } from "./vcs/GitVcsDriverCore.ts";
 import { isLinkedWorktree } from "./vcs/worktreeRemoval.ts";
 import { removeWorktreeCompletely } from "./fork/worktreeRemoval.ts";
 import * as WorktreePool from "./fork/worktreePool.ts";
+import * as ForkMergeBranches from "./fork/mergeBranches.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import { withWorkspaceLease } from "./workspace/workspaceLease.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -1421,6 +1422,11 @@ const make = Effect.gen(function* () {
     // Failures are cached too, so one broken repository costs one fetch per sweep.
     const refreshedDefaultRefs = new Map<string, Map<string, Exit.Exit<void, GitCommandError>>>();
     const defaultBranches = new Map<string, string | null>();
+    // t13z: fork/FORK.md, "Merge branches".
+    const forkMergeBranches = yield* ForkMergeBranches.readMergeBranches(config.stateDir).pipe(
+      Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provideService(Path.Path, path),
+    );
     // A cwd in a deleted folder cannot be resolved, so stored spellings are compared too.
     const occupies = Effect.fnUntraced(function* (
       worktreePaths: ReadonlyArray<string>,
@@ -1821,6 +1827,24 @@ const make = Effect.gen(function* () {
           return keep("repository or branch changed");
         }
         const head = yield* git.resolveCommit({ cwd: worktreePath, revision: "HEAD" });
+        const forkMergeBranch = forkMergeBranches.get(path.resolve(project.workspaceRoot));
+        if (
+          !eligible &&
+          settings.worktreeOnMerge &&
+          thread.branch !== null &&
+          forkMergeBranch !== undefined &&
+          (yield* ForkMergeBranches.mergedIntoBranch({
+            execute: git.execute,
+            repositoryCwd: path.resolve(project.workspaceRoot),
+            worktreePath,
+            branch: thread.branch,
+            headSha: head.commitSha,
+            mergeBranch: forkMergeBranch,
+          }))
+        ) {
+          eligible = true;
+          removalReason = `merged into ${forkMergeBranch}`;
+        }
         if (!eligible) {
           const repositoryCwd = path.resolve(project.workspaceRoot);
           const remotes = yield* git.execute({

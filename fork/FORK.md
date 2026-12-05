@@ -295,6 +295,20 @@ New worktree threads take turns using up to five fixed folders per project, `<wo
 
 `apps/server/src/fork/worktreePool.test.ts` and `worktreePool.storageCleanup.test.ts` prove it on real repositories. Upstream's `GitVcsDriverCore.test.ts` runs with the pool off (`withoutWorktreePool` in `packages/shared/src/fork/testing.ts`), because it expects one-off folders.
 
+## Merge branches
+
+Storage cleanup's **Delete merged worktrees** rule comes from upstream: it counts a worktree as merged only when its branch is in the remote's default branch through a merged pull request (or, for a finished subagent, by its commits). A project whose work is merged by hand into another local branch, such as `staging`, never matches, so its pool slots stay claimed until a timer rule removes them.
+
+`~/.t13z/merge-branches.json` (beside the state folder, read on every sweep) names that branch per project, by the main checkout's folder (`~/` works):
+
+```json
+{ "~/coding/aa_current_projects/course-platform": "staging" }
+```
+
+With **Delete merged worktrees** on, a thread's worktree in a listed project also counts as merged when its branch has commits of its own and the local branch named there contains them. "Commits of its own" means the branch has moved from where it started (the oldest entry in its reflog), so a new thread that has not committed yet keeps its worktree even though the merge branch contains its starting commit. A branch with no reflog never matches. Everything else storage cleanup checks before removing still applies (uncommitted changes, open terminals, running sessions), and a pool slot goes back to the pool as usual. A missing file changes nothing; a broken one is logged and ignored.
+
+`apps/server/src/fork/mergeBranches.ts`, hooked once in `storageCleanup.ts`, tested in `mergeBranches.test.ts`.
+
 ## Worktree include file
 
 When a project's main checkout (the checkout that owns `.git`, even when worktree creation is called from a linked worktree) has a `.worktreeinclude` file on disk, every new worktree gets a copy of each listed path that git ignores and that the worktree does not already have. A project without `.worktreeinclude` is unaffected. This repository's own `.worktreeinclude` lists `node_modules`, `.vite-hooks/_`, `.env` and `infra/relay/.env`.
