@@ -202,6 +202,9 @@ const fixture = Effect.fn(function* () {
     Effect.provideService(PendingSettleScripts.PendingSettleScripts, {
       has: () => false,
       track: () => (effect) => effect,
+      unstarted: [],
+      enqueue: () => Effect.void,
+      settle: () => Effect.void,
     }),
     Effect.provideService(ServerActivation, Effect.never),
     Effect.provideService(TaskFolders.TaskFolders, {

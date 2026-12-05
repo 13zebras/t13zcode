@@ -9,7 +9,21 @@ vi.mock("../components/ui/toast", () => ({
   toastManager: { add, update: vi.fn(), close: vi.fn() },
 }));
 vi.mock("@t3tools/client-runtime/state/runtime", () => ({ runAtomCommand }));
+vi.mock("../hooks/useSettings", () => ({
+  ensureClientSettingsHydrated: vi.fn(),
+  getClientSettings: () => ({}),
+  isClientSettingsHydrated: () => true,
+  persistClientSettingsUpdate: vi.fn(),
+  subscribeClientSettings: () => () => {},
+  subscribeClientSettingsHydration: () => () => {},
+}));
 vi.mock("../rpc/atomRegistry", () => ({ appAtomRegistry: {} }));
+vi.mock("../connection/catalog", () => ({ environmentCatalog: {} }));
+vi.mock("../state/server", () => ({ serverEnvironment: {} }));
+vi.mock("../state/session", () => ({
+  environmentSession: {},
+  sessionHasScope: () => false,
+}));
 vi.mock("../state/sourceControl", () => ({ sourceControlEnvironment: {} }));
 vi.mock("../localApi", () => ({ readLocalApi: () => undefined }));
 
