@@ -100,7 +100,7 @@ cd /Users/tom/coding/t13zcode/<package folder> && TMPDIR=$(cd "$TMPDIR" && pwd -
 The first runs the file alone in the doer's worktree; the second runs it on `main`, in the main checkout. The package folder is the one that holds the file, such as `apps/server` for `|t3| src/serverSettings.test.ts`. For a `|root|` file, run from the checkout's root with `./node_modules/.bin/vp` and `PATH="$PWD/node_modules/.bin:$PATH"`.
 
 - **Passes alone** (it timed out or raced inside the full run): not the merge's. Name it in the final message, under checks.
-- **Fails alone, and fails on `main` too**: not the merge's either. Carry on, and name each test under "Decisions for you" as "also fails on `main`", for the owner to have fixed or listed. Do not add it to the list yourself.
+- **Fails alone, and fails on `main` too**: not the merge's either. Add a row for each such test to `scripts/fork/known-test-failures.md` in the doer's worktree (file, test, "Also fails on `main` here, <date>"), commit it with the hooks before the next review round, and carry on. Name each added row in the final message, under checks.
 - **Fails alone and passes on `main`**: the merge broke it. Send the exact test names and errors to the doer to fix the fork's way. This is not a review round. When the doer reports back, run step 3 again. If the same test still fails after two fixes, look at it yourself, fix it in the doer's worktree, commit with the hooks, and run step 3 again.
 
 In the report:
@@ -189,7 +189,7 @@ Keep it short, in this order:
 3. Commits on the branch (hash and title).
 4. Checks and their results, and what was fixed along the way.
 5. What was pushed, and the published nightly's tag and link, or why it was not built.
-6. **Decisions for you**: each default taken under "When the fork's rules do not settle it", each new switch the doer added (off), tests that also fail on `main`, round 3 findings whose fixes were not reviewed, and `gh` commands that did not run. Leave it out when it is empty.
+6. **Decisions for you**: each default taken under "When the fork's rules do not settle it", each new switch the doer added (off), round 3 findings whose fixes were not reviewed, and `gh` commands that did not run. Leave it out when it is empty.
 7. The doer and reviewer models used.
 8. Unfinished earlier branches: branch, worktree and state.
 9. For a stop: the branch and worktree left in place, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. The worktree holds a full `node_modules`. These two commands remove the worktree and the branch, with any work in them:

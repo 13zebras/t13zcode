@@ -623,7 +623,7 @@ The doer and the reviewer each read upstream's diff themselves. Hiding new hosts
 
 **Blockers get fixed.** The owner's rule: "Anything that blocks the nightly build gets fixed. Period." Each thing that used to stop a night now has a fix, and the night goes on:
 
-- A test failure not in `known-test-failures.md`: Run alone and on `main`: the doer fixes one the merge broke; one that also fails on `main` is reported for the owner
+- A test failure not in `known-test-failures.md`: Run alone and on `main`: the doer fixes one the merge broke; one that also fails on `main` is added to the list and reported
 - `FAIL` from the reviewer: The doer fixes the findings; up to three rounds, then the fixes land unreviewed and the message says so
 - A conflict the doer is unsure of: The doer keeps both the fork's hook and upstream's behaviour, and says why in the merge commit
 - Upstream replacing something the owner built: The owner's feature stays on and upstream's version goes behind a new switch, off; where both cannot live side by side, the owner's is switched off, its code kept
