@@ -7212,6 +7212,7 @@
   "04c97ae61f290b83": "Czaty boczne uruchamiają się po pierwszej wiadomości.",
   "48b6684ebd5e0190": "Dostępne po skonfigurowaniu worktree wątku.",
   "f8abce94738017ae": "Nie udało się skompaktować kontekstu.",
+  "b5c3bd0f05b3cde3": "Czat nie jest teraz gotowy do przyjmowania danych wejściowych.",
   "a4207f6bc2774754": [
     [
       "count",
@@ -9285,6 +9286,8 @@
     ". Sprawdź tor aktualizacji w Ustawieniach, aby zakończyć przełączanie."
   ],
   "da7dbb06eb0521bc": "Aktualne",
+  "1d45e88138b4a837": "Aktualizacja gotowa do pobrania",
+  "f44a122983fb1952": "Aktualizacja gotowa do instalacji",
   "0339a6830e9ab035": [
     "Install update ",
     ["version"],
@@ -9297,8 +9300,6 @@
     ["appName"],
     "?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
   ],
-  "1d45e88138b4a837": "Aktualizacja gotowa do pobrania",
-  "f44a122983fb1952": "Aktualizacja gotowa do instalacji",
   "592fa6b64e637926": "Automatyczne aktualizacje nie są dostępne w tej wersji.",
   "21f3082feec7a4a3": "Aktualizacje niedostępne",
   "785d723afe13e35d": "Sprawdź aktualizacje",
@@ -9524,6 +9525,39 @@
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
+  "7d79f3ae32610465": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " z ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " włączonych"
+  ],
+  "5e08262f8d51a7e5": "Show on the second line",
+  "e3738ef0423ddfe7": "Przywróć domyślne",
+  "999ec023734ff58e": "remote images pictures video audio privacy tracking pixel ip address click to load",
+  "0852ff01edcaaf24": [["app"], " has the ", ["provider"], " provider turned off."],
+  "ea76e2e0c9327e67": "Sidebar projects font",
+  "dd6b005ec9804c73": "typography family size sidebar project folder names",
+  "6a84de4882e33ef6": "Sidebar threads font",
+  "ecf8cbbb4a2c0372": "typography size sidebar thread titles rows",
+  "a30555249c6a14a4": "Conversation font",
+  "ce6acf74b76a37a0": "typography family size chat messages replies markdown",
+  "7d67cd562afb39d6": "Work log font",
+  "6987db48b7874f7f": "typography family size tool calls commands activity",
+  "3756bf22ec0e0655": "Menus and chrome font",
+  "241bd5e0d0dd7959": "typography family size menus command palette top bar header",
+  "c64ab020a8d1c210": "Model",
+  "e07753b0d3da2f75": "Provider icon",
+  "e783312da0c2c529": "Worktree folder",
+  "d9b307729a2ddeaf": "Machine name",
+  "ae3652e6f151cafc": "Terminal activity",
+  "7cfe09a1913badcc": "Pull request and issue badges",
+  "e555e3cd14db5e33": "Lines added and removed",
   "fc37d0dc21caa8aa": [
     "Dokończono ",
     [
@@ -11358,19 +11392,6 @@
   ],
   "0d10fae8b000d03a": ["Przypisani: ", ["names"]],
   "42f634397f3960aa": "Pokaż w szczegółach wątku",
-  "e3738ef0423ddfe7": "Przywróć domyślne",
-  "999ec023734ff58e": "remote images pictures video audio privacy tracking pixel ip address click to load",
-  "0852ff01edcaaf24": [["app"], " has the ", ["provider"], " provider turned off."],
-  "ea76e2e0c9327e67": "Sidebar projects font",
-  "dd6b005ec9804c73": "typography family size sidebar project folder names",
-  "6a84de4882e33ef6": "Sidebar threads font",
-  "ecf8cbbb4a2c0372": "typography size sidebar thread titles rows",
-  "a30555249c6a14a4": "Conversation font",
-  "ce6acf74b76a37a0": "typography family size chat messages replies markdown",
-  "7d67cd562afb39d6": "Work log font",
-  "6987db48b7874f7f": "typography family size tool calls commands activity",
-  "3756bf22ec0e0655": "Menus and chrome font",
-  "241bd5e0d0dd7959": "typography family size menus command palette top bar header",
   "6db1a671fe0d556c": "Obciążenie maszyny",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "Niedostępne",
@@ -13273,7 +13294,6 @@
   "9b06e8601b5b3727": "Skopiuj wzmiankę",
   "b0e67819483ba238": "Nie udało się skopiować wzmianki",
   "95acc5776c80a51d": "Otwórz czat dla tego projektu i spróbuj ponownie.",
-  "b5c3bd0f05b3cde3": "Czat nie jest teraz gotowy do przyjmowania danych wejściowych.",
   "da538f16f19de0d3": "Wczytywanie…",
   "4a60f865b23293c1": ["Szukaj plików ", ["projectName"]],
   "2a318dcf1e4415f9": [["error"], " Kliknij, aby ponowić próbę."],
@@ -19025,13 +19045,6 @@
   "ac497701853768ee": [["provider"], " jest wyłączony."],
   "200ff55eaf23c2f1": [["provider"], " jest niedostępny."],
   "97c143e17621f8a1": "Nie zapisano domyślnego modelu",
-  "c64ab020a8d1c210": "Model",
-  "e07753b0d3da2f75": "Provider icon",
-  "e783312da0c2c529": "Worktree folder",
-  "d9b307729a2ddeaf": "Machine name",
-  "ae3652e6f151cafc": "Terminal activity",
-  "7cfe09a1913badcc": "Pull request and issue badges",
-  "e555e3cd14db5e33": "Lines added and removed",
   "3ff3dc70aa94787d": "Model nowych wątków w tym projekcie.",
   "d7aedaf2fd73c419": "Domyślny model nowych wątków, wybierany automatycznie. Projekty mogą go nadpisać.",
   "da6b32170d640ab8": "Domyślny model nowych wątków. Projekty mogą go nadpisać.",
@@ -21856,19 +21869,6 @@
   "fa7d4ad3c25e571f": "Wybierz, co pokazuje karta szczegółów wątku. Na karcie kliknij prawym przyciskiem, aby otworzyć tę listę, albo przeciągnij element, aby go przenieść.",
   "924e03e2b25540c1": "Zresetuj szczegóły wątku do domyślnych",
   "6376ba05eace0f70": ["Szczegóły wątku: włączone ", ["enabled"], " z ", ["total"]],
-  "7d79f3ae32610465": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " z ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " włączonych"
-  ],
-  "5e08262f8d51a7e5": "Show on the second line",
   "101fae6e491fcc9e": "Dołączane do promptu przy nowych i ponownie generowanych tytułach wątków.",
   "c8d5543577ecec87": "Zresetuj instrukcje tytułów wątków do domyślnych",
   "4a1a459e284d0d3e": "Ograniczaj tytuły do kilku słów. Zaczynaj od głównego tematu.",
@@ -22312,7 +22312,7 @@
   "a21b972592cbd8b3": "typografia tekst skala szarości wygładzanie macos cienkie",
   "11d55d2e33a6a8b3": "długie linie bloki kodu diffy podglądy plików",
   "c545435b9a68df44": "łącz pasujące repozytoria środowiska panel boczny",
-  "39194bef4bf64ce3": "ukryj pokaż pasek boczny karty pull requesty zgłoszenia użycie",
+  "4666c449465b247a": "hide show sidebar tabs usage",
   "097214df6550b5b2": "sortuj projekty panel boczny ręcznie utworzone ostatnie",
   "f1057208d1899124": "uśpij gotowe ustawienia czasy później dziś wieczorem jutro w przyszłym tygodniu przypomnij",
   "79cc709a153be9b7": "użycie limit limit zapytań reset obudź odzyskaj kontynuuj",

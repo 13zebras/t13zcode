@@ -6150,6 +6150,7 @@
   "04c97ae61f290b83": "サイドチャットは最初のメッセージの後に開始できます。",
   "48b6684ebd5e0190": "スレッドのワークツリーの準備ができると利用できます。",
   "f8abce94738017ae": "コンテキストを圧縮できませんでした。",
+  "b5c3bd0f05b3cde3": "チャットは現在入力を受け付けられません。",
   "a4207f6bc2774754": [
     [
       "count",
@@ -7933,6 +7934,8 @@
     " のリリースを無視します。切り替えを完了するには、設定で更新トラックを確認してください。"
   ],
   "da7dbb06eb0521bc": "最新の状態です",
+  "1d45e88138b4a837": "更新をダウンロードできます",
+  "f44a122983fb1952": "更新をインストールできます",
   "0339a6830e9ab035": [
     "Install update ",
     ["version"],
@@ -7945,8 +7948,6 @@
     ["appName"],
     "?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
   ],
-  "1d45e88138b4a837": "更新をダウンロードできます",
-  "f44a122983fb1952": "更新をインストールできます",
   "592fa6b64e637926": "このビルドでは自動更新を利用できません。",
   "21f3082feec7a4a3": "更新を利用できません",
   "785d723afe13e35d": "更新を確認",
@@ -8162,6 +8163,39 @@
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
+  "7d79f3ae32610465": [
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " 個中 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 個がオン"
+  ],
+  "5e08262f8d51a7e5": "Show on the second line",
+  "e3738ef0423ddfe7": "デフォルトにリセット",
+  "999ec023734ff58e": "remote images pictures video audio privacy tracking pixel ip address click to load",
+  "0852ff01edcaaf24": [["app"], " has the ", ["provider"], " provider turned off."],
+  "ea76e2e0c9327e67": "Sidebar projects font",
+  "dd6b005ec9804c73": "typography family size sidebar project folder names",
+  "6a84de4882e33ef6": "Sidebar threads font",
+  "ecf8cbbb4a2c0372": "typography size sidebar thread titles rows",
+  "a30555249c6a14a4": "Conversation font",
+  "ce6acf74b76a37a0": "typography family size chat messages replies markdown",
+  "7d67cd562afb39d6": "Work log font",
+  "6987db48b7874f7f": "typography family size tool calls commands activity",
+  "3756bf22ec0e0655": "Menus and chrome font",
+  "241bd5e0d0dd7959": "typography family size menus command palette top bar header",
+  "c64ab020a8d1c210": "モデル",
+  "e07753b0d3da2f75": "Provider icon",
+  "e783312da0c2c529": "Worktree folder",
+  "d9b307729a2ddeaf": "Machine name",
+  "ae3652e6f151cafc": "Terminal activity",
+  "7cfe09a1913badcc": "Pull request and issue badges",
+  "e555e3cd14db5e33": "Lines added and removed",
   "fc37d0dc21caa8aa": [
     [
       "count",
@@ -9882,19 +9916,6 @@
   ],
   "0d10fae8b000d03a": ["担当者：", ["names"]],
   "42f634397f3960aa": "スレッドの詳細に表示",
-  "e3738ef0423ddfe7": "デフォルトにリセット",
-  "999ec023734ff58e": "remote images pictures video audio privacy tracking pixel ip address click to load",
-  "0852ff01edcaaf24": [["app"], " has the ", ["provider"], " provider turned off."],
-  "ea76e2e0c9327e67": "Sidebar projects font",
-  "dd6b005ec9804c73": "typography family size sidebar project folder names",
-  "6a84de4882e33ef6": "Sidebar threads font",
-  "ecf8cbbb4a2c0372": "typography size sidebar thread titles rows",
-  "a30555249c6a14a4": "Conversation font",
-  "ce6acf74b76a37a0": "typography family size chat messages replies markdown",
-  "7d67cd562afb39d6": "Work log font",
-  "6987db48b7874f7f": "typography family size tool calls commands activity",
-  "3756bf22ec0e0655": "Menus and chrome font",
-  "241bd5e0d0dd7959": "typography family size menus command palette top bar header",
   "6db1a671fe0d556c": "マシンの負荷",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "利用不可",
@@ -11711,7 +11732,6 @@
   "9b06e8601b5b3727": "メンションをコピー",
   "b0e67819483ba238": "メンションをコピーできませんでした",
   "95acc5776c80a51d": "このプロジェクトのチャットを開いてから、もう一度お試しください。",
-  "b5c3bd0f05b3cde3": "チャットは現在入力を受け付けられません。",
   "da538f16f19de0d3": "読み込んでいます…",
   "4a60f865b23293c1": [["projectName"], " のファイルを検索"],
   "2a318dcf1e4415f9": [["error"], " クリックして再試行してください。"],
@@ -16765,13 +16785,6 @@
   "ac497701853768ee": [["provider"], " はオフになっています。"],
   "200ff55eaf23c2f1": [["provider"], " は利用できません。"],
   "97c143e17621f8a1": "デフォルトのモデルを保存できませんでした",
-  "c64ab020a8d1c210": "モデル",
-  "e07753b0d3da2f75": "Provider icon",
-  "e783312da0c2c529": "Worktree folder",
-  "d9b307729a2ddeaf": "Machine name",
-  "ae3652e6f151cafc": "Terminal activity",
-  "7cfe09a1913badcc": "Pull request and issue badges",
-  "e555e3cd14db5e33": "Lines added and removed",
   "3ff3dc70aa94787d": "このプロジェクトの新しいスレッドで使うモデルです。",
   "d7aedaf2fd73c419": "新しいスレッドのデフォルトモデルで、自動的に選択されます。プロジェクトごとに上書きできます。",
   "da6b32170d640ab8": "新しいスレッドのデフォルトモデルです。プロジェクトごとに上書きできます。",
@@ -19478,19 +19491,6 @@
   "fa7d4ad3c25e571f": "スレッド詳細カードに表示する項目を選びます。カード上で右クリックするとこの一覧が開き、項目をドラッグすると移動できます。",
   "924e03e2b25540c1": "スレッドの詳細をデフォルトにリセット",
   "6376ba05eace0f70": ["スレッドの詳細: ", ["total"], " 個中 ", ["enabled"], " 個がオン"],
-  "7d79f3ae32610465": [
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " 個中 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 個がオン"
-  ],
-  "5e08262f8d51a7e5": "Show on the second line",
   "101fae6e491fcc9e": "新規作成・再生成するスレッドタイトルのプロンプトに追加されます。",
   "c8d5543577ecec87": "スレッドタイトルの指示をデフォルトにリセット",
   "4a1a459e284d0d3e": "タイトルは数語にしてください。主な話題を先頭にしてください。",
@@ -19929,7 +19929,7 @@
   "a21b972592cbd8b3": "タイポグラフィ テキスト グレースケール アンチエイリアス macOS 細い antialiasing",
   "11d55d2e33a6a8b3": "長い行 コードブロック 差分 ファイルプレビュー 折り返し wrap",
   "c545435b9a68df44": "まとめる 同じ リポジトリ 環境 サイドバー combine repositories",
-  "39194bef4bf64ce3": "非表示 表示 サイドバー タブ プルリクエスト 課題 使用量",
+  "4666c449465b247a": "hide show sidebar tabs usage",
   "097214df6550b5b2": "並べ替え プロジェクト サイドバー 手動 作成日 最近 sort",
   "f1057208d1899124": "スヌーズ プリセット 時刻 後で 今夜 明日 来週 リマインド snooze",
   "79cc709a153be9b7": "使用量 クォータ レート制限 リセット 再開 復旧 続行 usage limit",

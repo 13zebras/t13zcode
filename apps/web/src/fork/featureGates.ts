@@ -104,6 +104,18 @@ const hiddenKeybindingCommands = hiddenSet(HIDDEN_KEYBINDING_COMMANDS);
 export const forkAllowsKeybindingCommand = (command: string) =>
   !hiddenKeybindingCommands.has(command);
 
+/** Sidebar navigation entries (`OPTIONAL_NAVIGATION_ENTRIES`) of features a switch turns off. */
+const HIDDEN_NAVIGATION_ENTRIES: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = [
+  [forkPolicy.pullRequestPages, ["pullRequests"]],
+  [forkPolicy.issues, ["issues"]],
+];
+
+const hiddenNavigationEntries = hiddenSet(HIDDEN_NAVIGATION_ENTRIES);
+
+/** The navigation entries Settings offers a toggle for, without those of hidden features. */
+export const forkNavigationEntries = <Entry extends string>(entries: ReadonlyArray<Entry>) =>
+  entries.filter((entry) => !hiddenNavigationEntries.has(entry));
+
 /** Right panel surface kinds the add menu offers and the panel renders. */
 const HIDDEN_RIGHT_PANEL_KINDS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]> = [
   [forkPolicy.devices, ["device"]],

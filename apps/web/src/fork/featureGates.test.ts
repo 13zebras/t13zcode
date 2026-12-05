@@ -10,6 +10,7 @@ import {
   HIDDEN_SETTINGS,
   forkAllowsKeybindingCommand,
   forkAllowsRoute,
+  forkNavigationEntries,
   forkSettingsNavGroups,
   forkShowsPaletteItem,
   forkShowsRightPanelKind,
@@ -130,5 +131,21 @@ describe("fork product area gates", () => {
     expect(forkShowsPanelSurface({ kind: "pull-request" })).toBe(forkPolicy.pullRequestPages);
     expect(forkShowsPanelSurface({ kind: "pull-requests" })).toBe(forkPolicy.pullRequestPages);
     expect(forkShowsPanelSurface({ kind: "diff" })).toBe(true);
+  });
+
+  it("offers a navigation toggle only for the entries of features that are on", () => {
+    const entries = forkNavigationEntries(["pullRequests", "issues", "usage"]);
+    expect(entries.includes("pullRequests")).toBe(forkPolicy.pullRequestPages);
+    expect(entries.includes("issues")).toBe(forkPolicy.issues);
+    expect(entries.includes("usage")).toBe(true);
+  });
+
+  it("keeps the navigation entries row findable by what it still offers", () => {
+    const item = SETTINGS_SEARCH_ITEMS.find((entry) => entry.id === "navigation-entries");
+    expect(item).toBeDefined();
+    expect(JSON.stringify(item)).toMatch(/usage/);
+    expect(forkShowsSetting("navigation-entries")).toBe(true);
+    if (!forkPolicy.pullRequestPages) expect(JSON.stringify(item)).not.toMatch(/pull requests/);
+    if (!forkPolicy.issues) expect(JSON.stringify(item)).not.toMatch(/issues/);
   });
 });

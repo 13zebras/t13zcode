@@ -3,6 +3,7 @@ import {
   OPTIONAL_NAVIGATION_ENTRIES,
 } from "@t3tools/client-runtime/navigation-entries";
 import { T, useGT, useMessages } from "gt-react";
+import { forkNavigationEntries } from "../../fork/featureGates";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { Switch } from "../ui/switch";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
@@ -33,7 +34,7 @@ export function SidebarNavigationSettings() {
       }
       control={
         <div className="flex w-44 flex-col gap-3">
-          {OPTIONAL_NAVIGATION_ENTRIES.map((entry) => (
+          {forkNavigationEntries(OPTIONAL_NAVIGATION_ENTRIES).map((entry) => (
             <label key={entry} className="flex items-center justify-between gap-4 text-sm">
               {m(NAVIGATION_ENTRY_LABELS[entry])}
               <Switch
