@@ -6498,7 +6498,6 @@
   "04c97ae61f290b83": "Os chats paralelos começam após a primeira mensagem.",
   "48b6684ebd5e0190": "Disponível quando o worktree da thread estiver configurado.",
   "f8abce94738017ae": "Falha ao compactar o contexto.",
-  "b5c3bd0f05b3cde3": "O chat não está pronto para receber entrada agora.",
   "a4207f6bc2774754": [
     [
       "count",
@@ -8425,8 +8424,6 @@
     ". Revise o canal de atualização em Configurações para concluir a troca."
   ],
   "da7dbb06eb0521bc": "Atualizado",
-  "1d45e88138b4a837": "Atualização pronta para baixar",
-  "f44a122983fb1952": "Atualização pronta para instalar",
   "0339a6830e9ab035": [
     "Install update ",
     ["version"],
@@ -8439,6 +8436,8 @@
     ["appName"],
     "?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
   ],
+  "1d45e88138b4a837": "Atualização pronta para baixar",
+  "f44a122983fb1952": "Atualização pronta para instalar",
   "592fa6b64e637926": "Atualizações automáticas não estão disponíveis nesta versão.",
   "21f3082feec7a4a3": "Atualizações indisponíveis",
   "785d723afe13e35d": "Verificar atualizações",
@@ -8652,39 +8651,6 @@
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
-  "7d79f3ae32610465": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " de ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " ativados"
-  ],
-  "5e08262f8d51a7e5": "Show on the second line",
-  "e3738ef0423ddfe7": "Redefinir para o padrão",
-  "999ec023734ff58e": "remote images pictures video audio privacy tracking pixel ip address click to load",
-  "0852ff01edcaaf24": [["app"], " has the ", ["provider"], " provider turned off."],
-  "ea76e2e0c9327e67": "Sidebar projects font",
-  "dd6b005ec9804c73": "typography family size sidebar project folder names",
-  "6a84de4882e33ef6": "Sidebar threads font",
-  "ecf8cbbb4a2c0372": "typography size sidebar thread titles rows",
-  "a30555249c6a14a4": "Conversation font",
-  "ce6acf74b76a37a0": "typography family size chat messages replies markdown",
-  "7d67cd562afb39d6": "Work log font",
-  "6987db48b7874f7f": "typography family size tool calls commands activity",
-  "3756bf22ec0e0655": "Menus and chrome font",
-  "241bd5e0d0dd7959": "typography family size menus command palette top bar header",
-  "c64ab020a8d1c210": "Modelo",
-  "e07753b0d3da2f75": "Provider icon",
-  "e783312da0c2c529": "Worktree folder",
-  "d9b307729a2ddeaf": "Machine name",
-  "ae3652e6f151cafc": "Terminal activity",
-  "7cfe09a1913badcc": "Pull request and issue badges",
-  "e555e3cd14db5e33": "Lines added and removed",
   "fc37d0dc21caa8aa": [
     [
       "count",
@@ -10451,6 +10417,19 @@
   ],
   "0d10fae8b000d03a": ["Responsáveis: ", ["names"]],
   "42f634397f3960aa": "Mostrar nos detalhes da thread",
+  "e3738ef0423ddfe7": "Redefinir para o padrão",
+  "999ec023734ff58e": "remote images pictures video audio privacy tracking pixel ip address click to load",
+  "0852ff01edcaaf24": [["app"], " has the ", ["provider"], " provider turned off."],
+  "ea76e2e0c9327e67": "Sidebar projects font",
+  "dd6b005ec9804c73": "typography family size sidebar project folder names",
+  "6a84de4882e33ef6": "Sidebar threads font",
+  "ecf8cbbb4a2c0372": "typography size sidebar thread titles rows",
+  "a30555249c6a14a4": "Conversation font",
+  "ce6acf74b76a37a0": "typography family size chat messages replies markdown",
+  "7d67cd562afb39d6": "Work log font",
+  "6987db48b7874f7f": "typography family size tool calls commands activity",
+  "3756bf22ec0e0655": "Menus and chrome font",
+  "241bd5e0d0dd7959": "typography family size menus command palette top bar header",
   "6db1a671fe0d556c": "Carga da máquina",
   "a249c54a2e2de3b4": "CPU",
   "15166c1be00d83be": "Indisponível",
@@ -12288,6 +12267,7 @@
   "9b06e8601b5b3727": "Copiar menção",
   "b0e67819483ba238": "Falha ao copiar a menção",
   "95acc5776c80a51d": "Abra um chat deste projeto e tente novamente.",
+  "b5c3bd0f05b3cde3": "O chat não está pronto para receber entrada agora.",
   "da538f16f19de0d3": "Carregando…",
   "4a60f865b23293c1": ["Pesquisar arquivos de ", ["projectName"]],
   "2a318dcf1e4415f9": [["error"], " Clique para tentar novamente."],
@@ -17669,6 +17649,13 @@
   "ac497701853768ee": [["provider"], " está desativado."],
   "200ff55eaf23c2f1": [["provider"], " está indisponível."],
   "97c143e17621f8a1": "Modelo padrão não salvo",
+  "c64ab020a8d1c210": "Modelo",
+  "e07753b0d3da2f75": "Provider icon",
+  "e783312da0c2c529": "Worktree folder",
+  "d9b307729a2ddeaf": "Machine name",
+  "ae3652e6f151cafc": "Terminal activity",
+  "7cfe09a1913badcc": "Pull request and issue badges",
+  "e555e3cd14db5e33": "Lines added and removed",
   "3ff3dc70aa94787d": "Modelo para novas threads neste projeto.",
   "d7aedaf2fd73c419": "Modelo padrão para novas threads, selecionado automaticamente. Os projetos podem substituí-lo.",
   "da6b32170d640ab8": "Modelo padrão para novas threads. Os projetos podem substituí-lo.",
@@ -20413,6 +20400,19 @@
   "fa7d4ad3c25e571f": "Escolha o que o cartão de detalhes da conversa mostra. No cartão, clique com o botão direito para ver esta lista ou arraste um item para movê-lo.",
   "924e03e2b25540c1": "Redefinir os detalhes da thread para o padrão",
   "6376ba05eace0f70": ["Detalhes da thread: ", ["enabled"], " de ", ["total"], " ativados"],
+  "7d79f3ae32610465": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " de ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ativados"
+  ],
+  "5e08262f8d51a7e5": "Show on the second line",
   "101fae6e491fcc9e": "Acrescentado ao prompt de títulos de threads novos e regenerados.",
   "c8d5543577ecec87": "Redefinir as instruções de título da thread para o padrão",
   "4a1a459e284d0d3e": "Mantenha os títulos com poucas palavras. Comece pelo assunto principal.",
