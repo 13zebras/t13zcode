@@ -10,7 +10,6 @@ import {
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { forkKeepsProvider } from "@t3tools/shared/fork/features";
-import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -256,13 +255,8 @@ const configFiles = Effect.gen(function* () {
       parse: parseMcpServersJson,
     },
   ] satisfies ReadonlyArray<ConfigFile>;
-  // The fork reads no config of a hidden provider, nor Antigravity's own MCP config unless it
-  // links it into its profile.
-  return files.filter(
-    ({ driver }) =>
-      forkKeepsProvider(driver) &&
-      (driver !== ProviderDriverKind.make("antigravity") || forkPolicy.antigravityUserMcpConfig),
-  );
+  // The fork reads no config of a provider it hides.
+  return files.filter(({ driver }) => forkKeepsProvider(driver));
 });
 
 /** Two files name the same server when everything T3 would save matches. */

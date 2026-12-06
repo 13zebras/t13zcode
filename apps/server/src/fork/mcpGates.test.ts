@@ -38,7 +38,7 @@ it.effect("looks up no MCP server icon while external icons are off", () =>
   }).pipe(Effect.scoped, Effect.provide(McpServerIcons.layer)),
 );
 
-it.effect("reads the config of no hidden provider and not Antigravity's own", () =>
+it.effect("reads the config of no hidden provider", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -62,7 +62,7 @@ it.effect("reads the config of no hidden provider and not Antigravity's own", ()
     );
     assert.deepStrictEqual(
       servers.flatMap(({ sources }) => sources.map(({ agent }) => agent)),
-      ["Claude"],
+      ["Claude", "Antigravity"],
     );
   }).pipe(
     Effect.scoped,

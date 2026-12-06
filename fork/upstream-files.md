@@ -33,7 +33,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/desktop/src/app/DesktopEnvironment.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopLifecycle.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopLinuxUrlHandler.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
-- `apps/desktop/src/app/DesktopPreReadyFileSystem.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
+- `apps/desktop/src/app/DesktopPreReadyFileSystem.test.ts`: Test reads identity or policy, not upstream literals (13Z-861); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/desktop/src/app/DesktopPreReadyPlatform.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopUserData.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/window/DesktopWindow.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
@@ -54,7 +54,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `scripts/build-desktop-artifact.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopCliCommand.test.ts`: Proves the official app's `t3` link survives the fork's Install and Remove (13Z-861)
 - `apps/server/src/cli/update.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
-- `apps/server/src/cliCompileCache.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
+- `apps/server/src/cliCompileCache.test.ts`: Test reads identity or policy, not upstream literals (13Z-861); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/mobile/src/features/settings/environment-maintenance.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `packages/ssh/src/tunnel.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `scripts/apply-web-brand-assets.ts`: Packaged web client takes the fork's favicons and app icons (13Z-862)
@@ -205,7 +205,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/milestones/MilestoneEvents.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/components/issue/IssuesPage.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/rightPanelStore.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
-- `apps/web/src/components/pullRequest/PullRequestsColumn.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
+- `apps/web/src/components/pullRequest/PullRequestsColumn.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/server/src/cloud/ManagedEndpointRuntime.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/components/ChatView.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/components/ReopenClosedViewShortcut.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
@@ -221,7 +221,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/mcp/OrchestratorMcpService.ts`: Agents' provider lists leave out the providers the fork hides (`withoutForkHiddenProviders`) (13Z-878)
 - `apps/server/src/mcp/toolkits/toolSearch/tools.ts`: The `tool_search` description goes through `forkAgentText` (13Z-878)
 - `apps/server/src/workflows/Workflows.ts`: The workflows-off message names the fork's switch while `workflows` is off (13Z-878)
-- `apps/web/src/components/workflows/WorkflowsPage.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
+- `apps/web/src/components/workflows/WorkflowsPage.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `packages/provider-core/src/server/orchestrationInstructions.ts`: Sections go through `forkOrchestrationSections` (adds the worktree pool bullet), deferred-proxy text through `forkAgentText`, and every block calls the app t13z Code (13Z-878, 13Z-904)
 - `packages/provider-core/src/server/runtimeInstructions.ts`: PR linking instructions go through `forkAgentText`; runtime and feedback text call the app t13z Code and add the fork-name note (13Z-878)
 - `apps/server/src/provider/agentContextBudget.json`: Measured agent context with the fork's name, its note and the worktree pool bullet (13Z-878, 13Z-904)
@@ -254,7 +254,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: Tool rows show their bundled icon instead of fetching a provider logo, behind `forkPolicy.externalIcons` (13Z-870)
 - `apps/web/src/components/settings/AcpRegistryIcon.tsx`: ACP agent icons use the bundled icon instead of the registry CDN, behind `forkPolicy.externalIcons` (13Z-870)
 - `packages/shared/src/favicon.test.ts`: Mocks `forkPolicy.externalIcons` on so upstream's tests still cover external icons switched on (13Z-870)
-- `apps/web/src/components/chat/ProviderModelPicker.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`), which also keeps the registry image test covering external icons (13Z-870, 13Z-877)
+- `apps/web/src/components/chat/ProviderModelPicker.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`), which also keeps the registry image test covering external icons (13Z-870, 13Z-877); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/web/src/components/settings/AddProviderInstanceDialog.environment.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-877)
 - `apps/web/src/components/ChatMarkdown.browser.test.tsx`: Test reads identity or policy instead of upstream literals (13Z-870)
 - `apps/web/src/components/settings/TypographySettings.tsx`: Region font rows from `fork/RegionFontRows.tsx` (given the row component and Interface typeface as props); Separate fonts description names the regions (13Z-882, 13Z-883)
@@ -283,7 +283,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/chat/V2ItemInspector.tsx`: `data-fork-exit-code` on the exit code, `data-fork-work-path` on changed file names; the todo list renders one `data-fork-todo-status` span per step inside the same `<pre>` (`StructuredValue` takes optional children) (13Z-886)
 - `apps/server/src/mcp/McpServerIcons.ts`: `iconFor` returns nothing while `forkPolicy.externalIcons` is off, so no MCP server logo is fetched from another host (13Z-871)
 - `apps/server/src/mcpApps/McpSignIn.ts`: `iconOf` returns nothing while `forkPolicy.externalIcons` is off (13Z-871)
-- `apps/server/src/mcp/AgentMcpServers.ts`: `configFiles` lists no config of a provider the fork hides (`forkKeepsProvider`) and none of Antigravity's own while `forkPolicy.antigravityUserMcpConfig` is off (13Z-871, 13Z-887)
+- `apps/server/src/mcp/AgentMcpServers.ts`: `configFiles` lists no config of a provider the fork hides (`forkKeepsProvider`) (13Z-887)
 - `apps/web/test/fakeEnvironment.ts`: `installFakeEnvironment` takes `holdConfig` and exports `releaseConfig`, which the fork's kept `WorkflowsPage.browser.test.tsx` uses to hold the server config (13Z-874)
 - `apps/web/src/components/chat/FileToolResult.tsx`: `data-fork-work-path` on the shared file path span that file search results and file reads draw (13Z-886)
 - `apps/server/src/vcs/GitVcsDriverCore.ts`: `removeWorktree` goes through `removeWorktreeCompletely` (`fork/worktreeRemoval.ts`) with the default worktrees folder and keeps a given-back pool slot's links; `createWorktree` takes a slot from `fork/worktreePool.ts` and copies listed ignored files via `fork/worktreeInclude.ts` (13Z-890, 13Z-904, 13Z-905)
