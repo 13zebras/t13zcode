@@ -404,6 +404,7 @@ The refusal messages name the fork as the policy's owner ("t13z Code's policy do
 - `networkAccess`. Turns off: Network access, endpoint rows and links for other devices; Create link pairs a browser on this Mac only. The server binds 127.0.0.1 and refuses `--host 0.0.0.0`. Existing data: A saved `serverExposureMode: "network-accessible"` stays in the file and reads as local-only. Sessions and links from other devices stay stored and are refused when used.
 - `mcpForOtherApps`. Turns off: Use T3 Code in another app (Settings button, palette action, `/connect-agent` page, and the MCP URL row in Connections). Existing data: Registration and sign-in refuse, and an outside agent holding a token gets 403 on every request. Agent MCP tools inside threads are untouched.
 - `updateTrackSwitch`. Turns off: The update track row and npm track lookups. Existing data: A saved track choice stays in the file and is ignored: the app follows the track it was built for.
+- `differentialUpdates`. Turns off: Update downloads made of one range request per changed block. GitHub served the uncached ranges of a fresh release at about 30 KB/s (2026-12-06), so the app downloads the whole zip in one request. Existing data: None.
 
 Upstream counts mobile pairing, Tailscale Serve, guest links, T3 Connect, MCP approval codes and linked-environment codes as remote clients, so turning one of those back on also needs `networkAccess`.
 

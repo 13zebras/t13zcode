@@ -22,3 +22,13 @@ it.effect.skipIf(forkPolicy.updateTrackSwitch)("refuses a switch to another upda
     }),
   ).pipe(Effect.provide(harness.layer));
 });
+
+it.effect.skipIf(forkPolicy.differentialUpdates)("downloads every update as one whole file", () => {
+  const harness = makeHarness({ appVersion: "0.0.17" });
+  return Effect.scoped(
+    Effect.gen(function* () {
+      yield* (yield* DesktopUpdates.DesktopUpdates).configure;
+      assert.isTrue(harness.disableDifferentialDownload());
+    }),
+  ).pipe(Effect.provide(harness.layer));
+});

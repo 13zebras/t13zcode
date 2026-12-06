@@ -116,7 +116,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/cloud/publicConfig.ts`: No cloud config behind `forkPolicy.cloudSignIn` (13Z-874)
 - `scripts/lib/public-config.ts`: `loadRepoEnv` drops Clerk and relay keys through `withoutForkCloudConfig` (13Z-874)
 - `apps/desktop/src/settings/DesktopAppSettings.ts`: Network access, Tailscale Serve and update track read as off behind their switches; saves keep stored values (13Z-874)
-- `apps/desktop/src/updates/DesktopUpdates.ts`: Another update track refused behind `forkPolicy.updateTrackSwitch` (13Z-874)
+- `apps/desktop/src/updates/DesktopUpdates.ts`: Another update track refused behind `forkPolicy.updateTrackSwitch` (13Z-874); differential downloads off behind `forkPolicy.differentialUpdates`
 - `apps/desktop/src/ipc/DesktopIpcHandlers.ts`: SSH handlers behind `forkPolicy.remoteEnvironments`; Snap Shot handlers behind `forkPolicy.snapShot`; Apple Speech and audio-service handlers behind `forkPolicy.voice` (13Z-874, 13Z-876)
 - `apps/web/src/cloud/publicConfig.ts`: `hasCloudPublicConfig` is false behind `forkPolicy.cloudSignIn` (13Z-874)
 - `apps/web/src/components/CommandPalette.tsx`: Action items filtered through `forkShowsPaletteItem`; host keywords from `forkSourceControlDefinitions`; mute/unmute from `useForkSoundPaletteItem` in `fork/SoundControls.tsx` (13Z-874, 13Z-877, 13Z-912)
@@ -129,6 +129,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/desktop/src/backend/DesktopServerExposure.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/desktop/src/settings/DesktopAppSettings.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/desktop/src/updates/DesktopUpdates.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
+- `apps/desktop/src/updates/updatesTestHarness.ts`: Records the last `setDisableDifferentialDownload` value for `DesktopUpdates.fork.test.ts`
 - `apps/desktop/src/updates/DesktopRemoteUpdates.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/mcp/McpDeviceToolkit.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/server/src/peer/handoff/ThreadHandoff.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)

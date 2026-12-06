@@ -747,7 +747,7 @@ export const make = Effect.gen(function* () {
       }
       yield* setState(reduceDesktopUpdateStateOnDownloadStart(state));
       yield* electronUpdater.setDisableDifferentialDownload(
-        isArm64HostRunningIntelBuild(environment.runtimeInfo),
+        isArm64HostRunningIntelBuild(environment.runtimeInfo) || !forkPolicy.differentialUpdates,
       );
       yield* logUpdaterInfo("downloading update");
       yield* electronUpdater.downloadUpdate;
@@ -1425,7 +1425,7 @@ export const make = Effect.gen(function* () {
       yield* electronUpdater.setAutoInstallOnAppQuit(false);
       yield* applyAutoUpdaterChannel(settings.updateChannel);
       yield* electronUpdater.setDisableDifferentialDownload(
-        isArm64HostRunningIntelBuild(environment.runtimeInfo),
+        isArm64HostRunningIntelBuild(environment.runtimeInfo) || !forkPolicy.differentialUpdates,
       );
 
       if (isArm64HostRunningIntelBuild(environment.runtimeInfo)) {

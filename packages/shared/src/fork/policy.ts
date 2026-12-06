@@ -65,6 +65,11 @@ const policy = {
   mcpForOtherApps: false,
   /** Switching between the Stable and Nightly update tracks; the app keeps its own. */
   updateTrackSwitch: false,
+  /**
+   * Update downloads that fetch only the changed blocks, one range request each. GitHub serves
+   * uncached ranges of a new release at a few KB/s, so off, every update is one whole-file download.
+   */
+  differentialUpdates: false,
   /** Voice and dictation: the microphone, Apple Speech and speech model downloads. */
   voice: false,
   /** Snap Shot, the desktop's global shortcut that captures a window into the composer. */
