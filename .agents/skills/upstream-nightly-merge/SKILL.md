@@ -20,7 +20,7 @@ The owner's rule: **"Anything that blocks the nightly build gets fixed. Period."
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Network: run these in the sandbox first, with Bash `allowed_domains`:
   - `merge-upstream.ts preflight` and `land`, and `git push origin main`: `["github.com"]`.
-- Outside the sandbox you may run these: `vp i`, `vp run check:changed`, the web browser tests, a failing test file run alone (step 3), `git commit` for your own fixes in the doer's worktree (steps 3 and 5), `git merge --ff-only <branch>` in the main checkout (step 5), `gh workflow disable` and `gh run cancel` (step 5), and `nightlyBuild.ts`, `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5), or `vp i` and `nightlyBuild.ts` in the main checkout (step 1, exit 10). `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
+- Outside the sandbox you may run these: `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a failing test file run alone (step 3), `git commit` for your own fixes in the doer's worktree (steps 3 and 5), `git merge --ff-only <branch>` in the main checkout (step 5), `gh workflow disable` and `gh run cancel` (step 5), and `nightlyBuild.ts`, `removeWorktrees.ts` and `git branch -d` for the doer's worktree and branch (step 5), or `vp i` and `nightlyBuild.ts` in the main checkout (step 1, exit 10). `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When any command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", a refused host), run the same command again outside the sandbox. `land` hits this when the merge changes files under `.agents/skills` or `.claude`, which the sandbox will not write. Run nothing outside the sandbox that this skill does not name.
 - `vp` is not on `PATH`. In the main checkout it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`; in the doer's worktree, after the install, `./node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 
@@ -89,6 +89,14 @@ cd <worktree>/apps/web && printf '%s\n' <every path under "Browser tests to run"
 ```
 
 `TMPDIR` must be its real path, or three UsageService tests fail on macOS. The report prints browser test paths relative to `apps/web`, which is where the third line runs; skip that line when the report lists none. zsh does not split a variable into words, so pass the paths through `printf` and `xargs` as shown.
+
+When upstream moves to a newer Playwright, the browser tests fail before any test runs, with `Executable doesn't exist at .../ms-playwright/...` and "Please run the following command to download new browsers". Install the browser that the branch's Playwright needs, outside the sandbox, then run the third line again:
+
+```sh
+cd <worktree>/apps/web && ./node_modules/.bin/playwright install chromium
+```
+
+If the install fails, run it once more. If it fails again, the browser tests did not run: say so plainly in the final message, under checks, quoting the error, and carry on. Never skip the browser tests for any other reason.
 
 Compare every failing test with `scripts/fork/known-test-failures.md` and leave the ones it lists. Sort each other failing file with these two runs, outside the sandbox:
 

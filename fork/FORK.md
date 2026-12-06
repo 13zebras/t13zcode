@@ -619,7 +619,7 @@ Every night a scheduled agent on the owner's Mac merges upstream's newest nightl
    - `merge-upstream.ts catalogs` resolves the catalogs; the doer resolves the other conflicts using [upstream-files.md](upstream-files.md).
    - The doer repairs the fork's hooks in files that merged on their own, runs typecheck and the fork's tests, reads upstream's diff, and extends the fork's lists for new upstream things an existing switch clearly covers.
    - The merge commit ends with the trailer `Upstream-Nightly: <tag>`, which the nightly build puts in its release notes.
-3. **Checks.** The coordinating agent installs packages and runs `vp run check:changed` and the web browser tests the fork owns or changes, outside the sandbox, and `merge-upstream.ts report`.
+3. **Checks.** The coordinating agent installs packages and runs `vp run check:changed` and the web browser tests the fork owns or changes, outside the sandbox (first installing the Playwright browser when upstream moves to a newer Playwright), and `merge-upstream.ts report`.
    - The report lists new workflows, URL hosts, network call sites, dependencies, settings ids, palette items, routes, RPC methods, MCP tools, packages and provider drivers.
    - It also checks [upstream-files.md](upstream-files.md) against the touched files and lists the `file:line` references in this file whose line moved. The doer fixes those, and the report runs again.
    - A failing test not in `known-test-failures.md` is run alone in the doer's worktree and on `main`. One that passes alone, or fails on `main` too, is not the merge's and the night goes on; one that fails only on the branch goes to the doer to fix.
