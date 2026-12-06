@@ -3,9 +3,15 @@ import * as NodeHttp from "node:http";
 
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { vi } from "vite-plus/test";
 
 import * as McpServerIcons from "./McpServerIcons.ts";
 import { faviconCandidates, redirectAllowed } from "./McpServerIcons.ts";
+
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 
 it("looks for a favicon at the server's own address, then its registrable domain", () => {
   assert.deepStrictEqual(faviconCandidates(new URL("https://mcp.axiom.co/mcp")), [

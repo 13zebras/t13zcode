@@ -6,9 +6,15 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import { vi } from "vite-plus/test";
 
 import * as AgentMcpServers from "./AgentMcpServers.ts";
 import { parseClaudeJson, parseCodexToml } from "./AgentMcpServers.ts";
+
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
 
 it("brings references along and leaves written secrets for the user", () => {
   const [server] = parseClaudeJson(

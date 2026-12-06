@@ -145,6 +145,8 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/cloud/http.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/npmRelease.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/pinnedRuntime.test.ts`: Release URLs read the fork's repository from `forkIdentity.updateRepository` (13Z-874)
+- `apps/server/src/mcp/McpServerIcons.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`); `apps/server/src/fork/mcpGates.test.ts` proves the switches off (13Z-871)
+- `apps/server/src/mcp/AgentMcpServers.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`); `apps/server/src/fork/mcpGates.test.ts` proves the switches off (13Z-887)
 - `apps/server/src/mcp/McpHttpServer.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/environment/ServerEnvironment.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874, 13Z-876)
 - `apps/server/src/environment/RemoteOpenTargets.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-893)
