@@ -3,6 +3,9 @@ import type { DesktopUpdateState } from "@t3tools/contracts";
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 
 import {
+  canCheckForUpdate,
+  getDesktopUpdateReleaseHistoryUrl,
+  getDesktopUpdateReleaseUrl,
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateActionError,
   installDesktopUpdate,

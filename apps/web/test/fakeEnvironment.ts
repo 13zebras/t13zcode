@@ -406,13 +406,23 @@ const configSnapshot = () => ({
   config: serverConfig(),
 });
 let configSubscriber: Queue.Queue<ReturnType<typeof configSnapshot>> | null = null;
+let configGate: Deferred.Deferred<void> | null = null;
+const awaitConfig = Effect.suspend(() =>
+  configGate === null ? Effect.void : Deferred.await(configGate),
+);
 const subscribeConfig = () =>
-  subscribe([configSnapshot()], (queue) => {
-    configSubscriber = queue;
-    return () => {
-      if (configSubscriber === queue) configSubscriber = null;
-    };
-  });
+  Stream.unwrap(
+    awaitConfig.pipe(
+      Effect.as(
+        subscribe([configSnapshot()], (queue) => {
+          configSubscriber = queue;
+          return () => {
+            if (configSubscriber === queue) configSubscriber = null;
+          };
+        }),
+      ),
+    ),
+  );
 let vcsStatusSubscriber: Queue.Queue<VcsStatusStreamEvent> | null = null;
 
 const subscribe = <A>(first: ReadonlyArray<A>, register?: (queue: Queue.Queue<A>) => () => void) =>
@@ -536,9 +546,9 @@ const client = new Proxy(handlers, {
 
 const session: EnvironmentConnectionLease["session"] = {
   client: client as unknown as WsRpcProtocolClient,
-  initialConfig: Effect.sync(serverConfig),
+  initialConfig: awaitConfig.pipe(Effect.map(serverConfig)),
   subscribeServerConfig: subscribeConfig,
-  ready: Effect.void,
+  ready: awaitConfig,
   probe: Effect.void,
   inboundFrames: Effect.succeed(0),
   awaitingReply: Effect.succeed(false),
@@ -596,9 +606,11 @@ export function installFakeEnvironment(
     readonly providers?: ReadonlyArray<unknown>;
     readonly settings?: Record<string, unknown>;
     readonly scratchWorkspaceRoot?: string;
+    readonly holdConfig?: boolean;
   },
 ): Disposable {
   threads = fixtures;
+  configGate = options?.holdConfig === true ? Deferred.makeUnsafe<void>() : null;
   baseServerConfig = {
     ...makeServerConfig(
       options?.providers ?? [CODEX_PROVIDER],
@@ -649,9 +661,17 @@ export function installFakeEnvironment(
       acceptCommands = false;
       projects = [project];
       holdCommand = () => false;
+      configGate = null;
       pendingDispatches = [];
     },
   };
+}
+
+export async function releaseConfig(): Promise<void> {
+  const gate = configGate;
+  if (gate === null) throw new Error("No held config");
+  configGate = null;
+  await Effect.runPromise(Deferred.succeed(gate, undefined));
 }
 
 /** Answers the oldest unanswered command with the server's rejection. */

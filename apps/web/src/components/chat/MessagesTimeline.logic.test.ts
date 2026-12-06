@@ -32,6 +32,8 @@ import {
   liveAnswerPreview,
   deriveMessagesTimelineRowsWithState,
   type MessagesTimelineRow,
+  resolveAssistantMessageCopyState,
+  resolveTimelineMinimapHitStrip,
   workEntryDisplayLabel,
 } from "./MessagesTimeline.logic";
 import { forkReplyPhase } from "~/fork/streamColors";
