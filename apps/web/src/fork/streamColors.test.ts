@@ -170,7 +170,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "data-fork-todo-status={forkTodoStatus(step.status)}",
     "<span data-fork-todo-glyph>{todoStepGlyph(step.status)}</span>",
   ],
-  "components/chat/FileSearchResults.tsx": ["data-fork-work-path"],
+  "components/chat/FileToolResult.tsx": ["data-fork-work-path"],
   "index.css": [
     "--color-border:",
     "--color-foreground:",
