@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { render } from "../../../test/render";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
+
+// Upstream's three entries; the fork hides Pull requests and Issues while their switches are off.
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await load()),
+);
 
 const STORAGE_KEY = "t3code:hidden-navigation-entries:v1";
 

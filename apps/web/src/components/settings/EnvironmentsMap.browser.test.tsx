@@ -15,6 +15,11 @@ import {
   fleetStacks,
 } from "./environmentsMap.logic";
 
+// Add environment on a link-only node is upstream's, off behind forkPolicy.remoteEnvironments.
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await load()),
+);
+
 vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator: () => null }));
 // One linked machine on the map, so a search can reach a node that is not this browser.
 vi.mock(import("../../state/environments"), async (original) => ({
