@@ -19,6 +19,7 @@ import * as RpcAuthorization from "../auth/RpcAuthorization.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as ServerSettings from "../serverSettings.ts";
 
 const isAuthorizationError = Schema.is(EnvironmentAuthorizationError);
 
@@ -114,6 +115,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server capabilit
         Effect.provide(
           ServerEnvironment.layer.pipe(
             Layer.provide(ServerSecretStore.layer),
+            Layer.provide(ServerSettings.layerTest()),
             Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
           ),
         ),

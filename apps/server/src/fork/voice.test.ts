@@ -30,6 +30,10 @@ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CloudSpeech from "../speech/CloudSpeech.ts";
+import * as LocalSpeechSynthesis from "../speech/LocalSpeechSynthesis.ts";
+import * as MathSpeech from "../speech/MathSpeech.ts";
+import * as OpenRouterSignIn from "../speech/OpenRouterSignIn.ts";
+import * as SpeechSynthesisStreams from "../speech/synthesisStreams.ts";
 import { speechHttpApiLayer } from "../speech/http.ts";
 import * as SpeechModelStore from "../speech/SpeechModelStore.ts";
 import * as SpeechService from "../speech/SpeechService.ts";
@@ -49,6 +53,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("voice turned off
         Effect.provide(
           ServerEnvironment.layer.pipe(
             Layer.provide(ServerSecretStore.layer),
+            Layer.provide(ServerSettings.layerTest()),
             Layer.provide(
               ServerConfig.layerTest(process.cwd(), { prefix: "t13z-voice-environment-" }),
             ),
@@ -96,6 +101,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("voice turned off
                 getSettings: Effect.succeed(DEFAULT_SERVER_SETTINGS),
               }),
               Layer.mock(TextGeneration.TextGeneration)({}),
+              Layer.mock(OpenRouterSignIn.OpenRouterSignIn)({}),
+              Layer.mock(MathSpeech.MathSpeech)({}),
+              Layer.mock(ServerEnvironment.ServerEnvironment)({}),
+              Layer.mock(LocalSpeechSynthesis.LocalSpeechSynthesis)({}),
+              Layer.mock(SpeechSynthesisStreams.SpeechSynthesisStreams)({}),
             ),
           ),
           Layer.provide(HttpServer.layerServices),
@@ -124,6 +134,14 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("voice turned off
           detail: VOICE_OFF,
         });
       }
+      const callback = yield* Effect.promise(() =>
+        handler(
+          new Request("http://localhost/api/voice/cloud/openrouter/callback?state=s&code=c"),
+          context,
+        ),
+      );
+      expect(callback.status).toBe(403);
+      expect(yield* Effect.promise(() => callback.text())).toBe(VOICE_OFF);
       expect(reached).toEqual([]);
     }),
   );

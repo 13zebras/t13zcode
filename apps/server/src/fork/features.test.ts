@@ -26,6 +26,7 @@ import {
 } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProjectService from "../project/ProjectService.ts";
@@ -70,7 +71,14 @@ it.effect("turns the capabilities of switched-off features off", () =>
     assert.equal(capabilities.mcpApprovalCodes === true, forkPolicy.mcpForOtherApps);
     assert.equal(capabilities.mcpHostedApproval === true, forkPolicy.mcpForOtherApps);
     assert.equal(capabilities.agentActivityPublishing === true, !forkKeepsConnectOff);
-  }).pipe(Effect.provide(ServerEnvironment.layer.pipe(Layer.provideMerge(layerSecrets)))),
+  }).pipe(
+    Effect.provide(
+      ServerEnvironment.layer.pipe(
+        Layer.provide(ServerSettings.layerTest()),
+        Layer.provideMerge(layerSecrets),
+      ),
+    ),
+  ),
 );
 
 it.effect("looks up no npm release while the update track is fixed", () =>
