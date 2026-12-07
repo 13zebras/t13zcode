@@ -33,7 +33,6 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/desktop/src/app/DesktopEnvironment.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopLifecycle.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopLinuxUrlHandler.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
-- `apps/desktop/src/app/DesktopPreReadyFileSystem.test.ts`: Test reads identity or policy, not upstream literals (13Z-861); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/desktop/src/app/DesktopPreReadyPlatform.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopUserData.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/window/DesktopWindow.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
@@ -54,7 +53,6 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `scripts/build-desktop-artifact.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `apps/desktop/src/app/DesktopCliCommand.test.ts`: Proves the official app's `t3` link survives the fork's Install and Remove (13Z-861)
 - `apps/server/src/cli/update.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
-- `apps/server/src/cliCompileCache.test.ts`: Test reads identity or policy, not upstream literals (13Z-861); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/mobile/src/features/settings/environment-maintenance.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `packages/ssh/src/tunnel.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `scripts/apply-web-brand-assets.ts`: Packaged web client takes the fork's favicons and app icons (13Z-862)
@@ -99,6 +97,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/provider/antigravityAuthSupport.ts`: Linked user config files come from `antigravityUserConfigFilesFor` (`fork/antigravityUserConfig.ts`), which omits `mcp_config.json` while `forkPolicy.antigravityUserMcpConfig` is off (Nightly merge 20261203.5651)
 - `apps/server/src/provider/antigravityAuthSupport.test.ts`: Mocks `forkPolicy.antigravityUserMcpConfig` on, so upstream's tests cover linking the MCP config (Nightly merge 20261203.5651)
 - `apps/server/src/provider/Drivers/AntigravityDriver.ts`: Imports `makeAntigravityUsageProbe` from `fork/antigravityUsage.ts`, which runs plain `agy usage --json` (Antigravity usage from plain agy, 2026-12-03)
+- `apps/server/src/provider/Drivers/AntigravityRuntimeHealth.test.ts`: The harness gives the instance system dirs on PATH and its own HOME, because upstream also looks in `~/.local/bin` and an `agy` installed on this machine would stand in for the one under test
 - `apps/server/src/provider/antigravityUsageLimits.ts`: `antigravityUsageOutputToLimits` is exported so the fork probe reuses its parser (Antigravity usage from plain agy, 2026-12-03)
 - `packages/provider-muse/src/server/usage.test.ts`: Mocks `forkPolicy.providerTelemetry` on, so upstream's tests cover the exact Muse environment (13Z-872)
 - `apps/server/src/policy/managedLimits.ts`: No remote clients without `forkPolicy.networkAccess`; T3 Connect behind `forkPolicy.cloudSignIn`; Tailscale Serve behind `forkPolicy.tailscaleServe`; start-up Serve cleanup reads the policy file alone (13Z-874)
@@ -143,6 +142,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/cli/up.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/CloudLink.lifecycle.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/CloudLink.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
+- `apps/server/src/cloud/HostEnrollment.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/CliState.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/http.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/cloud/npmRelease.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
@@ -207,7 +207,6 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/milestones/MilestoneEvents.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/components/issue/IssuesPage.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/rightPanelStore.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
-- `apps/web/src/components/pullRequest/PullRequestsColumn.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/server/src/cloud/ManagedEndpointRuntime.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/components/ChatView.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
 - `apps/web/src/components/ReopenClosedViewShortcut.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)
@@ -223,7 +222,6 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/mcp/OrchestratorMcpService.ts`: Agents' provider lists leave out the providers the fork hides (`withoutForkHiddenProviders`) (13Z-878)
 - `apps/server/src/mcp/toolkits/toolSearch/tools.ts`: The `tool_search` description goes through `forkAgentText` (13Z-878)
 - `apps/server/src/workflows/Workflows.ts`: The workflows-off message names the fork's switch while `workflows` is off (13Z-878)
-- `apps/web/src/components/workflows/WorkflowsPage.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `packages/provider-core/src/server/orchestrationInstructions.ts`: Sections go through `forkOrchestrationSections` (adds the worktree pool bullet), deferred-proxy text through `forkAgentText`, and every block calls the app t13z Code (13Z-878, 13Z-904)
 - `packages/provider-core/src/server/runtimeInstructions.ts`: PR linking instructions go through `forkAgentText`; runtime and feedback text call the app t13z Code and add the fork-name note (13Z-878)
 - `apps/server/src/provider/agentContextBudget.json`: Measured agent context with the fork's name, its note and the worktree pool bullet (13Z-878, 13Z-904)
@@ -256,7 +254,6 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: Tool rows show their bundled icon instead of fetching a provider logo, behind `forkPolicy.externalIcons` (13Z-870)
 - `apps/web/src/components/settings/AcpRegistryIcon.tsx`: ACP agent icons use the bundled icon instead of the registry CDN, behind `forkPolicy.externalIcons` (13Z-870)
 - `packages/shared/src/favicon.test.ts`: Mocks `forkPolicy.externalIcons` on so upstream's tests still cover external icons switched on (13Z-870)
-- `apps/web/src/components/chat/ProviderModelPicker.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`), which also keeps the registry image test covering external icons (13Z-870, 13Z-877); upstream deleted this file in c4c0b716c2, the fork keeps it
 - `apps/web/src/components/settings/AddProviderInstanceDialog.environment.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-877)
 - `apps/web/src/components/ChatMarkdown.browser.test.tsx`: Test reads identity or policy instead of upstream literals (13Z-870)
 - `apps/web/src/components/settings/TypographySettings.tsx`: Region font rows from `fork/RegionFontRows.tsx` (given the row component and Interface typeface as props); Separate fonts description names the regions (13Z-882, 13Z-883)
