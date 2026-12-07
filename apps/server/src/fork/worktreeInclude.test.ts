@@ -207,6 +207,45 @@ describe("worktree include file", () => {
     }).pipe(Effect.scoped, Effect.provide(layer())),
   );
 
+  it.live("replaces a reused slot's node_modules when the main checkout's install is newer", () =>
+    Effect.gen(function* () {
+      const f = yield* fixture();
+      const modulesYaml = f.path.join(f.repo, "node_modules/.modules.yaml");
+      yield* f.fs.writeFileString(modulesYaml, "layoutVersion: 5\n");
+      const slot = yield* f.create("case-modules-first");
+      yield* f.remove(slot);
+
+      yield* f.fs.writeFileString(f.path.join(f.repo, ".env"), "A=2");
+      yield* f.fs.makeDirectory(f.path.join(f.repo, "node_modules/new"), { recursive: true });
+      yield* f.fs.writeFileString(f.path.join(f.repo, "node_modules/new/x.js"), "x\n");
+      yield* Effect.promise(() =>
+        NodeFSP.symlink(
+          "../../../node_modules/new",
+          f.path.join(f.repo, "apps/web/node_modules/new"),
+        ),
+      );
+      // Seconds since the epoch: 2100-01-01, later than the slot's copy.
+      yield* Effect.promise(() => NodeFSP.utimes(modulesYaml, 4_102_444_800, 4_102_444_800));
+
+      const reused = yield* f.create("case-modules-second");
+      assert.equal(reused, slot);
+      assert.isTrue(yield* f.fs.exists(f.path.join(reused, "node_modules/new/x.js")));
+      assert.isTrue(yield* f.fs.exists(f.path.join(reused, "node_modules/pkg/index.js")));
+      const link = yield* Effect.promise(() =>
+        NodeFSP.lstat(f.path.join(reused, "apps/web/node_modules/new")),
+      );
+      assert.isTrue(link.isSymbolicLink());
+      assert.equal(yield* f.fs.readFileString(f.path.join(reused, ".env")), "A=1");
+
+      yield* f.remove(reused);
+      yield* f.fs.remove(f.path.join(slot, "node_modules/.modules.yaml"));
+      yield* f.fs.makeDirectory(f.path.join(f.repo, "node_modules/third"));
+      const again = yield* f.create("case-modules-third");
+      assert.equal(again, slot);
+      assert.isTrue(yield* f.fs.exists(f.path.join(again, "node_modules/third")));
+    }).pipe(Effect.scoped, Effect.provide(layer())),
+  );
+
   it.live("copies nothing when .worktreeinclude is absent from the working folder", () =>
     Effect.gen(function* () {
       const f = yield* fixture();

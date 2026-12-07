@@ -176,6 +176,31 @@ const copyCandidate = Effect.fnUntraced(function* (
   return true;
 });
 
+const mtimeOf = (target: string) =>
+  Effect.tryPromise({
+    try: () =>
+      NodeFSP.stat(target).then(
+        (info) => info.mtimeMs,
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+          throw error;
+        },
+      ),
+    catch: (cause) => new WorktreeIncludeCopyError({ cause }),
+  });
+
+/**
+ * A reused pool slot keeps its old `node_modules`, so it is replaced when the main checkout's
+ * install is newer than the slot's (by `node_modules/.modules.yaml`) or the slot has none.
+ */
+const nodeModulesStale = Effect.fnUntraced(function* (mainCheckout: string, worktree: string) {
+  const path = yield* Path.Path;
+  const source = yield* mtimeOf(path.join(mainCheckout, "node_modules", ".modules.yaml"));
+  if (source === null) return false;
+  const destination = yield* mtimeOf(path.join(worktree, "node_modules", ".modules.yaml"));
+  return destination === null || source > destination;
+});
+
 const findMainCheckout = Effect.fnUntraced(function* (worktreePath: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -284,12 +309,28 @@ export const copyIncluded = Effect.fn("WorktreeInclude.copyIncluded")(function* 
       .map((entry) => (entry.endsWith("/") ? entry.slice(0, -1) : entry))
       .filter((candidate) => isIncluded(parsed.rules, candidate));
 
+    const refreshNodeModules =
+      kept.includes("node_modules") &&
+      (yield* nodeModulesStale(mainCheckout, input.worktreePath).pipe(
+        Effect.orElseSucceed(() => false),
+      ));
+
     const copied: Array<string> = [];
     for (const candidate of kept) {
       const segments = candidate.split("/");
       const source = path.join(mainCheckout, ...segments);
       const destination = path.join(input.worktreePath, ...segments);
-      const didCopy = yield* copyCandidate(source, destination, input.clone).pipe(
+      // Workspace packages' `node_modules` link into the root one, so they are replaced with it.
+      const replace = refreshNodeModules && segments.at(-1) === "node_modules";
+      const didCopy = yield* (
+        replace
+          ? Effect.tryPromise({
+              try: () => NodeFSP.rm(destination, { recursive: true, force: true }),
+              catch: (cause) => new WorktreeIncludeCopyError({ cause }),
+            })
+          : Effect.void
+      ).pipe(
+        Effect.andThen(copyCandidate(source, destination, input.clone)),
         Effect.catchCause((cause) => {
           if (Cause.hasInterruptsOnly(cause)) return Effect.interrupt;
           const squashed = Cause.squash(cause);
