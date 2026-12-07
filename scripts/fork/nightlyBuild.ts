@@ -71,6 +71,27 @@ function must(command: string, args: ReadonlyArray<string>, options: RunOptions)
   return result.stdout.trim();
 }
 
+/** Waits before each retry of the notary check: a locked keychain or a slow Apple often clears. */
+const NOTARY_RETRY_WAITS_MS = [60_000, 5 * 60_000];
+
+function checkNotaryProfile(repo: string): void {
+  const args = ["notarytool", "history", "--keychain-profile", NOTARY_PROFILE];
+  let output = "";
+  for (let attempt = 0; attempt <= NOTARY_RETRY_WAITS_MS.length; attempt++) {
+    if (attempt > 0) {
+      const waitMs = NOTARY_RETRY_WAITS_MS[attempt - 1] ?? 0;
+      console.log(`notarytool check failed; retrying in ${waitMs / 60_000} min.`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+    }
+    const result = run("xcrun", args, { cwd: repo, timeoutMs: 2 * 60_000 });
+    if (result.status === 0) return;
+    output = `${result.stderr}\n${result.stdout}`.trim().split("\n").slice(-10).join("\n");
+  }
+  throw new Stop(
+    `xcrun ${args.join(" ")} failed ${NOTARY_RETRY_WAITS_MS.length + 1} times. Its last output:\n${output || "(none)"}\nIf the profile is missing, store it once with: xcrun notarytool store-credentials ${NOTARY_PROFILE} --key <AuthKey .p8 path> --key-id <Key ID> --issuer <Issuer ID>`,
+  );
+}
+
 function utcDate(now: Date): string {
   return now.toISOString().slice(0, 10).replaceAll("-", "");
 }
@@ -106,14 +127,7 @@ function main(argv: ReadonlyArray<string>): number {
   if (!NodeFS.existsSync(NodePath.join(bin, "vp"))) {
     throw new Stop(`${repo} has no node_modules. Run vp i there first.`);
   }
-  if (
-    run("xcrun", ["notarytool", "history", "--keychain-profile", NOTARY_PROFILE], { cwd: repo })
-      .status !== 0
-  ) {
-    throw new Stop(
-      `The keychain has no working notarytool profile "${NOTARY_PROFILE}". Store it once with: xcrun notarytool store-credentials ${NOTARY_PROFILE} --key <AuthKey .p8 path> --key-id <Key ID> --issuer <Issuer ID>`,
-    );
-  }
+  checkNotaryProfile(repo);
 
   // 2. The version: upstream's resolver, with a run number that sorts after today's releases.
   const tags = ghRead(
