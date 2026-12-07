@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useGT } from "gt-react";
 import { Volume2Icon } from "lucide-react";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { useClientSettings } from "../../hooks/useSettings";
 import { readAloudButtonAction } from "@t3tools/client-runtime/read-aloud";
 import { readAloudController, warmReadAloud } from "../../speech/readAloud";
@@ -22,9 +23,9 @@ export function ReadAloudButton({ id, text }: { id: string; text: string }) {
     readAloudController.getSnapshot,
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Loading the environment's local model while replies are on screen hides its startup from the first click.
-  useEffect(() => warmReadAloud(settings), [settings]);
+  useEffect(() => (forkPolicy.voice ? warmReadAloud(settings) : undefined), [settings]);
   const gt = useGT();
-  if (settings.provider === "off") return null;
+  if (!forkPolicy.voice || settings.provider === "off") return null;
   const action = readAloudButtonAction(state, id);
   const reading = action !== "read";
   const label =
