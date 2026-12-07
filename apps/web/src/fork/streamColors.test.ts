@@ -222,7 +222,7 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
   "components/ContextChip.tsx": ["text-(--context-chip-ink)", 'data-slot="context-chip-label"'],
   "components/chat/TimelineAssistantRows.tsx": [
     // The final answer's edge is drawn on the reply's text block.
-    '<div data-thread-find-text="true">',
+    'data-thread-find-text="true"',
     "data-fork-reply-phase={forkReplyPhase(row.projectedItem, row.forkFoldPhase)}",
   ],
   "components/chat/TimelineUserMessageRow.tsx": [
