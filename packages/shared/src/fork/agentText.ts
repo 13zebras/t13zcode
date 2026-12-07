@@ -36,6 +36,9 @@ const WORKTREE_POOL_ANCHOR = "Shell worktrees don't bind it";
 const WORKTREE_POOL_BULLET =
   '- Your own worktree: `t3_worktree_handoff` moves this thread into a pooled worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: it skips t13z Code\'s worktree pool and leaves the thread unbound.';
 
+const WORKTREE_REPORT_SECTION =
+  "### Finishing work in a worktree\n\nIn a worktree thread, the user runs things from your worktree. Once the work is done, your final reply always ends with this block, holding the worktree's absolute path:\n\n```bash\ncd /absolute/path/to/worktree\n```";
+
 /** The fork's name in agent text. */
 export const FORK_AGENT_APP_NAME = forkIdentity.appName;
 /** The only name agents use for the app this one forks. */
@@ -55,7 +58,7 @@ export const forkAgentText = (text: string) =>
     ),
   );
 
-/** Upstream orchestration sections after fork text cuts/renames, plus the worktree pool bullet. */
+/** Upstream orchestration sections after fork text cuts/renames, plus the worktree pool bullet and the worktree report section. */
 export const forkOrchestrationSections = (
   sections: ReadonlyArray<string>,
   pool: boolean = forkPolicy.worktreePool,
@@ -63,7 +66,7 @@ export const forkOrchestrationSections = (
   const renamed = sections.map(forkAgentText);
   if (!pool) return renamed;
   let inserted = false;
-  return renamed.map((section) => {
+  const withPool = renamed.map((section) => {
     if (inserted || !section.includes(WORKTREE_POOL_ANCHOR)) return section;
     const lines = section.split("\n");
     const anchorIndex = lines.findIndex((line) => line.includes(WORKTREE_POOL_ANCHOR));
@@ -75,4 +78,5 @@ export const forkOrchestrationSections = (
       ...lines.slice(anchorIndex + 1),
     ].join("\n");
   });
+  return [...withPool, WORKTREE_REPORT_SECTION];
 };

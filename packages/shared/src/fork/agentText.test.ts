@@ -36,11 +36,17 @@ describe("forkOrchestrationSections", () => {
     );
     expect(lines[2]).toBe("- Given a thread id, read it.");
     expect(lines[3]).toBe("- t13z tools may load late.");
+    expect(result).toHaveLength(4);
+    expect(result[3]).toMatch(
+      /^### Finishing work in a worktree\n\n.*```bash\ncd \/absolute\/path\/to\/worktree\n```$/s,
+    );
   });
 
   it("returns sections as forkAgentText leaves them when the anchor is absent", () => {
     const noAnchor = ["## T3 Code orchestration", "- T3 tools may load late."];
-    expect(forkOrchestrationSections(noAnchor, true)).toEqual(noAnchor.map(forkAgentText));
+    expect(forkOrchestrationSections(noAnchor, true).slice(0, 2)).toEqual(
+      noAnchor.map(forkAgentText),
+    );
   });
 
   it("omits the bullet when pool is false", () => {
