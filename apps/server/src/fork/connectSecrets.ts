@@ -25,6 +25,7 @@ const CONNECT_LINK_SECRETS = new Set([
   "cloud-endpoint-runtime-config",
   "cloud-endpoint-confirmed-origin",
   "cloud-link-revoked",
+  "cloud-host-request",
   "cloud-cli-desired-link",
   "cloud-cli-oauth-token",
 ]);
