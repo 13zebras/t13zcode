@@ -135,5 +135,8 @@ const HIDDEN_PANEL_KINDS: ReadonlyArray<readonly [boolean, ReadonlyArray<string>
 
 const hiddenPanelKinds = hiddenSet(HIDDEN_PANEL_KINDS);
 
+/** Whether Read aloud is on: the voice switch, then the user's own choice (a copied profile may have it on). */
+export const forkReadsAloud = (provider: string) => forkPolicy.voice && provider !== "off";
+
 export const forkShowsPanelSurface = (surface: { readonly kind: string }) =>
   !hiddenPanelKinds.has(surface.kind);

@@ -1,4 +1,5 @@
 import { readAloudController } from "../../speech/readAloud";
+import { forkReadsAloud } from "../../fork/featureGates";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { readAloudSourceAt } from "../../speech/readAloudHighlight";
 import { toastReadAloudError } from "./ReadAloudButton";
@@ -775,23 +776,22 @@ const ConversationTimeline = memo(function ConversationTimeline({
       ? row.message.text
       : null;
   };
-  const readFromHere =
-    readAloudSettings.provider === "off"
-      ? undefined
-      : {
-          canRead: (messageId: string) => readableText(messageId) !== null,
-          read: (messageId: string, node: Node, offset: number) => {
-            const markdown = readableText(messageId);
-            if (markdown === null) return;
-            const id = `${routeThreadKey}:${messageId}`;
-            const from = readAloudSourceAt(id, markdown, node, offset);
-            void (
-              from === null
-                ? readAloudController.start(id, markdown, readAloudSettings)
-                : readAloudController.start(id, markdown, readAloudSettings, from)
-            ).then(() => toastReadAloudError(id, gt`Could not read aloud`));
-          },
-        };
+  const readFromHere = !forkReadsAloud(readAloudSettings.provider)
+    ? undefined
+    : {
+        canRead: (messageId: string) => readableText(messageId) !== null,
+        read: (messageId: string, node: Node, offset: number) => {
+          const markdown = readableText(messageId);
+          if (markdown === null) return;
+          const id = `${routeThreadKey}:${messageId}`;
+          const from = readAloudSourceAt(id, markdown, node, offset);
+          void (
+            from === null
+              ? readAloudController.start(id, markdown, readAloudSettings)
+              : readAloudController.start(id, markdown, readAloudSettings, from)
+          ).then(() => toastReadAloudError(id, gt`Could not read aloud`));
+        },
+      };
   const matchedApprovalRequestIds = new Set<string>();
   for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
     const entries =

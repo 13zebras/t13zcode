@@ -2,6 +2,8 @@ import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { describe, expect, it } from "vite-plus/test";
 
 import commandPaletteSource from "../components/CommandPalette.tsx?raw";
+import readAloudButtonSource from "../components/chat/ReadAloudButton.tsx?raw";
+import messagesTimelineSource from "../components/chat/MessagesTimeline.tsx?raw";
 import { SETTINGS_SEARCH_ITEMS } from "../components/settings/settingsSearch";
 import routeTreeSource from "../routeTree.gen.ts?raw";
 import {
@@ -11,6 +13,7 @@ import {
   forkAllowsKeybindingCommand,
   forkAllowsRoute,
   forkNavigationEntries,
+  forkReadsAloud,
   forkSettingsNavGroups,
   forkShowsPaletteItem,
   forkShowsRightPanelKind,
@@ -78,6 +81,15 @@ describe("fork feature gates", () => {
     expect(forkShowsSetting("keybinding-composer.dictation")).toBe(forkPolicy.voice);
     expect(forkAllowsKeybindingCommand("composer.dictation")).toBe(forkPolicy.voice);
     expect(forkShowsRightPanelKind("device")).toBe(forkPolicy.devices);
+  });
+
+  // A profile copied from T3 Code can have Read aloud on, so the user's choice alone is not enough.
+  it("reads aloud only with the voice switch on and a provider chosen", () => {
+    expect(forkReadsAloud("system")).toBe(forkPolicy.voice);
+    expect(forkReadsAloud("off")).toBe(false);
+    // Both entry points, the reply's button and "Read from here", go through the gate.
+    expect(readAloudButtonSource).toContain("forkReadsAloud(settings.provider)");
+    expect(messagesTimelineSource).toContain("forkReadsAloud(readAloudSettings.provider)");
   });
 
   it("keeps the browser preview, which shares the right panel with devices", () => {
