@@ -18,7 +18,7 @@ The owner's rule: **"Anything that blocks the nightly build gets fixed. Period."
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
 - Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
-- Write each command exactly as this skill does. The owner's settings allow these forms by their text: `git -C /Users/tom/coding/t13zcode …`, `node scripts/fork/merge-upstream.ts …` run from the main checkout, and the build and `gh` commands with their full paths. A `cd`, a `&&` chain the settings do not cover, a redirect to a file or a `$(...)` changes the text and keeps the call sandboxed, so auto mode may refuse it outside the sandbox. Where a line below has a `cd`, it already ran outside the sandbox on earlier nights.
+- Write each command exactly as this skill does. The owner's settings allow these forms by their text: `git -C /Users/tom/coding/t13zcode …`, `node scripts/fork/merge-upstream.ts …` and `./node_modules/.bin/vp i` run from the main checkout, and the build and `gh` commands with their full paths. A `cd`, a `&&` chain, a redirect to a file or a `$(...)` changes the text and keeps the call sandboxed, so auto mode may refuse it outside the sandbox. Your working directory is the main checkout (step 0 checks this), so these need no `cd`; a `cd` elsewhere does not carry to the next call anyway.
 - Network: run these in the sandbox, with Bash `allowed_domains: ["github.com"]`: `merge-upstream.ts preflight` and `land`, and `git -C /Users/tom/coding/t13zcode push origin main`.
 - Outside the sandbox you may run these: `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a failing test file run alone (step 3), and in step 5 `gh workflow disable`, `gh run list`, `gh run cancel` and `nightlyBuild.ts`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When another command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", a refused host), run the same command again outside the sandbox. Run nothing outside the sandbox that this skill does not name.
@@ -45,7 +45,7 @@ node scripts/fork/merge-upstream.ts preflight --json
 
 - Exit 10: upstream has nothing new.
   - With `nightly` in the result, `main` already has a published nightly: the night ends with "nothing to do", and the final message is the short one below.
-  - Without `nightly`, `main` has commits no nightly holds: build it. Run `cd /Users/tom/coding/t13zcode && ./node_modules/.bin/vp i` outside the sandbox, then step 5's build. A failed `vp i` or build ends the night "not built": quote the output's last lines. The final message leaves out the doer, the reviewer and the checks.
+  - Without `nightly`, `main` has commits no nightly holds: build it. Run `./node_modules/.bin/vp i` outside the sandbox, then step 5's build. A failed `vp i` or build ends the night "not built": quote the output's last lines. The final message leaves out the doer, the reviewer and the checks.
 - Exit 20: stop, using its `reason`.
 - Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
 - Any other exit: the script itself failed. Stop, quoting its stderr.
@@ -73,7 +73,7 @@ Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you. Th
 - **`PHASE 1 DONE: NEED INSTALL`**: install in the main checkout, outside the sandbox. The merge may have changed the lockfile, and the doer's sandbox cannot install.
 
   ```sh
-  cd /Users/tom/coding/t13zcode && ./node_modules/.bin/vp i
+  ./node_modules/.bin/vp i
   ```
 
   Then `t3_thread_send` this to the doer's thread: "Install done. Continue with phase 2." It returns a new `taskId`; keep that one.
@@ -171,7 +171,7 @@ node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS>
 
 `land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. On exit 20, fix what its reason names and run `land` again: a branch that moved since the review needs step 3 and a review round (or, past round 3, step 3 alone), on the branch again; a missing trailer goes to the doer, as in step 2. If it refuses the same way twice, stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` steps in order, in these forms:
 
-1. `vp i`, if listed, outside the sandbox: `cd /Users/tom/coding/t13zcode && ./node_modules/.bin/vp i`. If it fails, run it once more. If it fails again, carry on and quote the error in the final message: the install from step 2 already matches the branch.
+1. `vp i`, if listed, outside the sandbox: `./node_modules/.bin/vp i`. If it fails, run it once more. If it fails again, carry on and quote the error in the final message: the install from step 2 already matches the branch.
 2. `git -C /Users/tom/coding/t13zcode push origin main`, with `allowed_domains: ["github.com"]`. If it fails for a reason other than the sandbox, run it once more. If it fails again, run none after it, and say so plainly: local `main` is ahead of `origin`, and the next night's preflight pushes it before it does anything else.
 3. For each new workflow file in the report, outside the sandbox: `gh workflow disable <file name> --repo 13zebras/t13zcode`. Then `gh run list --workflow <file name> --repo 13zebras/t13zcode --json databaseId,status` and `gh run cancel <databaseId> --repo 13zebras/t13zcode` for each run that is not `completed`: the push may have started one. If `gh` fails, carry on, and give the owner these commands in the final message.
 4. The build, outside the sandbox, with Bash `run_in_background: true` and `timeout: 7200000`, and no redirect:
