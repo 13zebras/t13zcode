@@ -98,6 +98,7 @@ vi.mock(import("~/state/issues"), async (original) => {
       error: null,
       isPending: false,
       truncated: false,
+      assigneeSearch: [],
     }),
   };
 });
