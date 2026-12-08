@@ -81,10 +81,7 @@ it("leaves the Cursor, Grok and Muse usage readers unread", () => {
 it.effect("builds source-control drivers only for GitHub and GitLab", () =>
   Effect.gen(function* () {
     const drivers = yield* SourceControlBuiltInDrivers.SourceControlDrivers;
-    assert.deepEqual(
-      drivers.map((entry) => entry.driver.kind),
-      ["github", "gitlab"],
-    );
+    assert.deepEqual([...drivers.kinds].map(String), ["github", "gitlab"]);
   }).pipe(
     Effect.provide(
       SourceControlBuiltInDrivers.layer.pipe(

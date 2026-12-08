@@ -18,7 +18,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     'data-testid="sidebar-row-card"',
     "flex h-9 items-center",
     "flex h-6 min-w-0 items-center",
-    "ml-auto flex h-6 min-w-8",
+    "ml-auto flex h-6 shrink-0 items-center",
     '"contents"',
     "h-(--sidebar-card-height)",
     '"h-10 items-start" : "h-5 items-center"',

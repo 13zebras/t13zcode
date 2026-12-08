@@ -23,7 +23,6 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import * as SourceControlSignIn from "../sourceControl/SourceControlSignIn.ts";
-import { BUILT_IN_SOURCE_CONTROL_DRIVER_LIST } from "../sourceControl/sourceControlDefinitions.ts";
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (it) => {
   it.effect("analytics reads no config or identity and starts no queue, timer or request", () =>
@@ -134,13 +133,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (
   it.effect("the server never uses its GitHub login to check or star a repository", () =>
     Effect.gen(function* () {
       const calls: Array<string> = [];
-      const github = BUILT_IN_SOURCE_CONTROL_DRIVER_LIST.find(({ kind }) => kind === "github");
-      assert.isDefined(github);
-      const layerDrivers = Layer.succeed(BuiltInDrivers.SourceControlDrivers, [
-        {
-          driver: { kind: github.kind, definition: github.definition },
-          instance: {
-            ...fakeSourceControlDriverInstance(github.kind),
+      const layerDrivers = Layer.succeed(
+        BuiltInDrivers.SourceControlDrivers,
+        BuiltInDrivers.fromInstances([
+          {
+            ...fakeSourceControlDriverInstance("github"),
             isRepositoryStarred: (_host, repository) =>
               Effect.sync(() => {
                 calls.push(`starred ${repository}`);
@@ -152,8 +149,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (
                 return true;
               }),
           },
-        },
-      ]);
+        ]),
+      );
       const input = {
         provider: SourceControlProviderKind.make("github"),
         host: "github.com",

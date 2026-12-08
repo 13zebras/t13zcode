@@ -8,6 +8,7 @@ import * as SourceControlRateLimit from "@t3tools/source-control-core/server/Sou
 import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
 import { fakeSourceControlDriverInstance } from "@t3tools/source-control-testing/fakeSourceControlDriver";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+import { forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -78,7 +79,7 @@ it.effect(
         drivers.kinds,
         sourceControlDefinitions.definitions
           .map(({ kind }) => kind)
-          .filter((kind) => kind !== "tanstack-source"),
+          .filter((kind) => kind !== "tanstack-source" && forkKeepsSourceControlHost(kind)),
       );
       assert.deepStrictEqual(drivers.loaded(), []);
       assert.strictEqual(yield* drivers.get(kind("tanstack-source")), null);
