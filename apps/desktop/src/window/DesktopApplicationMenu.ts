@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema";
 
 import type { DesktopUpdateChannel } from "@t3tools/contracts";
 import { forkIdentity } from "@t3tools/shared/fork/identity";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
@@ -366,11 +367,15 @@ export const make = Effect.gen(function* () {
             accelerator: environment.platform === "darwin" ? "Alt+Command+I" : "Ctrl+Shift+I",
             click: mainContentsClick("toggleDevTools"),
           },
-          {
-            label: m(msg("Use Custom Frontend…")),
-            click: () => runMenuEffect("use-custom-frontend", chooseFrontend),
-          },
-          ...(source
+          ...(forkPolicy.customFrontend
+            ? [
+                {
+                  label: m(msg("Use Custom Frontend…")),
+                  click: () => runMenuEffect("use-custom-frontend", chooseFrontend),
+                },
+              ]
+            : []),
+          ...(forkPolicy.customFrontend && source
             ? [
                 { label: source.replaceAll("&", "&&"), enabled: false },
                 ...(!active

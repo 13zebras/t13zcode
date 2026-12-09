@@ -26,6 +26,11 @@ vi.mock("electron", () => ({
   protocol: { handle: handleMock, unhandle: unhandleMock },
 }));
 
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
+);
+
 import * as ElectronProtocol from "./ElectronProtocol.ts";
 import * as DesktopCustomFrontend from "../app/DesktopCustomFrontend.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";

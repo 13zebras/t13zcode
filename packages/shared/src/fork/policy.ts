@@ -74,6 +74,12 @@ const policy = {
   voice: false,
   /** Snap Shot, the desktop's global shortcut that captures a window into the composer. */
   snapShot: false,
+  /**
+   * "Use Custom Frontend…" in the desktop View menu: loading the app's UI from a dev server on
+   * another address or from a build folder. Off, the menu items are missing and a saved choice is
+   * never loaded, so the window always shows the bundled frontend.
+   */
+  customFrontend: false,
   /** The Device panel, device settings, device hosts and agent device access. */
   devices: false,
   /** The Issues page and panels, Linear and Jira trackers, and Triage. */

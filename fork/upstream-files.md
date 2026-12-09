@@ -56,7 +56,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/mobile/src/features/settings/environment-maintenance.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `packages/ssh/src/tunnel.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `scripts/apply-web-brand-assets.ts`: Packaged web client takes the fork's favicons and app icons (13Z-862)
-- `apps/desktop/src/window/DesktopApplicationMenu.ts`: Check for Updates dialogs name the app from identity (13Z-862)
+- `apps/desktop/src/window/DesktopApplicationMenu.ts`: Check for Updates dialogs name the app from identity; the View menu's custom frontend items behind `forkPolicy.customFrontend` (13Z-862, 2026-12-09)
 - `apps/web/src/branding.ts`: Web app name from identity (13Z-862)
 - `apps/web/vite.config.ts`: Page title stamped at build time from identity (13Z-862)
 - `apps/web/src/components/T3Wordmark.tsx`: Re-exports the fork's "t13z" mark (13Z-862)
@@ -106,9 +106,9 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/environment/RemoteOpenTargets.ts`: Finds no remote open targets (runs no `tailscale`) without `forkPolicy.networkAccess` (`forkFindsRemoteOpenTargets`) (13Z-893)
 - `apps/server/src/auth/McpOAuth.ts`: Outside MCP agents cannot register or sign in behind `forkPolicy.mcpForOtherApps`; approval codes refused when presented (13Z-874)
 - `apps/server/src/mcp/McpHttpServer.ts`: Outside MCP agent requests get 403 behind `forkPolicy.mcpForOtherApps`; tools of switched-off features unregistered and descriptions name t13z Code (`withForkAgentTools`, `forkAppName`) (13Z-874, 13Z-878)
-- `apps/server/src/auth/EnvironmentAuth.ts`: Loopback pairing links allowed; sessions and links from other devices and T3 Connect refused; start-up revocation only under a managed-policy file (13Z-874)
+- `apps/server/src/auth/EnvironmentAuth.ts`: Loopback pairing links allowed; sessions and links from other devices and T3 Connect refused; start-up revocation only under a managed-policy file; `issuePairingCredential` takes the link base URL after upstream's `proofKeyThumbprint` argument (13Z-874)
 - `apps/server/src/auth/ServerSecretStore.ts`: Reads of the stored T3 Connect link go through `withoutForkConnectSecrets`, which finds nothing behind the switches (13Z-874)
-- `apps/server/src/auth/http.ts`: Pairing link requests pass the address they reached, so a loopback one pairs a browser on this Mac (13Z-874)
+- `apps/server/src/auth/http.ts`: Pairing link requests pass the address they reached, so a loopback one pairs a browser on this Mac; passed after upstream's session-key thumbprint argument (13Z-874)
 - `apps/server/src/cli/pair.ts`: `t3 pair` passes its base URL, so a loopback link is allowed (13Z-874)
 - `apps/server/src/cloud/CloudLink.ts`: Unlinks at start only under a managed-policy file, never because of a fork switch (13Z-874)
 - `apps/server/src/cloud/npmRelease.ts`: Track lookups refused behind `forkPolicy.updateTrackSwitch` (13Z-874)
@@ -117,7 +117,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/desktop/src/settings/DesktopAppSettings.ts`: Network access, Tailscale Serve and update track read as off behind their switches; saves keep stored values (13Z-874)
 - `apps/desktop/src/updates/DesktopUpdates.ts`: Another update track refused behind `forkPolicy.updateTrackSwitch` (13Z-874); differential downloads off behind `forkPolicy.differentialUpdates`
 - `apps/desktop/src/ipc/DesktopIpcHandlers.ts`: SSH handlers behind `forkPolicy.remoteEnvironments`; Snap Shot handlers behind `forkPolicy.snapShot`; Apple Speech and audio-service handlers behind `forkPolicy.voice` (13Z-874, 13Z-876)
-- `apps/web/src/cloud/publicConfig.ts`: `hasCloudPublicConfig` is false behind `forkPolicy.cloudSignIn` (13Z-874)
+- `apps/web/src/cloud/publicConfig.ts`: `hasCloudPublicConfig(config)` is false behind `forkPolicy.cloudSignIn` (13Z-874)
 - `apps/web/src/components/CommandPalette.tsx`: Action items filtered through `forkShowsPaletteItem`; host keywords from `forkSourceControlDefinitions`; mute/unmute from `useForkSoundPaletteItem` in `fork/SoundControls.tsx` (13Z-874, 13Z-877, 13Z-912)
 - `apps/web/src/components/settings/AuthorizedClientsSettings.tsx`: Use in another app behind its switch; without network access, Create link shares only URLs on this Mac (13Z-874)
 - `apps/web/src/components/settings/ConnectionsSettings.tsx`: Network access, endpoint, Tailscale rows and Add environment behind their switches (13Z-874)
@@ -319,3 +319,6 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!fork/*' ':!*
 ```
 
 `node scripts/fork/merge-upstream.ts report --from <old upstream commit> --to <new upstream commit>` runs this check, and the workflow check under [Inherited workflows](FORK.md#inherited-workflows), along with the rest of [Keeping up with upstream](FORK.md#keeping-up-with-upstream).
+
+- `apps/desktop/src/app/DesktopCustomFrontend.ts`: `start` opens no saved custom frontend while `forkPolicy.customFrontend` is off, so the window shows the bundled frontend (custom frontend off, 2026-12-09)
+- `apps/desktop/src/electron/ElectronProtocol.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (custom frontend off, 2026-12-09)

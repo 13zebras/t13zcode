@@ -8,6 +8,7 @@ import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import { msg } from "gt-i18n";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { openDevFrontend, type ProxySource } from "../electron/FrontendServer.ts";
@@ -131,6 +132,7 @@ const make = Effect.gen(function* () {
   });
 
   const start = Effect.gen(function* () {
+    if (!forkPolicy.customFrontend) return;
     const saved = (yield* settings.get).customFrontend;
     if (!saved) return;
     const next = yield* open(saved);
