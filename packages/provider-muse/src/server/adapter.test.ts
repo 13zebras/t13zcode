@@ -1,3 +1,4 @@
+import { forkAppName } from "@t3tools/shared/fork/agentText";
 import { vi } from "vite-plus/test";
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -418,7 +419,10 @@ describe("MuseAdapterV2", () => {
         });
         const turn = yield* fake.takeCall("turn/start");
         assert.match(JSON.stringify(turn.params.input), /t3_feedback/);
-        assert.equal(JSON.stringify(turn.params.input).includes("## T3 Code browser"), browser);
+        assert.equal(
+          JSON.stringify(turn.params.input).includes(forkAppName("## T3 Code browser")),
+          browser,
+        );
       }
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );

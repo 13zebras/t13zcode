@@ -1,3 +1,4 @@
+import { forkAppName } from "@t3tools/shared/fork/agentText";
 import { assert, describe, it } from "@effect/vitest";
 
 import {
@@ -11,8 +12,8 @@ import {
 
 describe("T3 device instructions", () => {
   it.each([
-    ["device", "## T3 Code devices"],
-    ["browser", "## T3 Code browser"],
+    ["device", forkAppName("## T3 Code devices")],
+    ["browser", forkAppName("## T3 Code browser")],
   ] as const)(
     "reach OpenCode and Cursor only when the session holds %s access",
     (tool, heading) => {
@@ -97,7 +98,7 @@ describe("T3 device instructions", () => {
         state: next,
         previousState: state,
       });
-      assert.equal(text.includes("## T3 Code browser"), hasBrowserTools);
+      assert.equal(text.includes(forkAppName("## T3 Code browser")), hasBrowserTools);
       assert.equal(
         t3AcpPromptWithInstructions({ prompt: "Again.", state: next, previousState: next }),
         "Again.",
@@ -108,7 +109,7 @@ describe("T3 device instructions", () => {
           state,
           previousState: { ...state, hasBrowserTools: true },
         }),
-        "## T3 Code browser",
+        forkAppName("## T3 Code browser"),
       );
     }
     assert.include(withDevices, T3_CODE_DEVICE_TOOL_INSTRUCTIONS);
@@ -116,7 +117,10 @@ describe("T3 device instructions", () => {
       t3AcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
       "Again.",
     );
-    assert.notInclude(t3AcpPromptWithInstructions({ prompt: "Hi.", state }), "## T3 Code devices");
+    assert.notInclude(
+      t3AcpPromptWithInstructions({ prompt: "Hi.", state }),
+      forkAppName("## T3 Code devices"),
+    );
     const withProxy = t3AcpPromptWithInstructions({
       prompt: "Render a chart.",
       state: { ...state, toolExposure: "deferred-proxy" },

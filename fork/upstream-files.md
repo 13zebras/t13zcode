@@ -322,3 +322,6 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!fork/*' ':!*
 
 - `apps/desktop/src/app/DesktopCustomFrontend.ts`: `start` opens no saved custom frontend while `forkPolicy.customFrontend` is off, so the window shows the bundled frontend (custom frontend off, 2026-12-09)
 - `apps/desktop/src/electron/ElectronProtocol.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (custom frontend off, 2026-12-09)
+- `packages/provider-core/src/server/orchestrationInstructions.test.ts`: The browser and device headings in assertions go through `forkAppName`, since the instructions call the app t13z Code (13Z-878, 2026-12-09)
+- `packages/provider-pi/src/server/mcpExtensionSource.test.ts`: The browser heading in assertions goes through `forkAppName` (13Z-878, 2026-12-09)
+- `packages/provider-muse/src/server/adapter.test.ts`: The browser heading in assertions goes through `forkAppName` (13Z-878, 2026-12-09)
