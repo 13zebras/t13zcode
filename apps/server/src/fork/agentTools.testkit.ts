@@ -155,6 +155,7 @@ export const injectedInstructions = () => [
     state: {
       interactionMode: "default",
       hasT3Mcp: true,
+      hasBrowserTools: true,
       hasDeviceTools: false,
       toolExposure: "deferred-proxy",
     },
