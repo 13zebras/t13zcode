@@ -325,3 +325,4 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!fork/*' ':!*
 - `packages/provider-core/src/server/orchestrationInstructions.test.ts`: The browser and device headings in assertions go through `forkAppName`, since the instructions call the app t13z Code (13Z-878, 2026-12-09)
 - `packages/provider-pi/src/server/mcpExtensionSource.test.ts`: The browser heading in assertions goes through `forkAppName` (13Z-878, 2026-12-09)
 - `packages/provider-muse/src/server/adapter.test.ts`: The browser heading in assertions goes through `forkAppName` (13Z-878, 2026-12-09)
+- `apps/server/src/vcs/GitVcsDriver.ts`: `restoreCheckpoint` recreates the workspace folder before upstream's case-insensitive second `ls-files --deleted` pass, since a restore that empties a nested folder removes it and git then exits 128 (13Z-878, 2026-12-09)
