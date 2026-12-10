@@ -1262,6 +1262,9 @@ describe("sidebar thread group collapse", () => {
           : window.localStorage.setItem(key, previous),
       );
     }
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     window.localStorage.removeItem("t3code:sidebar:collapsed-groups");
     window.localStorage.setItem("t3code:sidebar:snoozed-expanded", "true");
 

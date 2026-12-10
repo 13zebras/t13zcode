@@ -17,6 +17,9 @@ import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/pro
 import { installChatRouteCommands } from "./chatRouteCommands";
 import * as dispatcher from "./dispatcher";
 
+// The project filter belongs to upstream's sidebar. The fork's default folder sidebar has none.
+const UPSTREAM_SIDEBAR_SETTINGS = { ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: false };
+
 function project(id: string): Project {
   return {
     id: ProjectId.make(id),
@@ -79,7 +82,7 @@ describe("new thread commands", () => {
   it("starts in the project the sidebar is filtered to without opening the picker", () => {
     using _settings = vi
       .spyOn(settings, "getClientSettings")
-      .mockReturnValue(DEFAULT_CLIENT_SETTINGS);
+      .mockReturnValue(UPSTREAM_SIDEBAR_SETTINGS);
     using _projects = vi
       .spyOn(entities, "readProjects")
       .mockReturnValue([project("active"), project("idle")]);

@@ -200,6 +200,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: Issue badge behind `forkPolicy.issues`; both Settle buttons carry `data-fork-settle-button`; two-line folder rows draw the 13Z-880 second line behind `forkPolicy.threadRowDetails` (13Z-875, 13Z-880)
 - `apps/web/src/components/sidebar/sidebarRowLayout.ts`: `resolveSidebarRowLayout` wraps upstream's via `forkRowLayout`, dropping the Linked issues item while `forkPolicy.issues` is off; `isDefaultSidebarRowLayout` compares against that default (13Z-875, 13Z-880)
 - `apps/web/src/components/Sidebar.browser.test.tsx`: Starts from upstream's sidebar defaults (Boring sidebar and two-line rows off), not the fork's (13Z-880)
+- `apps/web/src/shortcuts/chatRouteCommands.test.ts`: The project-filter test turns the Boring sidebar off, since the folder sidebar has no project filter (13Z-880)
 - `apps/web/src/components/sidebar/SidebarChrome.tsx`: Pull requests link behind `forkAllowsRoute` together with upstream's `hiddenEntries` check; logo is the text "t13z Code"; footer shows `ForkSoundControls` (`fork/SoundControls.tsx`) after Usage (13Z-875, 13Z-912)
 - `apps/web/src/components/settings/SourceControlSettings.tsx`: Issue tracker section behind `forkShowsSettingsSection` (13Z-875)
 - `apps/web/src/lib/openPullRequestLink.ts`: Pull request links open in the browser instead of the app behind `forkPolicy.pullRequestPages` (13Z-875)
