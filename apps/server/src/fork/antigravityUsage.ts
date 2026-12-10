@@ -17,6 +17,14 @@ const UPDATE_MESSAGE = `Update Antigravity to ${MIN_VERSION} or newer to see lim
 const SIGN_IN_MESSAGE = "Run agy in a terminal and sign in to see Antigravity limits.";
 const FAILED_MESSAGE = "Could not read Antigravity limits. Refresh provider status to retry.";
 
+// Shorter names for the rows agy reports; any other row keeps upstream's label.
+const FORK_LABELS: Record<string, string> = {
+  "Gemini Models · 5-hour": "Gemini 5 hour",
+  "Gemini Models · Weekly": "Gemini weekly",
+  "Claude and GPT models · 5-hour": "Claude/GPT 5 hour",
+  "Claude and GPT models · Weekly": "Claude/GPT weekly",
+};
+
 /**
  * Upstream copies the instance's token into a private home and fakes an SSH session so `agy usage`
  * reads that copy. The fork runs `agy usage --json` exactly as a terminal does: the owner's own
@@ -57,7 +65,13 @@ export const makeAntigravityUsageProbe = Effect.fn("makeForkAntigravityUsageProb
       ],
       { concurrency: "unbounded" },
     );
-    if (Number(exitCode) === 0) return antigravityUsageOutputToLimits(stdout.text, checkedAt);
+    if (Number(exitCode) === 0) {
+      const limits = antigravityUsageOutputToLimits(stdout.text, checkedAt);
+      return {
+        ...limits,
+        windows: limits.windows.map((w) => ({ ...w, label: FORK_LABELS[w.label] ?? w.label })),
+      };
+    }
     if (/please sign in|not logged in/i.test(stderr.text)) {
       return makeUnavailableUsageLimits({
         checkedAt,

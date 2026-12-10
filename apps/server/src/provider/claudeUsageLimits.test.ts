@@ -47,7 +47,7 @@ describe("claudeUsageResponseToLimits", () => {
           {
             id: "seven_day",
             kind: "weekly",
-            label: "Weekly",
+            label: "Claude weekly",
             usedPercent: 18.4,
             windowDurationMins: 10080,
             resetsAt: "2026-07-24T08:59:00.000Z",
@@ -55,7 +55,7 @@ describe("claudeUsageResponseToLimits", () => {
           {
             id: "seven_day_fable",
             kind: "weekly",
-            label: "Weekly · Fable",
+            label: "Fable weekly",
             usedPercent: 73,
             windowDurationMins: 10080,
             resetsAt: "2026-07-24T08:59:00.000Z",
@@ -142,7 +142,7 @@ describe("claudeRateLimitEventToUpdate", () => {
         {
           id: "seven_day",
           kind: "weekly",
-          label: "Weekly",
+          label: "Claude weekly",
           usedPercent: 85,
           windowDurationMins: 10080,
           resetsAt: "2026-07-14T03:33:20.000Z",

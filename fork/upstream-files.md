@@ -99,6 +99,8 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/provider/Drivers/AntigravityDriver.ts`: Imports `makeAntigravityUsageProbe` from `fork/antigravityUsage.ts`, which runs plain `agy usage --json` (Antigravity usage from plain agy, 2026-12-03)
 - `apps/server/src/provider/Drivers/AntigravityRuntimeHealth.test.ts`: The harness gives the instance system dirs on PATH and its own HOME, because upstream also looks in `~/.local/bin` and an `agy` installed on this machine would stand in for the one under test
 - `apps/server/src/provider/antigravityUsageLimits.ts`: `antigravityUsageOutputToLimits` is exported so the fork probe reuses its parser (Antigravity usage from plain agy, 2026-12-03)
+- `apps/server/src/provider/claudeUsageLimits.ts`: Weekly rows are labelled "Claude weekly" and "<model> weekly" instead of "Weekly" and "Weekly · <model>" (Usage labels, 2026-12-10)
+- `apps/server/src/provider/claudeUsageLimits.test.ts`: Expects the fork's weekly labels (Usage labels, 2026-12-10)
 - `packages/provider-muse/src/server/usage.test.ts`: Mocks `forkPolicy.providerTelemetry` on, so upstream's tests cover the exact Muse environment (13Z-872)
 - `apps/server/src/policy/managedLimits.ts`: No remote clients without `forkPolicy.networkAccess`; T3 Connect behind `forkPolicy.cloudSignIn`; Tailscale Serve behind `forkPolicy.tailscaleServe`; start-up Serve cleanup reads the policy file alone (13Z-874)
 - `apps/server/src/serverSettings.ts`: Every settings value passes through `withForkFeatureSettings`; text-generation fallback checks `withForkDriverCheck` (13Z-874, 13Z-877)

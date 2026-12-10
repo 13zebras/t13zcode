@@ -72,7 +72,7 @@ describe("fork Antigravity usage limits", () => {
           });
           expect(limits.unavailable).toBeUndefined();
           expect(limits.windows).toMatchObject([
-            { id: "gemini-5h", kind: "session", usedPercent: 75 },
+            { id: "gemini-5h", kind: "session", label: "Gemini 5 hour", usedPercent: 75 },
           ]);
         }).pipe(Effect.scoped),
     );
