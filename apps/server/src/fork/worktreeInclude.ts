@@ -190,8 +190,8 @@ const mtimeOf = (target: string) =>
   });
 
 /**
- * A reused pool slot keeps its old `node_modules`, so it is replaced when the main checkout's
- * install is newer than the slot's (by `node_modules/.modules.yaml`) or the slot has none.
+ * A reused worktree keeps its old `node_modules`, so it is replaced when the main checkout's
+ * install is newer than the worktree's (by `node_modules/.modules.yaml`) or the worktree has none.
  */
 const nodeModulesStale = Effect.fnUntraced(function* (mainCheckout: string, worktree: string) {
   const path = yield* Path.Path;

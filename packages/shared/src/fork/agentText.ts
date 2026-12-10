@@ -32,9 +32,9 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
 const UPSTREAM_APP_NAME = /\bT3 Code\b/g;
 const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;
 
-const WORKTREE_POOL_ANCHOR = "Shell worktrees don't bind it";
-const WORKTREE_POOL_BULLET =
-  '- Your own worktree: `t3_worktree_handoff` moves this thread into a pooled worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: it skips t13z Code\'s worktree pool and leaves the thread unbound.';
+const WORKTREE_ANCHOR = "Shell worktrees don't bind it";
+const WORKTREE_BULLET =
+  '- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: t13z Code neither sets up nor cleans up such a worktree, and it leaves the thread unbound.';
 
 const WORKTREE_REPORT_SECTION =
   "### Finishing work in a worktree\n\nIn a worktree thread, the user runs things from your worktree. Once the work is done, your final reply always ends with this block, holding the worktree's absolute path:\n\n```bash\ncd /absolute/path/to/worktree\n```";
@@ -58,25 +58,22 @@ export const forkAgentText = (text: string) =>
     ),
   );
 
-/** Upstream orchestration sections after fork text cuts/renames, plus the worktree pool bullet and the worktree report section. */
+/** Upstream orchestration sections after fork text cuts/renames, plus the worktree bullet and the worktree report section. */
 export const forkOrchestrationSections = (
   sections: ReadonlyArray<string>,
-  pool: boolean = forkPolicy.worktreePool,
 ): ReadonlyArray<string> => {
-  const renamed = sections.map(forkAgentText);
-  if (!pool) return renamed;
   let inserted = false;
-  const withPool = renamed.map((section) => {
-    if (inserted || !section.includes(WORKTREE_POOL_ANCHOR)) return section;
+  const withBullet = sections.map(forkAgentText).map((section) => {
+    if (inserted || !section.includes(WORKTREE_ANCHOR)) return section;
     const lines = section.split("\n");
-    const anchorIndex = lines.findIndex((line) => line.includes(WORKTREE_POOL_ANCHOR));
+    const anchorIndex = lines.findIndex((line) => line.includes(WORKTREE_ANCHOR));
     if (anchorIndex === -1) return section;
     inserted = true;
     return [
       ...lines.slice(0, anchorIndex + 1),
-      WORKTREE_POOL_BULLET,
+      WORKTREE_BULLET,
       ...lines.slice(anchorIndex + 1),
     ].join("\n");
   });
-  return [...withPool, WORKTREE_REPORT_SECTION];
+  return [...withBullet, WORKTREE_REPORT_SECTION];
 };

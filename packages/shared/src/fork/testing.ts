@@ -36,14 +36,3 @@ export function withUpstreamAgentText(agentTextModule: unknown) {
     forkOrchestrationSections: sectionsAsWritten,
   };
 }
-
-/**
- * The fork's switches with the worktree pool off, for upstream tests of worktree creation and
- * removal, which expect a one-off folder per worktree:
- * `vi.mock("@t3tools/shared/fork/policy", async (load) =>
- * (await import("@t3tools/shared/fork/testing")).withoutWorktreePool(await load()))`.
- */
-export function withoutWorktreePool(policyModule: unknown) {
-  const { forkPolicy } = policyModule as { readonly forkPolicy: object };
-  return { ...(policyModule as object), forkPolicy: { ...forkPolicy, worktreePool: false } };
-}

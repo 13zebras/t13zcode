@@ -120,13 +120,6 @@ const policy = {
    * nightly upstream merge still runs on a night the Mac slept through 03:00.
    */
   skipMissedScheduledRuns: false,
-  /**
-   * The worktree pool: up to five fixed folders per project (`<worktrees>/<project>/1` to `5`)
-   * that new worktree threads take turns using, so dependencies and build caches stay warm.
-   * Cleanup parks a slot instead of deleting it. Off, every worktree is a one-off folder and
-   * existing slot folders are removed like any other worktree (fork/FORK.md, "Worktree pool").
-   */
-  worktreePool: true,
 
   // Look
 

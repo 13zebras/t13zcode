@@ -93,7 +93,7 @@ it.effect("describes no removed tool in tool descriptions or injected instructio
   }),
 );
 
-it("inserts the worktree pool bullet once directly after the anchor in injected orchestration sections", () => {
+it("inserts the worktree bullet once directly after the anchor in injected orchestration sections", () => {
   const anchor = "Shell worktrees don't bind it";
   const bulletPrefix = "- Your own worktree:";
   const entriesWithAnchor = injectedInstructions().filter((text) => text.includes(anchor));

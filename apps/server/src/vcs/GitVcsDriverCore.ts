@@ -66,7 +66,6 @@ import {
 import { makeWorktreeCheckoutCache } from "./worktreeCheckoutCache.ts";
 import { WORKTREE_REMOVE_TIMEOUT_MS } from "./worktreeRemoval.ts";
 import { removeWorktreeCompletely } from "../fork/worktreeRemoval.ts";
-import * as WorktreePool from "../fork/worktreePool.ts";
 import * as WorktreeInclude from "../fork/worktreeInclude.ts";
 import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
 import {
@@ -8775,7 +8774,6 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     }
   });
 
-  const forkPool = WorktreePool.forDriver(fileSystem, path, execute);
   const forkInclude = yield* WorktreeInclude.forDriver(fileSystem, path, execute);
   const createWorktree = Effect.fn("createWorktree")(function* (
     input: VcsCreateWorktreeInput,
@@ -8909,17 +8907,9 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       { concurrency: "unbounded" },
     );
     const checkoutWorkers = configuredCheckoutWorkers ?? "0";
-    const poolSlot =
-      input.path == null && sparsePatterns === null
-        ? yield* forkPool.claim(path.dirname(worktreePath), yield* resolveCommonDir)
-        : null;
-    if (poolSlot !== null) worktreePath = poolSlot.path;
     // The cache clones a full checkout, so a sparse worktree uses Git's own checkout.
     const fastCheckout =
-      checkoutCache !== undefined &&
-      options?.fastCheckout === true &&
-      sparsePatterns === null &&
-      poolSlot === null;
+      checkoutCache !== undefined && options?.fastCheckout === true && sparsePatterns === null;
     const cacheGeneration = fastCheckout ? yield* checkoutCache.currentGeneration : 0;
     const stockCheckout = executeGitWithStableDiagnostics(
       "GitVcsDriver.createWorktree",
@@ -8993,9 +8983,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
               lockReason,
             })
             .pipe(Effect.flatMap((cloned) => (cloned ? Effect.void : stockCheckout)))
-        : poolSlot !== null
-          ? forkPool.checkOut(poolSlot, checkoutRef, stockCheckout)
-          : stockCheckout
+        : stockCheckout
     ).pipe(
       Effect.andThen(sparseCheckout),
       Effect.andThen(
@@ -9613,10 +9601,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     if (result.exitCode === 0) {
       // Git for Windows reports success without removing NTFS junctions or their parent directories.
       // Log leftover cleanup failures: Git already unregistered the worktree, so removal cannot be retried.
-      if (
-        !(yield* forkPool.isSlot([worktreesDir], target)) &&
-        (yield* fileSystem.exists(target).pipe(Effect.orElseSucceed(() => false)))
-      ) {
+      if (yield* fileSystem.exists(target).pipe(Effect.orElseSucceed(() => false))) {
         const removed = yield* removeLeftoverLinks(target).pipe(
           Effect.catch((error) =>
             Effect.logWarning("GitVcsDriver.removeWorktree: failed to delete leftover links", {

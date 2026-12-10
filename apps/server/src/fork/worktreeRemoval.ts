@@ -11,13 +11,27 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { removeEmptyDirectory } from "../vcs/removeEmptyDirectory.ts";
 import { removeLinkedWorktree } from "../vcs/worktreeRemoval.ts";
-import { giveBackSlot, isSlot, realLocation } from "./worktreePool.ts";
 
 // Tries after the first. At the default wait they span about eight seconds.
 const RETRIES = 5;
 const DEFAULT_WAIT = Schedule.exponential("250 millis");
 const LEFT_SHOWN = 10;
 const isGitCommandError = Schema.is(GitCommandError);
+
+/** A missing folder resolves through its nearest existing parent, as git does. */
+const realLocation: (
+  target: string,
+) => Effect.Effect<string, never, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(
+  function* (target) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const real = yield* fs.realPath(target).pipe(Effect.option);
+    if (Option.isSome(real)) return real.value;
+    const parent = path.dirname(target);
+    if (parent === target) return target;
+    return path.join(yield* realLocation(parent), path.basename(target));
+  },
+);
 
 /**
  * A folder whose `.git` file names a record under `recordsDir` that no longer exists: what a
@@ -55,15 +69,13 @@ export interface RemoveWorktreeInput<A, E, R> {
   readonly worktreesRoots: ReadonlyArray<string>;
   /** The wait between tries. */
   readonly wait?: Schedule.Schedule<unknown>;
-  /** A given-back pool slot stays claimed until the caller frees it (`moveThreadsOffSlot`). */
-  readonly keepSlotClaimed?: boolean;
 }
 
 /**
  * Removes a worktree inside `worktreesRoots`, folder and git record. A delete that stops partway
  * is tried again without upstream's checks, which already passed. It is never more eager than
- * upstream: what upstream refuses without force, this refuses too. A worktree pool slot is given
- * back instead of removed. See fork/FORK.md, "Removing worktrees completely" and "Worktree pool".
+ * upstream: what upstream refuses without force, this refuses too. See fork/FORK.md, "Removing
+ * worktrees completely".
  */
 export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWorktreeCompletely")(
   function* <A, E, R>(input: RemoveWorktreeInput<A, E, R>) {
@@ -203,17 +215,6 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
     let result: A;
     if (!folderExists) {
       if (Option.isSome(record)) yield* dropRecord(record.value);
-      result = yield* prune;
-    } else if (Option.isSome(record) && gitEntry !== null && (yield* isSlot(roots, worktreePath))) {
-      yield* refuseIfLocked(record.value);
-      yield* giveBackSlot({
-        operation: input.operation,
-        slot: worktreePath,
-        record: record.value,
-        force: input.force,
-        execute: input.execute,
-        markFree: input.keepSlotClaimed !== true,
-      });
       result = yield* prune;
     } else if (Option.isSome(record) && gitEntry !== null) {
       const isDeleteFailure = (error: unknown) =>
