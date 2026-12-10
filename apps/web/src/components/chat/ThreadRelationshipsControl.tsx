@@ -1137,8 +1137,8 @@ export function ThreadRelationshipsPanel(props: {
           headingId="thread-details-lineage-heading"
           title={
             runningCount > 0
-              ? gt`Lineage · ${{ runningCount }} running`
-              : gt({ context: "thread details section: parent and child agents" })`Lineage`
+              ? gt`Agents · ${{ runningCount }} running`
+              : gt({ context: "thread details section: parent and child agents" })`Agents`
           }
           // A lone "Previous agents" row names itself; the heading returns for status or actions.
           showHeading={
