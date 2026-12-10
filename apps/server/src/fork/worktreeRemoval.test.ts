@@ -100,7 +100,9 @@ const fixture = Effect.fn(function* () {
 
   /**
    * Stands in for Finder writing `.DS_Store` while a tree is deleted: the first `faults` deletes
-   * of the worktree folder delete it, then a file reappears and the delete fails.
+   * of the worktree folder delete it, then a file reappears and the delete fails. Upstream's
+   * removal deletes the contents in a child process, so it also gets a file written in right after
+   * its `.git` file goes, which keeps the folder from being emptied.
    */
   const writerDuringDelete = (worktree: string, faults: number) => {
     let left = faults;
@@ -108,7 +110,7 @@ const fixture = Effect.fn(function* () {
       ...fs,
       remove: (target, options) =>
         Effect.suspend(() =>
-          target === worktree && left > 0
+          target === path.join(worktree, ".git") && left > 0
             ? Effect.gen(function* () {
                 left--;
                 yield* fs.remove(target, options);
@@ -116,15 +118,27 @@ const fixture = Effect.fn(function* () {
                   recursive: true,
                 });
                 yield* fs.writeFileString(path.join(worktree, "node_modules/.pnpm/.DS_Store"), "");
-                return yield* PlatformError.systemError({
-                  _tag: "Unknown",
-                  module: "FileSystem",
-                  method: "remove",
-                  description: "ENOTEMPTY: directory not empty",
-                  pathOrDescriptor: target,
-                });
               })
-            : fs.remove(target, options),
+            : target === worktree && left > 0
+              ? Effect.gen(function* () {
+                  left--;
+                  yield* fs.remove(target, options);
+                  yield* fs.makeDirectory(path.join(worktree, "node_modules/.pnpm"), {
+                    recursive: true,
+                  });
+                  yield* fs.writeFileString(
+                    path.join(worktree, "node_modules/.pnpm/.DS_Store"),
+                    "",
+                  );
+                  return yield* PlatformError.systemError({
+                    _tag: "Unknown",
+                    module: "FileSystem",
+                    method: "remove",
+                    description: "ENOTEMPTY: directory not empty",
+                    pathOrDescriptor: target,
+                  });
+                })
+              : fs.remove(target, options),
         ),
     });
   };

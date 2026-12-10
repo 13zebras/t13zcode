@@ -99,6 +99,7 @@ const layerHostPower = Layer.effect(
  * can wait for a poll that decided not to fetch instead of sleeping.
  */
 function layerFor(fetches: Queue.Queue<void>, decisions: Queue.Queue<boolean>) {
+  let reads = 0;
   const policy = Layer.effect(
     BackgroundPolicy.BackgroundPolicy,
     Effect.gen(function* () {
@@ -120,7 +121,8 @@ function layerFor(fetches: Queue.Queue<void>, decisions: Queue.Queue<boolean>) {
     headPath: () => Effect.succeed(null),
     readStatusPoll: (_cwd, _branch, refreshUpstream) =>
       (refreshUpstream ? Queue.offer(fetches, undefined) : Effect.void).pipe(Effect.as(null)),
-    remoteStatus: () => Effect.succeed(remoteStatus),
+    // A status that changes on every read keeps upstream's idle back-off from skipping polls.
+    remoteStatus: () => Effect.sync(() => ({ ...remoteStatus, aheadCount: (reads += 1) })),
     upstreamDivergence: () => Effect.succeed(null),
     readStatusRefreshRefs: () => Effect.succeed("refs"),
     invalidateLocalStatus: () => Effect.void,
