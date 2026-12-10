@@ -54,12 +54,12 @@ export interface ThreadDetailsUsageInput {
   readonly contextWindow: ContextWindowSnapshot | null;
 }
 
-export type UsageTone = "error" | "warning" | null;
+export type UsageTone = "error" | "warning" | "success" | null;
 
 function limitTone(left: number): UsageTone {
-  if (left <= 10) return "error";
-  if (left <= 20) return "warning";
-  return null;
+  if (left < 10) return "error";
+  if (left < 30) return "warning";
+  return "success";
 }
 
 /** The selected provider's limit windows. Each row reads as room left and opens the usage page. */
@@ -446,9 +446,11 @@ export function UsageRow({
               ? "text-error-foreground"
               : tone === "warning"
                 ? "text-warning-foreground"
-                : fill === null
-                  ? "text-muted-foreground"
-                  : "text-foreground/80",
+                : tone === "success"
+                  ? "text-success-foreground"
+                  : fill === null
+                    ? "text-muted-foreground"
+                    : "text-foreground/80",
           )}
         >
           {value}
