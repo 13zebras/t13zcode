@@ -61,6 +61,7 @@ import {
   makeAntigravityUserInputResponse,
   normalizeAntigravityToolCall,
 } from "../../provider/acp/AntigravityProtocol.ts";
+import { antigravitySessionSystemPromptAppend } from "../../fork/antigravityUserConfig.ts";
 import { isAntigravitySignInRequiredError } from "../../provider/antigravityAuthSupport.ts";
 import {
   AcpProviderCapabilitiesV2,
@@ -190,7 +191,10 @@ export function makeAntigravityAcpAdapterFlavor(
             ...input,
             ...(profileMcpLogFile === undefined ? {} : { profileMcpLogFile }),
             clientFileReads: true,
-            sessionSystemPromptAppend: PULL_REQUEST_LINKING_INSTRUCTIONS,
+            sessionSystemPromptAppend: antigravitySessionSystemPromptAppend(
+              PULL_REQUEST_LINKING_INSTRUCTIONS,
+              input,
+            ),
           }),
         )
         .pipe(Effect.provideService(Scope.Scope, scope));

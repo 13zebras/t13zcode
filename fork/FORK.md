@@ -347,7 +347,7 @@ Every provider process gets its environment from `mergeProviderInstanceEnvironme
 
 ### Antigravity MCP servers
 
-Upstream links the real `~/.gemini/config/mcp_config.json` into Antigravity's private profile. Any server in that file switches off Antigravity text generation (titles, commit messages), and over ACP the agent lists to the model only the servers t13z Code passes in `session/new`, so the link costs the owner a feature and gives nothing back. With `antigravityUserMcpConfig` off, `fork/antigravityUserConfig.ts` leaves that file out of the files the profile links; skills and rules stay linked. Agents get MCP servers from t13z Code's `mcpServers` setting. To undo, set `antigravityUserMcpConfig` to `true` in `fork/policy.ts`.
+Upstream links the real `~/.gemini/config/mcp_config.json` into Antigravity's private profile. Any server in that file switches off Antigravity text generation (titles, commit messages), so with `antigravityUserMcpConfig` off, `fork/antigravityUserConfig.ts` leaves `config/mcp_config.json` out while linking `config/plugins` alongside skills and rules. Agents get MCP servers from t13z Code's `mcpServers` setting; because `agy acp` cancels session MCP preloads past 5 seconds, `antigravitySessionSystemPromptAppend` names any configured non-`t3-code` MCP servers in Antigravity's `systemPrompt.append` so the model checks `<appDataDir>/mcp/<serverName>/` and retries once via `call_mcp_tool` if a slow server finishes connecting after turn 1 starts. To undo the MCP exclusion, set `antigravityUserMcpConfig` to `true` in `fork/policy.ts`.
 
 ### Antigravity usage limits
 

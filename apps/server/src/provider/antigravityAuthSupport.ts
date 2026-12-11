@@ -19,7 +19,10 @@ import * as AcpErrors from "effect-acp/errors";
 
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
-import { antigravityUserConfigFilesFor } from "../fork/antigravityUserConfig.ts";
+import {
+  antigravityUserConfigDirectories,
+  antigravityUserConfigFilesFor,
+} from "../fork/antigravityUserConfig.ts";
 import {
   antigravityUserSkillDirectories,
   resolveAntigravityUserHome,
@@ -327,6 +330,14 @@ const linkAntigravityUserConfig = Effect.fn("linkAntigravityUserConfig")(functio
   for (const [link, target, type] of [
     [links[0], targets[0], directoryType],
     [links[1], targets[1], directoryType],
+    ...antigravityUserConfigDirectories.map(
+      (segments) =>
+        [
+          path.join(input.profileDirectory, ...segments),
+          path.join(userGemini, ...segments),
+          directoryType,
+        ] as const,
+    ),
     // File symlinks need elevation or Developer Mode on Windows, so config files are copied there.
     ...(input.platform === "win32"
       ? []
