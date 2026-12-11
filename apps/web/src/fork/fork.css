@@ -334,7 +334,35 @@
   --text-3xl: calc(1rem + 6px);
 }
 
-/* The sidebar's Settle buttons (SidebarThreadRow.tsx): a bigger, bolder check that grows on hover. */
+/* The sidebar's Settle buttons (SidebarThreadRow.tsx): dark surface at rest so the check stands
+   out, success green on 10%-tinted black on hover, with a bigger, bolder check that grows. */
+[data-fork-settle-button] {
+  background-color: color-mix(in srgb, var(--sidebar-foreground) 8%, var(--sidebar));
+}
+
+:root.dark [data-fork-settle-button] {
+  background-color: hsl(350 5% 5%);
+}
+
+:is(
+    [data-testid="sidebar-row-folder"],
+    [data-testid="sidebar-row-slim"],
+    [data-testid="sidebar-row-outline"]
+  )
+  [data-fork-settle-button] {
+  margin-right: 0.25rem;
+  padding-inline: 0.375rem;
+}
+
+[data-fork-settle-button]:hover {
+  color: var(--success-foreground);
+  background-color: color-mix(in srgb, var(--success-foreground) 10%, var(--background));
+}
+
+:root.dark [data-fork-settle-button]:hover {
+  background-color: color-mix(in srgb, var(--success-foreground) 10%, #000);
+}
+
 [data-fork-settle-button] svg {
   height: 1rem;
   width: 1rem;
@@ -343,8 +371,6 @@
 
 [data-fork-settle-button]:hover svg {
   transform: scale(1.25);
-  background-color: hsl(240 10% 90% / 0.17);
-  border-radius: 4px;
 }
 
 /* The project icons in the header and the sidebar's folder rows: a faint frame so dark icons show. */

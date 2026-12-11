@@ -26,6 +26,10 @@ import {
   strokeBounds,
   type StrokeGeometry,
 } from "./AnnotationStroke.ts";
+import {
+  FORK_ANNOTATION_COMMENT_MAX_HEIGHT,
+  forkAnnotationStyles,
+} from "../fork/annotationEditor.ts";
 import { previewAnnotationStyles } from "./AnnotationStyles.generated.ts";
 import { pageWorld } from "./PageWorldBridge.ts";
 import { pickElementAtPoint } from "./PickTarget.ts";
@@ -594,7 +598,9 @@ function startAnnotation(
   // Constructed sheets are exempt from the page's CSP style-src; <style> elements are not.
   const themeSheet = new CSSStyleSheet();
   themeSheet.replaceSync(previewAnnotationStyles);
-  shadowRoot.adoptedStyleSheets = [themeSheet];
+  const forkSheet = new CSSStyleSheet();
+  forkSheet.replaceSync(forkAnnotationStyles);
+  shadowRoot.adoptedStyleSheets = [themeSheet, forkSheet];
 
   const root = document.createElement("div");
   root.setAttribute(OVERLAY_ATTRIBUTE, "");
@@ -629,6 +635,7 @@ function startAnnotation(
 
   const editor = document.createElement("div");
   editor.setAttribute(OVERLAY_ATTRIBUTE, "");
+  editor.setAttribute("data-fork-annotation-editor", "");
   editor.className =
     "pointer-events-auto fixed hidden max-h-[calc(100vh-16px)] w-[min(360px,calc(100vw-16px))] flex-col overflow-hidden rounded-xl border border-border bg-popover/96 text-popover-foreground shadow-2xl backdrop-blur-xl";
   editor.style.zIndex = String(CHROME_LAYER_Z_INDEX);
@@ -969,6 +976,7 @@ function startAnnotation(
   editor.append(composerRow, voicePreview, voiceRow);
 
   const stylePanel = document.createElement("div");
+  stylePanel.setAttribute("data-fork-annotation-style-panel", "");
   stylePanel.className =
     "hidden max-h-[min(176px,calc(100vh-180px))] overflow-auto border-t border-border bg-muted/40 px-3";
   editor.appendChild(stylePanel);
@@ -1005,7 +1013,7 @@ function startAnnotation(
   let editorLayoutFrame: number | null = null;
 
   const resizeComment = (): void => {
-    const maxHeight = 96;
+    const maxHeight = FORK_ANNOTATION_COMMENT_MAX_HEIGHT;
     comment.style.height = "auto";
     const nextHeight = Math.min(comment.scrollHeight, maxHeight);
     comment.style.height = `${nextHeight}px`;
@@ -1252,6 +1260,7 @@ function startAnnotation(
   bordersSection.appendChild(createField("Border width", borderWidth));
 
   const dimensions = document.createElement("div");
+  dimensions.setAttribute("data-fork-annotation-dimensions", "");
   dimensions.style.cssText =
     "display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:center";
   const dimensionLabel = document.createElement("div");
