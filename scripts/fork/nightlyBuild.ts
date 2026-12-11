@@ -20,6 +20,7 @@ const EXIT = { ok: 0, stop: 20, error: 1 } as const;
 export const NOTARY_PROFILE = "t13zcode-notary";
 const REPO = forkIdentity.updateRepository;
 const UPSTREAM_NIGHTLY = /^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
+const GENERATED_FILE = "apps/desktop/src/preview/AnnotationStyles.generated.ts";
 
 class Stop extends Error {}
 
@@ -115,18 +116,35 @@ function main(argv: ReadonlyArray<string>): number {
   if (git("status", "--porcelain") !== "") {
     throw new Stop(`${repo} has uncommitted or untracked files.`);
   }
-  const sha = git("rev-parse", "HEAD");
+  const head = git("rev-parse", "HEAD");
   const main = git("rev-parse", "refs/heads/main");
   const remoteMain = git("rev-parse", "refs/remotes/origin/main");
-  if (sha !== main || main !== remoteMain) {
+  if (head !== main || main !== remoteMain) {
     throw new Stop(
-      `HEAD (${sha}) must equal main (${main}) and origin/main (${remoteMain}). Push main first.`,
+      `HEAD (${head}) must equal main (${main}) and origin/main (${remoteMain}). Push main first.`,
     );
   }
   const bin = NodePath.join(repo, "node_modules", ".bin");
   if (!NodeFS.existsSync(NodePath.join(bin, "vp"))) {
     throw new Stop(`${repo} has no node_modules. Run vp i there first.`);
   }
+  // The desktop build rewrites this tracked file; upstream sometimes leaves it stale. Commit the
+  // fresh copy first, so the build leaves the checkout clean and the release is main's tip.
+  must("node", ["apps/desktop/scripts/build-preview-annotation-css.mjs"], { cwd: repo });
+  if (git("status", "--porcelain") !== "") {
+    git("add", "--", GENERATED_FILE);
+    if (git("status", "--porcelain") !== `M  ${GENERATED_FILE}`) {
+      throw new Stop(`Regenerating ${GENERATED_FILE} changed other files:\n${git("status")}`);
+    }
+    must(
+      "git",
+      ["commit", "-m", "chore(fork): regenerate preview annotation styles", "--", GENERATED_FILE],
+      { cwd: repo, inherit: true },
+    );
+    git("push", "origin", "main");
+    console.log(`Committed and pushed a regenerated ${GENERATED_FILE}.`);
+  }
+  const sha = git("rev-parse", "HEAD");
   checkNotaryProfile(repo);
 
   // 2. The version: upstream's resolver, with a run number that sorts after today's releases.
