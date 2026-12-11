@@ -348,7 +348,11 @@ peerDependencyRules:
 permissions:
   "@tanstack/router-plugin":
     skills: false
+  blume:
+    skills: false
   drizzle-kit:
+    skills: false
+  e2e:
     skills: false
   expo-sqlite:
     skills: false
