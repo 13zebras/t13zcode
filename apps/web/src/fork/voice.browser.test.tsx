@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../components/sidebar/mainAppLocation", () => ({
   useCloseAppModal: () => () => Promise.resolve(),
 }));
-vi.mock("../state/session", () => ({
+vi.mock("../state/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../state/session")>()),
   useEnvironmentScope: () => true,
   usePreparedConnection: (environmentId: string | null) =>
     environmentId ? Option.some({ environmentId, label: environmentId }) : Option.none(),
