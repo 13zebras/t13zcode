@@ -122,6 +122,9 @@ describe("fork product area gates", () => {
     expect(forkShowsPaletteItem({ value: "action:issues" })).toBe(forkPolicy.issues);
     expect(forkShowsPaletteItem({ value: "action:triage" })).toBe(forkPolicy.issues);
     expect(forkShowsPaletteItem({ value: "action:workflows" })).toBe(forkPolicy.workflows);
+    expect(forkShowsPaletteItem({ value: "action:custom-frontend" })).toBe(
+      forkPolicy.customFrontend,
+    );
     expect(forkShowsPaletteItem({ value: "action:pull-requests" })).toBe(
       forkPolicy.pullRequestPages,
     );

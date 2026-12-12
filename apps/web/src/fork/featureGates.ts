@@ -51,6 +51,7 @@ export const HIDDEN_PALETTE_ITEMS: ReadonlyArray<readonly [boolean, ReadonlyArra
   [forkPolicy.issues, ["action:issues", "action:triage"]],
   [forkPolicy.pullRequestPages, ["action:pull-requests", "action:open-thread-pull-requests"]],
   [forkPolicy.workflows, ["action:workflows"]],
+  [forkPolicy.customFrontend, ["action:custom-frontend"]],
 ];
 
 /** App routes and everything under them; a direct visit goes home, and settings nav hides them. */
