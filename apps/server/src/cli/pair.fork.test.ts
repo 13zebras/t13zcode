@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - CLI integration exercises Node HTTP and filesystem boundaries.
+// oxlint-disable effecttsgo/node-builtin-import -- CLI integration exercises Node HTTP and filesystem boundaries.
 import * as NodeHttp from "node:http";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -13,6 +13,7 @@ import * as NetService from "@t3tools/shared/Net";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { Command } from "effect/cli";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestConsole from "effect/testing/TestConsole";
@@ -81,6 +82,7 @@ const layerCli = Layer.mergeAll(
   NodeCrypto.layer,
   NetService.layer,
   TestConsole.layer,
+  FetchHttpClient.layer,
 );
 
 it.effect("pairs a browser on this Mac and refuses Tailscale Serve", () =>

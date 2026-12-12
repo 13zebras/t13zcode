@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off - A git helper the nightly agent runs; plain Node keeps every git call in plain sight.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/extends-native-error -- A git helper the nightly agent runs; plain Node keeps every git call in plain sight.
 
 // The mechanical steps of the nightly upstream merge: `preflight`, `catalogs`, `report`, `land`.
 // The judgement steps stay with the agent; see fork/FORK.md, "Keeping up with upstream".

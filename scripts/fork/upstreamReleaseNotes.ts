@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - The fork nightly's publish job runs this with Node alone, before any install.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- The fork nightly's publish job runs this with Node alone, before any install.
 
 // Builds a fork nightly's release body from upstream T3 Code's release notes, for every upstream
 // nightly the build added since the previous fork nightly. See fork/FORK.md, "Release notes".

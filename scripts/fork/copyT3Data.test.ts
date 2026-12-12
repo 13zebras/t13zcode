@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Builds fake app folders on disk; plain Node matches the script under test.
+// oxlint-disable effecttsgo/node-builtin-import -- Builds fake app folders on disk; plain Node matches the script under test.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - tests inspect symlink targets and chmod permissions directly
+// oxlint-disable effecttsgo/node-builtin-import -- tests inspect symlink targets and chmod permissions directly
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";

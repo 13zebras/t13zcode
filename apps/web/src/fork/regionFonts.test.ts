@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a plain test that reads a few source files once.
+// oxlint-disable effecttsgo/node-builtin-import -- a plain test that reads a few source files once.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

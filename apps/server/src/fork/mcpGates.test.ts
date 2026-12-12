@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - a local HTTP server stands in for an MCP server.
+// oxlint-disable effecttsgo/node-builtin-import -- a local HTTP server stands in for an MCP server.
 import * as NodeHttp from "node:http";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -7,6 +7,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Path from "effect/Path";
 
 import * as AgentMcpServers from "../mcp/AgentMcpServers.ts";
@@ -35,7 +36,10 @@ it.effect("looks up no MCP server icon while external icons are off", () =>
       yield* icons.iconFor(`http://127.0.0.1:${port}/mcp`, { authorization: "x" }),
     );
     assert.strictEqual(requests, 0);
-  }).pipe(Effect.scoped, Effect.provide(McpServerIcons.layer)),
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(McpServerIcons.layer.pipe(Layer.provide(FetchHttpClient.layer))),
+  ),
 );
 
 it.effect("reads the config of no hidden provider", () =>

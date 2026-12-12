@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - needs lstat (for dangling symlinks) and cp with verbatimSymlinks
+// oxlint-disable effecttsgo/node-builtin-import -- needs lstat (for dangling symlinks) and cp with verbatimSymlinks
 import * as NodeFSP from "node:fs/promises";
 
 import * as Cause from "effect/Cause";

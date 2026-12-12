@@ -1,4 +1,3 @@
-// @effect-diagnostics globalFetch:off - calls the route handler with web Requests.
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";

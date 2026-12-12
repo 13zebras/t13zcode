@@ -154,7 +154,7 @@ export const make = Effect.gen(function* () {
   if (!forkPolicy.productAnalytics)
     return AnalyticsService.of({
       record: Effect.fn("AnalyticsService.record")(function* () {
-        return false;
+        return yield* Effect.succeed(false);
       }),
       flush: Effect.void,
       recordOwners: Effect.fn("AnalyticsService.recordOwners")(function* () {}),

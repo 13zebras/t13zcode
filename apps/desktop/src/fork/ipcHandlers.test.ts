@@ -35,7 +35,7 @@ it.effect("registers Snap Shot and voice handlers only while their switches are 
     const registered = new Set<string>();
     const record = (method: { readonly channel: string }) =>
       Effect.sync(() => void registered.add(method.channel));
-    // @effect-diagnostics-next-line unsafeEffectTypeAssertion:off -- the recorder never runs a handler, so their services are never used.
+    // oxlint-disable-next-line effecttsgo/unsafe-effect-type-assertion -- the recorder never runs a handler, so their services are never used.
     const install = installDesktopIpcHandlers() as Effect.Effect<
       void,
       Effect.Error<ReturnType<typeof installDesktopIpcHandlers>>,

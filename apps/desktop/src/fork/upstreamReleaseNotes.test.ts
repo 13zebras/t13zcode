@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Reads the body fixture scripts/fork/upstreamReleaseNotes.test.ts proves the script writes.
+// oxlint-disable effecttsgo/node-builtin-import -- Reads the body fixture scripts/fork/upstreamReleaseNotes.test.ts proves the script writes.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

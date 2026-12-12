@@ -163,7 +163,7 @@ export const removeWorktrees = Effect.fn("removeWorktrees")(function* (
   } else if (input.merged) {
     const names = yield* fs.readDirectory(folder).pipe(Effect.orElseSucceed((): string[] => []));
     const folders: string[] = [];
-    for (const name of names.toSorted()) {
+    for (const name of [...names].sort()) {
       const target = path.join(folder, name);
       const isDirectory = yield* fs.stat(target).pipe(
         Effect.map((info) => info.type === "Directory"),

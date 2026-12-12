@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Reads the body fixture that the desktop test also reads.
+// oxlint-disable effecttsgo/node-builtin-import -- Reads the body fixture that the desktop test also reads.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

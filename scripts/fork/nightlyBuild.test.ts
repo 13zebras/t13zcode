@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off - Tests the plain-Node build script, which takes a Date.
+// oxlint-disable effecttsgo/global-date -- Tests the plain-Node build script, which takes a Date.
 import { describe, expect, it } from "@effect/vitest";
 
 import { nextRunNumber } from "./nightlyBuild.ts";

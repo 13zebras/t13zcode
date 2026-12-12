@@ -17,6 +17,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
+import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { autoPullProjects } from "../serverRuntimeStartup.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -100,7 +101,9 @@ const tick = (allowWithoutWindow?: boolean) =>
       yield* autoPullProjects([{ id: ProjectId.make("project"), workspaceRoot: "/project" }], {
         ...DEFAULT_SERVER_SETTINGS,
         defaultAutoPull: true,
-      }).pipe(Effect.provide(git));
+      }).pipe(
+        Effect.provide(Layer.mergeAll(git, Layer.mock(GitWorkflowService.GitWorkflowService)({}))),
+      );
     }
     return statusReads;
   });

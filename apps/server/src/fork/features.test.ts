@@ -35,7 +35,7 @@ import { forkKeepsConnectOff } from "./connectSecrets.ts";
 
 const layerSecrets = ServerSecretStore.layer.pipe(
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-fork-features-test-" })),
-  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.layer)),
 );
 
 // A copied profile's T3 Connect link, as the real install stored it.

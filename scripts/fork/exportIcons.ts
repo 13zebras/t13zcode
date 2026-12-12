@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot asset export; plain Node keeps it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot asset export; plain Node keeps it small.
 
 // Renders t13z Code's icons from assets/fork/icon.svg: `node scripts/fork/exportIcons.ts`.
 

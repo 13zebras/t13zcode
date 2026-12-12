@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Reads committed asset files; plain Node keeps it small.
+// oxlint-disable effecttsgo/node-builtin-import -- Reads committed asset files; plain Node keeps it small.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";

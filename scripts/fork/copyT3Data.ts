@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off extendsNativeError:off globalDate:off - A one-time copy the owner runs by hand; plain Node keeps every file operation in plain sight.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/extends-native-error, effecttsgo/global-date -- A one-time copy the owner runs by hand; plain Node keeps every file operation in plain sight.
 
 // Copies the official T3 Code's data into t13z Code once: `node scripts/fork/copyT3Data.ts --dry-run`.
 // The source is only ever read. See fork/FORK.md, "Copying data from T3 Code".
@@ -740,7 +740,7 @@ export function copyT3Data(options: CopyOptions): CopyResult {
       );
     }
   };
-  log(`${options.dryRun ? "Dry run: nothing will be written." : "Copying T3 Code data."}`);
+  log(options.dryRun ? "Dry run: nothing will be written." : "Copying T3 Code data.");
   log(`State folder:     ${fromState} -> ${toState}`);
   log(`Electron profile: ${fromProfile} -> ${toProfile}`);
   log(`${DATABASE} SHA-256 before: ${hashBefore.database}`);

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Builds throwaway git repositories; plain Node matches the script under test.
+// oxlint-disable effecttsgo/node-builtin-import -- Builds throwaway git repositories; plain Node matches the script under test.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

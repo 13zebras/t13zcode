@@ -23,7 +23,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.mobileApp, ["mobile-app"]],
   [forkPolicy.tailscaleServe, ["tailscale-https"]],
   [forkPolicy.guestLinks, ["guest-links"]],
-  [forkPolicy.remoteEnvironments, ["linked-environments-beta", "linked-environments"]],
+  [forkPolicy.remoteEnvironments, ["linked-environments"]],
   [forkPolicy.previewTunnel, ["preview-tunnel"]],
   [forkPolicy.networkAccess, ["network-access"]],
   [forkPolicy.mcpForOtherApps, ["mcp-url"]],
