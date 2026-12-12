@@ -325,18 +325,21 @@ describe("removeWorktreeCompletely", () => {
       const worktree = yield* f.addWorktree("stuck");
       const record = yield* f.recordOf(worktree);
 
-      const detail = yield* f.refusal(worktree, {
-        fileSystem: f.writerDuringDelete(worktree, 100),
-      });
+      // Upstream deletes in a child process now, which the fake file system cannot reach, so
+      // a folder it cannot move out of (read-only) stands in for a delete that keeps failing.
+      const pnpm = f.path.join(worktree, "node_modules/.pnpm");
+      yield* f.fs.chmod(pnpm, 0o555);
+      const detail = yield* f.refusal(worktree);
+      yield* f.fs.chmod(pnpm, 0o755);
       assert.include(detail, `failed to delete '${worktree}' after 6 tries`);
-      assert.match(detail, /still there: .*node_modules\/\.pnpm\/\.DS_Store/);
+      assert.match(detail, /still there: .*node_modules\/\.pnpm\/pkg\/index\.js/);
       assert.include(detail, "Git still lists it");
       assert.include(detail, `--path '${worktree}' --yes --force`);
       assert.isTrue(yield* f.listed(worktree));
       assert.isTrue(yield* f.fs.exists(record));
 
-      // The deleted tracked files read as changes, so upstream's checks refuse without force.
-      assert.include(yield* f.refusal(worktree), "contains modified or untracked files");
+      // Upstream's removal leaves the folder whole when it stops, so nothing was lost.
+      assert.isTrue(yield* f.fs.exists(f.path.join(worktree, "tracked.txt")));
       yield* f.remove(worktree, { force: true });
       assert.isFalse(yield* f.fs.exists(worktree));
       assert.isFalse(yield* f.listed(worktree));

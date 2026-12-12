@@ -1428,7 +1428,8 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         h.launches.filter((launch) => launch.args[0] === "usage").map((launch) => launch.args);
       const before = yield* usageLimitsMatching(h);
       expect(before.usageLimits?.windows.map((window) => window.id)).toEqual(["gemini-weekly"]);
-      expect(before.auth.email).toBe("person@example.com");
+      // The fork's probe never reads agy's token file, so the account address stays unknown.
+      expect(before.auth.email).toBeUndefined();
       expect(usageArgs()).toEqual([["usage", "--json"]]);
 
       allowed = false;

@@ -162,7 +162,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     'active && "live-tool-shine"',
   ],
   "components/chat/TimelineRowParts.tsx": ['className="live-activity-focus pointer-events-none'],
-  "components/chat/TimelinePendingApprovalRow.tsx": ['data-fork-work-status="waiting"'],
+  "components/chat/TimelinePendingApprovalRow.tsx": ['data-fork-box="request"'],
   "components/chat/V2LifecycleRow.tsx": ['data-fork-work-kind={forkWorkKind("t3-code")}'],
   "components/chat/V2ItemInspector.tsx": [
     "data-fork-exit-code={props.exitCode}",

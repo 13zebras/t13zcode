@@ -20,7 +20,7 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
   ],
   [
     "remoteEnvironments",
-    '\n- Unlinked ("delegate this to my vps"): `t3_environment_link` with a `hint` from the user\'s words, never a pairing code in chat. No link tools: say to enable Settings → Labs → Linked environments.',
+    '\n- Unlinked ("delegate this to my vps"): `t3_environment_link` with a `hint` from the user\'s words, never a pairing code in chat.',
   ],
   ["remoteEnvironments", ", environment links"],
   ["devices", "`device_*`, "],
