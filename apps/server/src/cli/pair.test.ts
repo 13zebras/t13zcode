@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off - CLI integration exercises Node HTTP and filesystem boundaries.
 import { vi } from "vite-plus/test";
+// oxlint-disable effecttsgo/node-builtin-import -- CLI integration exercises Node HTTP and filesystem boundaries.
 import * as NodeHttp from "node:http";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -49,7 +49,12 @@ vi.mock("@t3tools/shared/fork/policy", async (importOriginal) =>
   (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await importOriginal()),
 );
 
-const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer);
+const layerCliRuntime = Layer.mergeAll(
+  NodeServices.layer,
+  NodeCrypto.layer,
+  NetService.layer,
+  FetchHttpClient.layer,
+);
 
 const baseState = {
   version: 1,

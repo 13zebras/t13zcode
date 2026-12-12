@@ -136,3 +136,10 @@ it("holds back the body's videos and host attachments until each is asked for", 
     expect(requested).toContainEqual(expect.objectContaining({ url: attachment })),
   );
 });
+
+it("decodes a media link label's character references as the host does", async () => {
+  await using screen = await renderBody("github", {
+    text: "[Fix &amp; demo](https://example.com/shot.png)",
+  });
+  await expect.element(screen.getByRole("img", { name: "Fix & demo" })).toBeInTheDocument();
+});

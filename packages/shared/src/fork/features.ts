@@ -3,7 +3,6 @@ import { forkPolicy, forkProviderDrivers, forkSourceControlHosts } from "./polic
 
 interface FeatureSettings {
   readonly guestSharingEnabled: boolean;
-  readonly linkedEnvironmentsEnabled: boolean;
   readonly enablePreviewTunnel: boolean;
   readonly enableDeviceSupport: boolean;
   readonly enableAgentDeviceAccess: boolean;
@@ -19,7 +18,6 @@ interface FeatureSettings {
 export function withForkFeatureSettings<T extends FeatureSettings>(settings: T): T {
   const clamped = {
     guestSharingEnabled: forkPolicy.guestLinks && settings.guestSharingEnabled,
-    linkedEnvironmentsEnabled: forkPolicy.remoteEnvironments && settings.linkedEnvironmentsEnabled,
     enablePreviewTunnel: forkPolicy.previewTunnel && settings.enablePreviewTunnel,
     enableDeviceSupport: forkPolicy.devices && settings.enableDeviceSupport,
     enableAgentDeviceAccess: forkPolicy.devices && settings.enableAgentDeviceAccess,

@@ -30,7 +30,7 @@ afterEach(() => {
 const layerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-oauth-fork-test-" });
 
 const layerMcpOAuth = McpOAuth.layer.pipe(
-  Layer.provide(ServerSettings.layerTest({ linkedEnvironmentsEnabled: true })),
+  Layer.provide(ServerSettings.layerTest()),
   Layer.provide(
     EnvironmentAuth.layer.pipe(
       Layer.provide(ManagedPolicy.layerTest()),

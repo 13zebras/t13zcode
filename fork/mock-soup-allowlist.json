@@ -1,0 +1,19 @@
+[
+  "apps/desktop/src/backend/DesktopServerExposure.test.ts",
+  "apps/server/src/auth/McpOAuth.fork.test.ts",
+  "apps/server/src/cli/connect.test.ts",
+  "apps/server/src/cli/environment.test.ts",
+  "apps/server/src/cli/pair.test.ts",
+  "apps/server/src/cli/up.test.ts",
+  "apps/server/src/environment/RemoteOpenTargets.test.ts",
+  "apps/server/src/mcp/McpServerIcons.test.ts",
+  "apps/server/src/peer/PeerClientPairing.test.ts",
+  "apps/server/src/peer/PeerLinks.test.ts",
+  "apps/server/src/policy/ManagedPolicy.test.ts",
+  "apps/web/src/components/settings/settingsSearch.test.ts",
+  "apps/web/src/rightPanelStore.test.ts",
+  "evals/mcp-tool-use/run.test.ts",
+  "packages/provider-core/src/server/instanceEnvironment.test.ts",
+  "packages/provider-cursor/src/server/adapter.test.ts",
+  "scripts/lib/public-config.test.ts"
+]

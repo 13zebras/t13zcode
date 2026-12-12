@@ -18,7 +18,7 @@ import { cn } from "~/lib/utils";
 import { PULL_REQUESTS_PANEL_REF } from "~/rightPanelStore";
 
 import ChatMarkdown from "../ChatMarkdown";
-import { markdownImageCopy } from "../chat/ChatMarkdownMedia";
+import { markdownImageCopy, markdownImageSource } from "../chat/ChatMarkdownMedia";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
 import { ExternalMediaAllowedContext, ExternalMediaGate } from "../../fork/ExternalMediaGate";
 import {
@@ -182,7 +182,7 @@ function PullRequestBodySegmentView({
         text={
           segment.kind === "markdown"
             ? segment.text
-            : markdownImageCopy(segment.label ?? "", segment.url, undefined)
+            : markdownImageSource(segment.label ?? "", segment.url)
         }
         cwd={cwd}
         threadRef={threadRef}

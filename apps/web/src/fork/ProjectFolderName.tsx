@@ -5,6 +5,7 @@ import type { ProjectFaviconProject } from "~/components/ProjectFavicon";
 import { cn } from "~/lib/utils";
 import { projectIconColorClassName } from "~/projectIconColors";
 import { projectFaviconUrlAtom } from "~/state/assets";
+import { textDirection } from "~/textDirection";
 import { projectNameColor } from "./projectNameColor";
 
 const NEUTRAL_NAME_CLASS_NAME = "text-sidebar-foreground/90";
@@ -60,6 +61,7 @@ function Name(props: { name: string; color: ReturnType<typeof projectNameColor> 
     <span
       data-testid="sidebar-project-folder-name"
       data-name-color={props.color ?? "neutral"}
+      dir={textDirection(props.name)}
       className={cn(
         "min-w-0 flex-1 truncate text-sm font-medium",
         props.color === null ? NEUTRAL_NAME_CLASS_NAME : projectIconColorClassName(props.color),

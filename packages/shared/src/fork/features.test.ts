@@ -62,7 +62,6 @@ describe("withForkFeatureSettings", () => {
   it("keeps a stored setting on only while its switch is on", () => {
     const stored = {
       guestSharingEnabled: true,
-      linkedEnvironmentsEnabled: true,
       enablePreviewTunnel: true,
       enableDeviceSupport: true,
       enableAgentDeviceAccess: true,
@@ -73,7 +72,6 @@ describe("withForkFeatureSettings", () => {
     };
     expect(withForkFeatureSettings(stored)).toEqual({
       guestSharingEnabled: forkPolicy.guestLinks,
-      linkedEnvironmentsEnabled: forkPolicy.remoteEnvironments,
       enablePreviewTunnel: forkPolicy.previewTunnel,
       enableDeviceSupport: forkPolicy.devices,
       enableAgentDeviceAccess: forkPolicy.devices,
@@ -87,7 +85,6 @@ describe("withForkFeatureSettings", () => {
   it("returns settings that need no change as they are", () => {
     const off = {
       guestSharingEnabled: false,
-      linkedEnvironmentsEnabled: false,
       enablePreviewTunnel: false,
       enableDeviceSupport: false,
       enableAgentDeviceAccess: false,
@@ -145,7 +142,6 @@ describe("fork product areas", () => {
   it("turns off stored workflows and review guides only while their switches are off", () => {
     const stored = {
       guestSharingEnabled: false,
-      linkedEnvironmentsEnabled: false,
       enablePreviewTunnel: false,
       enableDeviceSupport: false,
       enableAgentDeviceAccess: false,

@@ -285,7 +285,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/chat/WorkLog.tsx`: `data-fork-work-row`, `data-fork-work-icon`, `data-fork-work-label` markers on every work-log row, icon box and label, for `fork/fork.css` (13Z-886)
 - `apps/web/src/components/chat/TimelineWorkEntryRow.tsx`: Kind and failed-status markers on settled rows from `fork/workLogKind.ts`; markers on the ✗ mark, the chevron and "Open subagent" (13Z-886)
 - `apps/web/src/components/chat/TimelineWorkGroupRows.tsx`: Kind and status markers on live rows, the live thought line and grouped rows from `fork/workLogKind.ts`; a marker on the ✗ mark (13Z-886)
-- `apps/web/src/components/chat/TimelinePendingApprovalRow.tsx`: Kind and `waiting` status markers on a row that waits for approval (13Z-886)
+- `apps/web/src/components/chat/TimelinePendingApprovalRow.tsx`: `data-fork-box="request"` on the approval card and `data-fork-box-title` on its title, for `fork/fork.css` (13Z-885, 13Z-886)
 - `apps/web/src/components/chat/V2ItemInspector.tsx`: `data-fork-exit-code` on the exit code, `data-fork-work-path` on changed file names; the todo list renders one `data-fork-todo-status` span per step inside the same `<pre>` (`StructuredValue` takes optional children) (13Z-886)
 - `apps/server/src/mcp/McpServerIcons.ts`: `iconFor` returns nothing while `forkPolicy.externalIcons` is off, so no MCP server logo is fetched from another host (13Z-871)
 - `apps/server/src/mcpApps/McpSignIn.ts`: `iconOf` returns nothing while `forkPolicy.externalIcons` is off (13Z-871)

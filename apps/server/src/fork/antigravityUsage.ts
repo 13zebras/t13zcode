@@ -112,5 +112,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeForkAntigravityUsageProb
     ),
     // agy's own sign-in belongs to the owner's terminal; signing out of t13z Code leaves it alone.
     clear: Effect.void,
+    // The fork never reads agy's token file, so the account's address stays unknown.
+    accountEmail: Effect.undefined,
   };
 });
