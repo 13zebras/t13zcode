@@ -67,6 +67,7 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
       "issues.setState",
       "issues.react",
       "issues.linkedThreads",
+      "issues.summaries",
       "issueTrackers.list",
       "issueTrackers.connect",
       "issueTrackers.bindProject",

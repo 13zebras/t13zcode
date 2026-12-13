@@ -158,6 +158,7 @@ describe("fork product areas", () => {
 
   it("refuses each area's RPC methods, naming the app, only while its switch is off", () => {
     expect(forkRefusedRpcMethod(WS_METHODS.issuesList) !== undefined).toBe(!forkPolicy.issues);
+    expect(forkRefusedRpcMethod(WS_METHODS.issuesSummaries) !== undefined).toBe(!forkPolicy.issues);
     expect(forkRefusedRpcMethod(WS_METHODS.serverPrepareTriage) !== undefined).toBe(
       !forkPolicy.issues,
     );
@@ -185,7 +186,7 @@ describe("fork product areas", () => {
       (method) => forkRefusedRpcMethod(method) !== undefined,
     );
     const expected =
-      (forkPolicy.issues ? 0 : 15) +
+      (forkPolicy.issues ? 0 : 16) +
       (forkPolicy.pullRequestPages ? 0 : PULL_REQUEST_PAGE_METHODS.length) +
       (forkPolicy.remoteEnvironments ? 0 : 4) +
       (forkPolicy.workflows ? 0 : 10);
