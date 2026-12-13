@@ -119,6 +119,12 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
 
+// Upstream's Claude in Chrome test needs the fork's switch on.
+vi.mock("@t3tools/shared/fork/policy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@t3tools/shared/fork/policy")>();
+  return { ...actual, forkPolicy: { ...actual.forkPolicy, claudeInChrome: true } };
+});
+
 vi.mock("@anthropic-ai/claude-agent-sdk", async (importOriginal) => ({
   ...(await importOriginal<typeof ClaudeSdk>()),
   resolveSettings: vi.fn(),

@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -75,6 +76,7 @@ export const hasClaudeInChromeExtension = Effect.fn("hasClaudeInChromeExtension"
   readonly home: string;
   readonly environment: NodeJS.ProcessEnv;
 }) {
+  if (!forkPolicy.claudeInChrome) return false;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const roots = browserDataRoots(host.platform, host.home, host.environment, path);

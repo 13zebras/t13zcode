@@ -80,6 +80,13 @@ const policy = {
    * never loaded, so the window always shows the bundled frontend.
    */
   customFrontend: false,
+  /**
+   * Turning on Claude in Chrome by itself: upstream sets `CLAUDE_CODE_ENABLE_CFC=1` for a Claude
+   * session with browser access when a browser here has the extension and Claude's own setting
+   * does not say no. Off, the app looks for no extension and sets nothing; `--chrome` in an
+   * instance's launch args or that variable in its environment still turns it on.
+   */
+  claudeInChrome: false,
   /** The Device panel, device settings, device hosts and agent device access. */
   devices: false,
   /** The Issues page and panels, Linear and Jira trackers, and Triage. */
