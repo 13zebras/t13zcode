@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
 import {
-  ClientSettingsPatch,
   ClientSettingsSchema,
   DEFAULT_CLIENT_SETTINGS,
   MAX_CODE_FONT_SIZE,
@@ -10,11 +9,11 @@ import {
   MAX_PROMPT_FONT_SIZE,
   MAX_TERMINAL_FONT_SIZE,
 } from "../settings.ts";
-import { RegionFontSettingsFields } from "./regionFonts.ts";
+import { RegionFontSettingsFields, RegionFontSettingsPatchFields } from "./regionFonts.ts";
 
 const decode = Schema.decodeUnknownSync(ClientSettingsSchema);
 const encode = Schema.encodeSync(ClientSettingsSchema);
-const decodePatch = Schema.decodeUnknownSync(ClientSettingsPatch);
+const decodePatch = Schema.decodeUnknownSync(Schema.Struct(RegionFontSettingsPatchFields));
 
 const SIZE_KEYS = [
   "fontSizeSidebarProjects",

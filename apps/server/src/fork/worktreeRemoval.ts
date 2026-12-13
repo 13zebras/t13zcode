@@ -63,6 +63,8 @@ export interface RemoveWorktreeInput<A, E, R> {
   readonly cwd: string;
   readonly worktreePath: string;
   readonly force: boolean;
+  /** Upstream's option: untracked files do not refuse the removal. */
+  readonly allowUntracked?: boolean;
   readonly execute: GitVcsDriver.GitVcsDriver["Service"]["execute"];
   readonly run: (args: ReadonlyArray<string>, cwd: string) => Effect.Effect<A, E, R>;
   /** Folders that hold worktrees, such as `~/.t3/worktrees`. */
@@ -106,6 +108,7 @@ export const removeWorktreeCompletely = Effect.fn("ForkWorktreeRemoval.removeWor
         cwd: input.cwd,
         worktreePath,
         force,
+        allowUntracked: input.allowUntracked === true,
         execute: input.execute,
         run: input.run,
       });

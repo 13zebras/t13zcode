@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 
-import { ClientSettingsPatch, ClientSettingsSchema, DEFAULT_CLIENT_SETTINGS } from "../settings.ts";
-import { forkClientSettingsDefaults } from "./clientSettings.ts";
+import { ClientSettingsSchema, DEFAULT_CLIENT_SETTINGS } from "../settings.ts";
+import { ForkClientSettingsPatchFields, forkClientSettingsDefaults } from "./clientSettings.ts";
 
 const decode = Schema.decodeUnknownSync(ClientSettingsSchema);
-const decodePatch = Schema.decodeUnknownSync(ClientSettingsPatch);
+const decodePatch = Schema.decodeUnknownSync(Schema.Struct(ForkClientSettingsPatchFields));
 const encode = Schema.encodeSync(ClientSettingsSchema);
 
 describe("fork client settings", () => {

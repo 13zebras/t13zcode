@@ -29,7 +29,7 @@ export const ForkClientSettingsFields = {
   ...NotificationSoundSettingsFields,
 };
 
-/** Patch keys for `ForkClientSettingsFields`, spread into `ClientSettingsPatch`. */
+/** Patch keys for `ForkClientSettingsFields`. Upstream's patch type is `Partial<ClientSettings>`, so only tests decode these. */
 export const ForkClientSettingsPatchFields = {
   threadRowDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),
   ...RegionFontSettingsPatchFields,

@@ -234,7 +234,7 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     // FoldedMessageHeader: a button whose first child is the icon and second the label.
     '<Icon className="size-4 shrink-0 stroke-2 text-muted-foreground" />',
   ],
-  "components/chat/V2LifecycleRow.tsx": ['data-fork-box="agent"', "data-fork-box-title"],
+  "components/chat/V2LifecycleRow.tsx": ['"data-fork-box": "agent"', "data-fork-box-title"],
   "components/chat/SideThreadPane.tsx": ['data-fork-box={isSideChat ? undefined : "agent-pane"}'],
   "components/chat/ProposedPlanCard.tsx": [
     'data-fork-box="plan"',

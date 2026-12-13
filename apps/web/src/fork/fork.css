@@ -796,10 +796,11 @@
   }
 }
 
-/* Delegated-thread and subagent cards (V2LifecycleRow.tsx, SubagentTimelineLink): the title and
-   the chevron. The avatar keeps its provider's icon and colour. */
+/* Delegated-thread and subagent cards (V2LifecycleRow.tsx, SubagentTimelineLink): the box and the
+   title. The avatar keeps its provider's icon and colour. */
 :root[data-fork-colors] :where([data-fork-box="agent"]) {
   margin-block: var(--fork-agent-card-space);
+  padding-inline: 6px;
   border: 1px solid color-mix(in oklab, var(--fork-agent-accent) 40%, transparent);
   border-inline-start: 3px solid var(--fork-agent-accent);
   background-color: var(--fork-agent-bg);
@@ -808,14 +809,8 @@
     background-color: color-mix(in oklab, var(--fork-agent-bg), var(--fork-agent-accent) 12%);
   }
 
-  & [data-fork-box-title],
-  & > svg:last-child {
+  & [data-fork-box-title] {
     color: var(--fork-agent-accent);
-  }
-
-  /* Upstream brightens the chevron with group-hover/subagent:text-foreground. */
-  &:is(button):hover > svg:last-child {
-    color: color-mix(in oklab, var(--fork-agent-accent), var(--color-foreground) 35%);
   }
 }
 
