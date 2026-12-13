@@ -224,7 +224,12 @@ Keep it short, in this order:
 3. Commits on the branch (hash and title).
 4. Checks and their results, and what was fixed along the way.
 5. What was pushed, and the published nightly's tag and link, or why it was not built.
-6. **Decisions for you**: each default taken under "When the fork's rules do not settle it", each new switch the doer added (off), round 3 findings whose fixes were not reviewed, and `gh` commands that did not run. Leave it out when it is empty.
+6. **Decisions for you**: each default taken under "When the fork's rules do not settle it", each new switch the doer added (off), round 3 findings whose fixes were not reviewed, and `gh` commands that did not run. Leave it out when it is empty. A bare statement ("New switch `x: false`") tells the owner nothing, so give each item a short paragraph in plain words that answers:
+   - **What it is**: the feature or change, as the owner meets it in the app. Say where it acts, for example "your regular Chrome, not the built-in browser". Don't use the code's names alone.
+   - **What upstream did, and what the fork did instead**: the behaviour the owner gets tonight.
+   - **The decision**: one question the owner can answer yes or no. Give each choice and what it changes for the owner, and say which one you took.
+   - **How to change it**: the file or setting, and where it lives. A switch is a build-time `false`/`true` in `packages/shared/src/fork/policy.ts`, with no toggle in the app, and it takes effect from the next nightly. Also give any per-use way to get the feature while the switch stays off.
+     Read the commit and the code where the doer's report does not answer these.
 7. The doer and reviewer models used.
 8. Unfinished earlier branches: branch, worktree and state, and which ones you deleted.
 9. For a stop: the branch left in place, which branch the checkout is on, and what the owner can do. The owner can ask an agent to finish the branch, or wait for the next night. This command deletes the branch, with any work in it:
@@ -289,7 +294,7 @@ Final message, in this order:
 4. Checks with results, giving the exact names of failing tests.
 5. That you read upstream's diff, and how many files you read.
 6. What upstream added that the fork's rules care about, and what you did.
-7. Under `Decisions for the owner:`, each default you took from the section below, and each new switch, one line each.
+7. Under `Decisions for the owner:`, each default you took from the section below, and each new switch. For each one, say what the feature is and where it acts, what upstream does and what the fork does now, the yes/no question the owner has to answer with what each answer changes, and how to change it later (the switch or setting, and any per-use way to turn it on).
 8. Anything skipped.
 
 When the fork's rules do not settle it, take these defaults and finish. The owner decides later; the Orchestrator lists them.
