@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { ExternalMediaClientSettingsPatchFields } from "./externalMedia.ts";
 import {
   NotificationSoundSettingsFields,
   NotificationSoundSettingsPatchFields,
@@ -29,9 +30,10 @@ export const ForkClientSettingsFields = {
   ...NotificationSoundSettingsFields,
 };
 
-/** Patch keys for `ForkClientSettingsFields`. Upstream's patch type is `Partial<ClientSettings>`, so only tests decode these. */
+/** Patch keys for the fork's client settings. Upstream's patch type is `Partial<ClientSettings>`, so only tests decode these. */
 export const ForkClientSettingsPatchFields = {
   threadRowDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),
   ...RegionFontSettingsPatchFields,
   ...NotificationSoundSettingsPatchFields,
+  ...ExternalMediaClientSettingsPatchFields,
 };
