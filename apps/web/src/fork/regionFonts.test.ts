@@ -50,7 +50,9 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "working",
   ].map((kind) => `kind: "${kind}";`),
   "components/chat/TimelineWorkGroupRows.tsx": [
-    "flex h-6 min-w-0 items-baseline gap-2 px-1 text-sm leading-relaxed",
+    // The "Working for…" line. With agents running it is min-h-6 and grows on its own.
+    "flex min-w-0 gap-2 text-sm leading-relaxed",
+    '"h-6 items-baseline px-1"',
   ],
   "contextMenuFallback.ts": [
     'dataset.contextMenu = "true"',
