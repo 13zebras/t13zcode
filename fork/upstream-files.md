@@ -107,6 +107,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/provider/claudeUsageLimits.ts`: Weekly rows are labelled "Claude weekly" and "<model> weekly" instead of "Weekly" and "Weekly · <model>" (Usage labels, 2026-12-10)
 - `apps/server/src/provider/claudeUsageLimits.test.ts`: Expects the fork's weekly labels (Usage labels, 2026-12-10)
 - `apps/web/src/components/chat/ThreadDetailsUsage.tsx`: `limitTone` is red below 10% left, yellow below 30% or when ahead of pace, and otherwise a `success` tone that colours only the percentage text green (Usage colors, 2026-12-10)
+- `apps/web/src/components/chat/useChatShortcuts.browser.test.tsx`: The find-step tests press the platform's Mod key (`isMacPlatform`), not Ctrl, so they pass on a Mac, where the fork runs browser tests (2026-12-14)
 - `packages/provider-muse/src/server/usage.test.ts`: Mocks `forkPolicy.providerTelemetry` on, so upstream's tests cover the exact Muse environment (13Z-872)
 - `apps/server/src/policy/managedLimits.ts`: No remote clients without `forkPolicy.networkAccess`; T3 Connect behind `forkPolicy.cloudSignIn`; Tailscale Serve behind `forkPolicy.tailscaleServe`; start-up Serve cleanup reads the policy file alone (13Z-874)
 - `apps/server/src/serverSettings.ts`: Every settings value passes through `withForkFeatureSettings`; text-generation fallback checks `withForkDriverCheck` (13Z-874, 13Z-877)
