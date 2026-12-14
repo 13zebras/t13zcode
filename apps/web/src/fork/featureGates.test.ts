@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import commandPaletteSource from "../components/CommandPalette.tsx?raw";
 import readAloudButtonSource from "../components/chat/ReadAloudButton.tsx?raw";
 import messagesTimelineSource from "../components/chat/MessagesTimeline.tsx?raw";
+import usageLimitsSource from "../components/usage/UsageLimitsPooled.tsx?raw";
 import { SETTINGS_SEARCH_ITEMS } from "../components/settings/settingsSearch";
 import routeTreeSource from "../routeTree.gen.ts?raw";
 import {
@@ -146,6 +147,13 @@ describe("fork product area gates", () => {
     expect(forkShowsPanelSurface({ kind: "pull-request" })).toBe(forkPolicy.pullRequestPages);
     expect(forkShowsPanelSurface({ kind: "pull-requests" })).toBe(forkPolicy.pullRequestPages);
     expect(forkShowsPanelSurface({ kind: "diff" })).toBe(true);
+  });
+
+  it("draws upstream's usage limit table and keeps the fork's cards behind the switch", () => {
+    expect(forkPolicy.usageLimitLedger).toBe(true);
+    expect(usageLimitsSource).toContain("forkPolicy.usageLimitLedger ?");
+    expect(usageLimitsSource).toContain("<UsageLimitLedger");
+    expect(usageLimitsSource).toContain("<ForkUsageLimitCards");
   });
 
   it("offers a navigation toggle only for the entries of features that are on", () => {

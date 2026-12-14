@@ -307,6 +307,10 @@ When a project's main checkout (the checkout that owns `.git`, even when worktre
 
 **Implementation and storage cleanup.** The copy lives in `apps/server/src/fork/worktreeInclude.ts`, hooked by three lines in `GitVcsDriverCore.ts` and tested in `apps/server/src/fork/worktreeInclude.test.ts`. It finds the main checkout from `<worktreePath>/.git` and `<record>/commondir` on disk (no extra git call when `.worktreeinclude` is absent), uses macOS `clonefile` (`CheckoutCloner`) when available and falls back to a plain recursive copy (`verbatimSymlinks: true`) elsewhere or if cloning fails, never failing worktree creation. After copying, any path created by that run which git reports as untracked on the worktree's checked-out ref is removed with a logged warning so `git status` stays clean. Because a copied `.env` or hooks folder is an ignored file other than `node_modules`, storage cleanup counts the worktree as holding local files and keeps it when `worktreeKeepWhen` is `any-local-files` (`storageCleanup.ts:986–998`); the default `uncommitted-changes` is unaffected.
 
+## Usage page limits
+
+Upstream replaced the Usage page's pooled limit cards with a table of one row per account. `forkPolicy.usageLimitLedger` is on, so the page shows upstream's table (decided 2026-12-14). The fork's cards are kept in `apps/web/src/fork/UsageLimitCards.tsx`; set the switch to `false` in `fork/policy.ts` to get them back.
+
 ## Privacy
 
 The app sends nothing to T3's servers about how it is used, never checks a GitHub account to ask for a star, and fetches no icons from other hosts. Each part is one switch in `fork/policy.ts`, under `// Privacy`:
