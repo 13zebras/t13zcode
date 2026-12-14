@@ -647,11 +647,11 @@ it("lets the find input take Mod+Shift+G before the branch picker binding", asyn
 
   await userEvent.click(screen.getByRole("button", { name: "Previous match" }));
   steps.length = 0;
-  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
+  await userEvent.keyboard(`{${mod}>}{Shift>}G{/Shift}{/${mod}}`);
   expect(branchOpens).toEqual(["open"]);
 
   await userEvent.click(screen.getByRole("textbox", { name: "Composer" }));
-  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
+  await userEvent.keyboard(`{${mod}>}{Shift>}G{/Shift}{/${mod}}`);
   expect(steps).toEqual([]);
   expect(branchOpens).toEqual(["open", "open"]);
 });
