@@ -11,6 +11,8 @@ A night ends in one of four ways: **nothing to do** (nothing new upstream and `m
 
 The owner's rule: **"Anything that blocks the nightly build gets fixed. Period."** A failing test, a review finding, a sandbox refusal, a conflict, something new upstream that no switch covers: each has a fix below, and the night carries on to a published nightly. A choice that is the owner's to make gets the default below, and the final message lists it under "Decisions for you". Stop only where the [Stop rules](#stop-rules) say.
 
+The owner's second rule: **hidden code gets no testing time.** Hidden code is a provider outside `forkProviderDrivers` (such as Kiro, Muse, Cursor, Grok, fx), a source-control host outside `forkSourceControlHosts`, or a feature whose switch in `packages/shared/src/fork/policy.ts` is `false`. It takes upstream's code as it comes. Nobody re-records, re-measures or debugs its tests: a failing test there gets a row in `scripts/fork/known-test-failures.md` whose Seen column starts `Hidden: <switch or provider>`, and the night goes on. Fixes already made stay; never revert them. Only the gate is tested and fixed: a new way into hidden code (a caller, route, setting, palette item, RPC method, tool or host) still gets hidden. When the owner turns one on, an agent clears its `Hidden` rows first.
+
 ## Your rules
 
 - Touch only this repository's main checkout, `/Users/tom/coding/t13zcode`. Never create a worktree, and never start a delegate with `isolation: "worktree"`.
@@ -112,7 +114,7 @@ cd /Users/tom/coding/t13zcode/apps/web && ./node_modules/.bin/playwright install
 
 If the install fails, run it once more. If it fails again, the browser tests did not run: say so plainly in the final message, under checks, quoting the error, and carry on. Never skip the browser tests for any other reason.
 
-Compare every failing test with `scripts/fork/known-test-failures.md` and leave the ones it lists. Sort each other failing file by running it alone, outside the sandbox, first on the branch, then on `main`:
+Compare every failing test with `scripts/fork/known-test-failures.md` and leave the ones it lists. A failing test in hidden code (see the owner's second rule above) gets a `Hidden` row on the branch, committed with the hooks, and nothing more: do not run it alone or on `main`. Sort each other failing file by running it alone, outside the sandbox, first on the branch, then on `main`:
 
 ```sh
 cd /Users/tom/coding/t13zcode/<package folder> && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" ../../node_modules/.bin/vp test run <test file, relative to the package folder>
@@ -253,6 +255,8 @@ You merge upstream T3 Code nightly <tag> (commit <commit>) into the t13z Code fo
 
 Read first: AGENTS.md, packages/shared/src/fork/policy.ts, and these sections of fork/FORK.md: "How the fork is organised", "Translations" and "Keeping up with upstream". Do not read fork/FORK.md or fork/upstream-files.md end to end. fork/upstream-files.md has one line per upstream file the fork edits: look up each file you handle with `grep -F '`<path>`' fork/upstream-files.md`. Open another fork/FORK.md section only when an entry or the merge points you to it. The fork's rule: new behaviour lives in fork-owned files (*/fork/, scripts/fork/, fork/). Edits to upstream files are small hooks, each with an entry in fork/upstream-files.md. "Not remove, disable": a feature the fork does not want is switched off behind forkPolicy, never deleted. Do not rewrite upstream files beyond what a conflict or a broken hook needs.
 
+The owner's rule for hidden code (a provider outside forkProviderDrivers, such as Kiro, Muse, Cursor, Grok or fx; a source-control host outside forkSourceControlHosts; a feature whose policy.ts switch is false): take upstream's code as it comes, resolve its conflicts toward upstream, and do not re-record, re-measure or debug its tests. Name its failing tests in your report as hidden; the Orchestrator lists them. Only the gate that hides it must keep working. Never revert a fix already made.
+
 Phase 1: merge, then stop for the install.
 1. `git status --porcelain` must print nothing and `git branch --show-current` must print `main`; if not, stop and report it. Then `git switch -c <branch>`.
 2. `git merge --no-ff --no-commit <commit>`. Always --no-commit: the merge commit is made in phase 2, with hooks and the trailer.
@@ -315,6 +319,8 @@ You review upstream T3 Code nightly <tag> (commit <commit>) merged into the t13z
 First run `git -C /Users/tom/coding/t13zcode rev-parse <branch>` and note the full sha. You review the branch at that commit.
 
 Read AGENTS.md, packages/shared/src/fork/policy.ts and fork/FORK.md's "How the fork is organised" first. fork/upstream-files.md has one line per upstream file the fork edits: look files up in it with grep rather than reading it whole, and open other fork/FORK.md sections only as a check needs them. The fork's rule: new behaviour lives in fork-owned files. Edits to upstream files are small hooks, each with an entry in fork/upstream-files.md. "Not remove, disable."
+
+The owner's rule for hidden code (a provider outside forkProviderDrivers, a source-control host outside forkSourceControlHosts, a feature whose policy.ts switch is false): it takes upstream's code as it comes. Do not review its internals or its tests. Check only that the gate hiding it still holds: it stays hidden and unreachable, and contacts nothing.
 
 Check:
 1. Conflict resolutions: `git -C /Users/tom/coding/t13zcode show --remerge-diff <merge commit>`. Both the fork's hook and upstream's new behaviour must survive.
