@@ -32,11 +32,6 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 const rowDetailOrder = (details: Element) =>
   Array.from(details.querySelectorAll<HTMLElement>("[data-row-detail]"), (item) => {
     return item.dataset.rowDetail;
@@ -113,6 +108,9 @@ describe("project-organised sidebar", () => {
         onToggle={() => {}}
         onNewThread={() => {}}
         onContextMenu={() => {}}
+        onDragProject={undefined}
+        draggedProject={undefined}
+        onDropProject={() => {}}
       />
     );
     await using screen = await render(

@@ -35,11 +35,6 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 /** One turn: a question, a command the agent ran, and its markdown answer. */
 function threadWithCommand(): FakeThread {
   const thread = threadWithHistory("fonts", 1);
