@@ -1,0 +1,280 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as Scope from "effect/Scope";
+
+import {
+  type AntigravityAuthConfig,
+  buildAntigravityAcpSpawnInput,
+  prepareAntigravityProfile,
+} from "../provider/antigravityAuthSupport.ts";
+import {
+  mergeAntigravityProfileSettings,
+  prepareAntigravitySessionCliDir,
+  resolveAntigravitySandboxAllowRules,
+} from "./antigravitySandbox.ts";
+
+const testLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
+
+const personalAuth: AntigravityAuthConfig = {
+  authMethod: "oauth-personal",
+  apiKey: "",
+  gcpProject: "",
+  gcpLocation: "",
+};
+
+const enterpriseAuth: AntigravityAuthConfig = {
+  authMethod: "oauth-business",
+  apiKey: "",
+  gcpProject: "my-gcp-project",
+  gcpLocation: "us-central1",
+};
+
+describe("mergeAntigravityProfileSettings", () => {
+  it("preserves existing permissions and other keys while updating auth and gcp", () => {
+    const existing = JSON.stringify({
+      auth: { type: "gemini-api-key" },
+      agentMode: "auto",
+      permissions: {
+        allow: ["read_file(/custom/path)"],
+        deny: ["command(rm -rf)"],
+      },
+    });
+    const merged = JSON.parse(
+      mergeAntigravityProfileSettings(existing, enterpriseAuth, [
+        "write_file(/repo/.git)",
+        "read_file(/custom/path)",
+        "read_file(/repo/wt)",
+      ]),
+    ) as Record<string, unknown>;
+
+    expect(merged).toEqual({
+      auth: { type: "oauth-business" },
+      gcp: { project: "my-gcp-project", location: "us-central1" },
+      agentMode: "auto",
+      permissions: {
+        allow: ["read_file(/custom/path)", "write_file(/repo/.git)", "read_file(/repo/wt)"],
+        deny: ["command(rm -rf)"],
+      },
+    });
+  });
+
+  it("removes stale gcp config and falls back cleanly on missing or malformed JSON", () => {
+    const cleared = JSON.parse(
+      mergeAntigravityProfileSettings(
+        JSON.stringify({ auth: { type: "oauth-business" }, gcp: { project: "old" } }),
+        personalAuth,
+      ),
+    ) as Record<string, unknown>;
+    expect(cleared).toEqual({ auth: { type: "oauth-personal" } });
+
+    const fromBroken = JSON.parse(
+      mergeAntigravityProfileSettings("{not-json", personalAuth, ["write_file(/a/.git)"]),
+    ) as Record<string, unknown>;
+    expect(fromBroken).toEqual({
+      auth: { type: "oauth-personal" },
+      permissions: { allow: ["write_file(/a/.git)"] },
+    });
+  });
+});
+
+describe("resolveAntigravitySandboxAllowRules", () => {
+  it.effect(
+    "allows common .git (rw) and main checkout + sibling worktrees (ro) for a git worktree",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-wt-" }),
+        );
+        const mainRepo = path.join(root, "course-platform");
+        const commonGit = path.join(mainRepo, ".git");
+        const wt1Meta = path.join(commonGit, "worktrees", "wt1");
+        const wt2Meta = path.join(commonGit, "worktrees", "wt2");
+        const worktreesBase = path.join(root, "worktrees");
+        const projectWorktrees = path.join(worktreesBase, "course-platform");
+        const wt1 = path.join(projectWorktrees, "1");
+        const wt2 = path.join(projectWorktrees, "2");
+        const wt1Nested = path.join(wt1, "packages", "web");
+
+        for (const dir of [wt1Meta, wt2Meta, wt1Nested, wt2]) {
+          yield* fs.makeDirectory(dir, { recursive: true });
+        }
+        // Relative gitdir + commondir in wt1; absolute in wt2 metadata.
+        yield* fs.writeFileString(
+          path.join(wt1, ".git"),
+          `gitdir: ${path.relative(wt1, wt1Meta)}\n`,
+        );
+        yield* fs.writeFileString(path.join(wt1Meta, "commondir"), "../..\n");
+        yield* fs.writeFileString(path.join(wt1Meta, "gitdir"), `${path.join(wt1, ".git")}\n`);
+        yield* fs.writeFileString(path.join(wt2, ".git"), `gitdir: ${wt2Meta}\n`);
+        yield* fs.writeFileString(path.join(wt2Meta, "commondir"), "../..\n");
+        yield* fs.writeFileString(path.join(wt2Meta, "gitdir"), `${path.join(wt2, ".git")}\n`);
+
+        const rulesAtRoot = yield* resolveAntigravitySandboxAllowRules({
+          cwd: wt1,
+          worktreesDirectories: [worktreesBase],
+        });
+
+        expect(rulesAtRoot).toContain(`write_file(${commonGit})`);
+        expect(rulesAtRoot).toContain(`read_file(${mainRepo})`);
+        expect(rulesAtRoot).toContain(`read_file(${wt2})`);
+        expect(rulesAtRoot).toContain(`read_file(${projectWorktrees})`);
+        expect(rulesAtRoot).not.toContain(`read_file(${wt1})`);
+
+        // A nested subdirectory cwd still needs its worktree root readable so git finds `.git`.
+        const rulesNested = yield* resolveAntigravitySandboxAllowRules({
+          cwd: wt1Nested,
+          worktreesDirectories: [worktreesBase],
+        });
+        expect(rulesNested).toContain(`write_file(${commonGit})`);
+        expect(rulesNested).toContain(`read_file(${wt1})`);
+      }).pipe(Effect.provide(testLayer)),
+  );
+
+  it.effect(
+    "allows reading sibling worktrees and project worktrees folder from a main checkout",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-main-" }),
+        );
+        const mainRepo = path.join(root, "my-app");
+        const commonGit = path.join(mainRepo, ".git");
+        const wtMeta = path.join(commonGit, "worktrees", "slot-1");
+        const worktreesBase = path.join(root, "worktrees");
+        const wt1 = path.join(worktreesBase, "my-app", "1");
+
+        for (const dir of [wtMeta, wt1]) {
+          yield* fs.makeDirectory(dir, { recursive: true });
+        }
+        yield* fs.writeFileString(path.join(wtMeta, "gitdir"), `${path.join(wt1, ".git")}\n`);
+
+        const rules = yield* resolveAntigravitySandboxAllowRules({
+          cwd: mainRepo,
+          worktreesDirectories: [worktreesBase],
+        });
+
+        expect(rules).not.toContain(`write_file(${commonGit})`);
+        expect(rules).toContain(`read_file(${wt1})`);
+        expect(rules).toContain(`read_file(${path.join(worktreesBase, "my-app")})`);
+      }).pipe(Effect.provide(testLayer)),
+  );
+
+  it.effect("returns no rules for a plain non-git folder", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.realPath(
+        yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-plain-" }),
+      );
+      const rules = yield* resolveAntigravitySandboxAllowRules({ cwd: root });
+      expect(rules).toEqual([]);
+    }).pipe(Effect.provide(testLayer)),
+  );
+});
+
+describe("prepareAntigravityProfile and per-session CLI dir", () => {
+  it.effect("preserves existing permissions in profile settings.json on prepare", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-profile-merge-" });
+      const profileDirectory = path.join(root, "profile");
+      const acpDirectory = path.join(profileDirectory, "antigravity-acp");
+      yield* fs.makeDirectory(acpDirectory, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(acpDirectory, "settings.json"),
+        JSON.stringify({
+          auth: { type: "gemini-api-key" },
+          permissions: { allow: ["read_file(/saved/by/user)"] },
+        }),
+      );
+
+      yield* prepareAntigravityProfile({
+        profileDirectory,
+        userHome: path.join(root, "home"),
+        auth: personalAuth,
+      });
+
+      const saved = JSON.parse(
+        yield* fs.readFileString(path.join(acpDirectory, "settings.json")),
+      ) as Record<string, unknown>;
+      expect(saved).toEqual({
+        auth: { type: "oauth-personal" },
+        permissions: { allow: ["read_file(/saved/by/user)"] },
+      });
+    }).pipe(Effect.provide(testLayer)),
+  );
+
+  it.effect(
+    "creates and cleans up a scoped per-session cli_dir_name with merged sandbox rules",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-clidir-" }),
+        );
+        const acpDirectory = path.join(root, "profile", "antigravity-acp");
+        const mainRepo = path.join(root, "repo");
+        const commonGit = path.join(mainRepo, ".git");
+        const wtMeta = path.join(commonGit, "worktrees", "wt1");
+        const wt1 = path.join(root, "wt1");
+        for (const dir of [acpDirectory, wtMeta, wt1]) {
+          yield* fs.makeDirectory(dir, { recursive: true });
+        }
+        yield* fs.writeFileString(
+          path.join(acpDirectory, "settings.json"),
+          JSON.stringify({
+            auth: { type: "oauth-personal" },
+            permissions: { allow: ["read_file(/existing/rule)"] },
+          }),
+        );
+        yield* fs.writeFileString(path.join(wt1, ".git"), `gitdir: ${wtMeta}\n`);
+        yield* fs.writeFileString(path.join(wtMeta, "commondir"), "../..\n");
+
+        const sessionScope = yield* Scope.make();
+        const cliDirName = yield* prepareAntigravitySessionCliDir({
+          acpDirectory,
+          platform: yield* HostProcess.Platform,
+          auth: personalAuth,
+          cwd: wt1,
+        }).pipe(Effect.provideService(Scope.Scope, sessionScope));
+
+        expect(cliDirName).toBeDefined();
+        const cliDirectory = path.join(acpDirectory, cliDirName!);
+        const sessionSettings = JSON.parse(
+          yield* fs.readFileString(path.join(cliDirectory, "settings.json")),
+        ) as { permissions?: { allow?: Array<string> } };
+        expect(sessionSettings.permissions?.allow).toContain("read_file(/existing/rule)");
+        expect(sessionSettings.permissions?.allow).toContain(`write_file(${commonGit})`);
+        expect(sessionSettings.permissions?.allow).toContain(`read_file(${mainRepo})`);
+
+        const spawn = buildAntigravityAcpSpawnInput({
+          installation: { executablePath: "/usr/bin/agy" },
+          profile: {
+            platform: "darwin",
+            geminiHome: path.dirname(acpDirectory),
+            acpDirectory,
+            tokenPath: path.join(acpDirectory, "acp_token.json"),
+            browserCommand: "helper",
+          },
+          cwd: wt1,
+          cliDirName,
+        });
+        expect(spawn.args).toContain("--cli_dir_name");
+        expect(spawn.args).toContain(cliDirName);
+
+        yield* Scope.close(sessionScope, { _tag: "Success", value: undefined } as never);
+        expect(yield* fs.exists(cliDirectory)).toBe(false);
+      }).pipe(Effect.provide(testLayer)),
+  );
+});

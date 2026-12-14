@@ -19,6 +19,7 @@ import * as AcpErrors from "effect-acp/errors";
 
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
+import { mergeAntigravityProfileSettings } from "../fork/antigravitySandbox.ts";
 import {
   antigravityUserConfigDirectories,
   antigravityUserConfigFilesFor,
@@ -43,16 +44,6 @@ const maxStdoutLineBytes = 16 * 1024 * 1024;
 const authPrefixBytes = new TextEncoder().encode(ANTIGRAVITY_AUTH_STDOUT_PREFIX);
 const decodeUrl = Schema.decodeUnknownEffect(Schema.URLFromString);
 const decodeBrowserHelperUrl = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.String));
-const ProfileSettingsFile = Schema.Struct({
-  auth: Schema.Struct({ type: Schema.String }),
-  gcp: Schema.optional(
-    Schema.Struct({
-      project: Schema.optional(Schema.String),
-      location: Schema.optional(Schema.String),
-    }),
-  ),
-});
-const encodeProfileSettings = Schema.encodeSync(Schema.fromJsonString(ProfileSettingsFile));
 const isAcpRequestError = Schema.is(AcpErrors.AcpRequestError);
 const isAcpTransportError = Schema.is(AcpErrors.AcpTransportError);
 
@@ -140,21 +131,6 @@ export function antigravityAuthConfigIssue(auth: AntigravityAuthConfig): string 
         ? null
         : "Agent Platform needs an API key, or a GCP project and location, in the Antigravity provider settings.";
   }
-}
-
-/**
- * `auth.type` names the selected method so a native logout clears only that method's credentials
- * instead of every stored token. Never holds a credential.
- */
-function antigravityProfileSettings(auth: AntigravityAuthConfig): string {
-  const gcp = {
-    ...(auth.gcpProject ? { project: auth.gcpProject } : {}),
-    ...(auth.gcpLocation ? { location: auth.gcpLocation } : {}),
-  };
-  return `${encodeProfileSettings({
-    auth: { type: auth.authMethod },
-    ...(Object.keys(gcp).length > 0 ? { gcp } : {}),
-  })}\n`;
 }
 
 export interface AntigravityAuthorizationUrl {
@@ -574,8 +550,12 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
         );
     }
   }
+  const settingsPath = path.join(acpDirectory, "settings.json");
+  const existingSettings = yield* fs
+    .readFileString(settingsPath)
+    .pipe(Effect.orElseSucceed(() => undefined));
   yield* fs
-    .writeFileString(path.join(acpDirectory, "settings.json"), antigravityProfileSettings(auth))
+    .writeFileString(settingsPath, mergeAntigravityProfileSettings(existingSettings, auth))
     .pipe(
       Effect.mapError(() =>
         authSupportError("The Antigravity profile settings could not be written."),
@@ -595,6 +575,7 @@ export function buildAntigravityAcpSpawnInput(input: {
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly auth?: AntigravityAuthConfig;
   readonly logFile?: string | undefined;
+  readonly cliDirName?: string | undefined;
 }): AcpSessionRuntime.AcpSpawnInput {
   return {
     command: input.installation.executablePath,
@@ -605,6 +586,7 @@ export function buildAntigravityAcpSpawnInput(input: {
       "--app-data-dir",
       // The CLI joins this beneath gemini-dir, including when the value is absolute.
       "antigravity-acp",
+      ...(input.cliDirName === undefined ? [] : ["--cli_dir_name", input.cliDirName]),
       ...(input.logFile === undefined ? [] : ["--log-file", input.logFile]),
     ],
     cwd: input.cwd,

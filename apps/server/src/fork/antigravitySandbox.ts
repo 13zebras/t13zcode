@@ -1,0 +1,362 @@
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as Scope from "effect/Scope";
+
+import type { AntigravityAuthConfig } from "../provider/antigravityAuthSupport.ts";
+
+const UNSAFE_PERMISSION_PATH = /[)\r\n\0]/;
+const GITDIR_LINE = /^gitdir:\s*(.+)$/m;
+const MAX_ANCESTOR_STEPS = 64;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFilesystemRoot(directory: string, path: Path.Path): boolean {
+  return path.dirname(directory) === directory;
+}
+
+function isWithinDirectory(path: Path.Path, candidate: string, root: string): boolean {
+  const relative = path.relative(root, candidate);
+  return (
+    relative === "" ||
+    (!relative.startsWith("..") && !path.isAbsolute(relative) && relative !== "..")
+  );
+}
+
+function isSafePermissionPath(target: string, path: Path.Path): boolean {
+  if (!path.isAbsolute(target)) return false;
+  const resolved = path.resolve(target);
+  if (isFilesystemRoot(resolved, path)) return false;
+  return !UNSAFE_PERMISSION_PATH.test(resolved);
+}
+
+function parseJsonRecord(text: string | undefined): Record<string, unknown> {
+  if (text === undefined || text.trim() === "") return {};
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isPlainRecord(parsed) ? { ...parsed } : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Merges `auth` and `gcp` into existing `settings.json` content instead of overwriting other
+ * keys (such as `permissions`). Optionally appends deduplicated `permissions.allow` rules.
+ */
+export function mergeAntigravityProfileSettings(
+  existingText: string | undefined,
+  auth: AntigravityAuthConfig,
+  extraAllowRules: ReadonlyArray<string> = [],
+): string {
+  const next = parseJsonRecord(existingText);
+  next.auth = { type: auth.authMethod };
+  const gcp = {
+    ...(auth.gcpProject ? { project: auth.gcpProject } : {}),
+    ...(auth.gcpLocation ? { location: auth.gcpLocation } : {}),
+  };
+  if (Object.keys(gcp).length > 0) {
+    next.gcp = gcp;
+  } else {
+    delete next.gcp;
+  }
+
+  if (extraAllowRules.length > 0) {
+    const existingPermissions = isPlainRecord(next.permissions) ? { ...next.permissions } : {};
+    const existingAllow = Array.isArray(existingPermissions.allow)
+      ? existingPermissions.allow.filter((entry): entry is string => typeof entry === "string")
+      : [];
+    const seen = new Set(existingAllow);
+    const mergedAllow = [...existingAllow];
+    for (const rule of extraAllowRules) {
+      if (!seen.has(rule)) {
+        seen.add(rule);
+        mergedAllow.push(rule);
+      }
+    }
+    next.permissions = {
+      ...existingPermissions,
+      allow: mergedAllow,
+    };
+  }
+
+  return `${JSON.stringify(next)}\n`;
+}
+
+interface GitDirectoryTopology {
+  readonly repoRoot: string;
+  readonly gitDir: string;
+  readonly commonGitDir: string;
+  readonly isWorktree: boolean;
+  readonly mainCheckout: string | undefined;
+}
+
+const realPathOrResolved = Effect.fnUntraced(function* (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  target: string,
+) {
+  const resolved = path.resolve(target);
+  return yield* fs.realPath(resolved).pipe(Effect.orElseSucceed(() => resolved));
+});
+
+const resolveGitTopology = Effect.fn("antigravitySandbox.resolveGitTopology")(function* (
+  directory: string,
+): Effect.fn.Return<GitDirectoryTopology | undefined, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  let current = path.resolve(directory);
+
+  for (let step = 0; step < MAX_ANCESTOR_STEPS; step++) {
+    const dotGit = path.join(current, ".git");
+    const stat = yield* fs.stat(dotGit).pipe(Effect.option);
+    if (Option.isSome(stat)) {
+      if (stat.value.type === "Directory") {
+        return {
+          repoRoot: current,
+          gitDir: dotGit,
+          commonGitDir: dotGit,
+          isWorktree: false,
+          mainCheckout: current,
+        };
+      }
+      if (stat.value.type === "File") {
+        const raw = yield* fs.readFileString(dotGit).pipe(Effect.option);
+        if (Option.isNone(raw)) return undefined;
+        const match = GITDIR_LINE.exec(raw.value);
+        const rawGitDir = match?.[1]?.trim();
+        if (!rawGitDir) return undefined;
+        const gitDir = path.resolve(current, rawGitDir);
+        const commonDirRaw = yield* fs
+          .readFileString(path.join(gitDir, "commondir"))
+          .pipe(Effect.option);
+        const commonGitDir =
+          Option.isSome(commonDirRaw) && commonDirRaw.value.trim().length > 0
+            ? path.resolve(gitDir, commonDirRaw.value.trim())
+            : gitDir;
+        const commonExists = yield* fs.stat(commonGitDir).pipe(
+          Effect.map((info) => info.type === "Directory"),
+          Effect.orElseSucceed(() => false),
+        );
+        if (!commonExists) return undefined;
+        const mainCheckout =
+          path.basename(commonGitDir) === ".git" ? path.dirname(commonGitDir) : undefined;
+        return {
+          repoRoot: current,
+          gitDir,
+          commonGitDir,
+          isWorktree: true,
+          mainCheckout,
+        };
+      }
+    }
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return undefined;
+});
+
+const listSiblingWorktrees = Effect.fn("antigravitySandbox.listSiblingWorktrees")(function* (
+  commonGitDir: string,
+): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const worktreesMetaDir = path.join(commonGitDir, "worktrees");
+  const entries = yield* fs
+    .readDirectory(worktreesMetaDir)
+    .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
+  const paths: Array<string> = [];
+  for (const entry of entries.toSorted()) {
+    const entryDir = path.join(worktreesMetaDir, entry);
+    const gitdirFile = yield* fs.readFileString(path.join(entryDir, "gitdir")).pipe(Effect.option);
+    if (Option.isNone(gitdirFile)) continue;
+    const rawTarget = gitdirFile.value.trim();
+    if (!rawTarget) continue;
+    const resolvedGitFile = path.resolve(entryDir, rawTarget);
+    const worktreeRoot = path.dirname(resolvedGitFile);
+    const exists = yield* fs.stat(worktreeRoot).pipe(
+      Effect.map((info) => info.type === "Directory"),
+      Effect.orElseSucceed(() => false),
+    );
+    if (exists) paths.push(worktreeRoot);
+  }
+  return paths;
+});
+
+/**
+ * Computes `permissions.allow` rules so `agy` in `auto` mode (Seatbelt / OS terminal sandbox)
+ * can run git commands in worktrees and read the repository's main checkout and sibling worktrees.
+ */
+export const resolveAntigravitySandboxAllowRules = Effect.fn(
+  "antigravitySandbox.resolveAllowRules",
+)(function* (input: {
+  readonly cwd: string;
+  readonly extraRoots?: ReadonlyArray<string>;
+  readonly worktreesDirectories?: ReadonlyArray<string>;
+}): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const realCwd = yield* realPathOrResolved(fs, path, input.cwd);
+  const extraRealRoots = yield* Effect.forEach(input.extraRoots ?? [], (root) =>
+    realPathOrResolved(fs, path, root),
+  );
+  const workspaceRealRoots = [realCwd, ...extraRealRoots];
+  const isCoveredByWorkspace = (realTarget: string) =>
+    workspaceRealRoots.some((root) => isWithinDirectory(path, realTarget, root));
+
+  const writePaths = new Set<string>();
+  const readPaths = new Set<string>();
+
+  const addPathVariants = Effect.fnUntraced(function* (set: Set<string>, target: string) {
+    const resolved = path.resolve(target);
+    const real = yield* realPathOrResolved(fs, path, resolved);
+    if (isSafePermissionPath(real, path)) set.add(real);
+    if (resolved !== real && isSafePermissionPath(resolved, path)) set.add(resolved);
+  });
+
+  const rootsToInspect = [input.cwd, ...(input.extraRoots ?? [])];
+  const seenCommonDirs = new Set<string>();
+
+  for (const root of rootsToInspect) {
+    const topology = yield* resolveGitTopology(root);
+    if (topology === undefined) continue;
+
+    const realCommonGitDir = yield* realPathOrResolved(fs, path, topology.commonGitDir);
+    const realGitDir = yield* realPathOrResolved(fs, path, topology.gitDir);
+
+    // Worktrees (and subdirectory cwds) keep their git metadata outside the session workspace.
+    if (topology.isWorktree || !isCoveredByWorkspace(realCommonGitDir)) {
+      yield* addPathVariants(writePaths, topology.commonGitDir);
+    }
+    if (
+      !isWithinDirectory(path, realGitDir, realCommonGitDir) &&
+      !isCoveredByWorkspace(realGitDir)
+    ) {
+      yield* addPathVariants(writePaths, topology.gitDir);
+    }
+
+    if (seenCommonDirs.has(realCommonGitDir)) continue;
+    seenCommonDirs.add(realCommonGitDir);
+
+    if (topology.mainCheckout !== undefined) {
+      const realMain = yield* realPathOrResolved(fs, path, topology.mainCheckout);
+      if (!isCoveredByWorkspace(realMain)) {
+        yield* addPathVariants(readPaths, topology.mainCheckout);
+      }
+    }
+
+    const siblings = yield* listSiblingWorktrees(topology.commonGitDir);
+    for (const sibling of siblings) {
+      const realSibling = yield* realPathOrResolved(fs, path, sibling);
+      if (!isCoveredByWorkspace(realSibling)) {
+        yield* addPathVariants(readPaths, sibling);
+      }
+    }
+
+    const repoName = path.basename(topology.mainCheckout ?? topology.repoRoot);
+    if (repoName.length > 0 && repoName !== "." && repoName !== "..") {
+      for (const worktreesRoot of input.worktreesDirectories ?? []) {
+        const rootExists = yield* fs.stat(worktreesRoot).pipe(
+          Effect.map((info) => info.type === "Directory"),
+          Effect.orElseSucceed(() => false),
+        );
+        if (!rootExists) continue;
+        const resolvedRoot = path.resolve(worktreesRoot);
+        const realRoot = yield* realPathOrResolved(fs, path, resolvedRoot);
+        const projectWorktrees = path.join(realRoot, repoName);
+        if (
+          isSafePermissionPath(projectWorktrees, path) &&
+          !isCoveredByWorkspace(projectWorktrees)
+        ) {
+          readPaths.add(projectWorktrees);
+        }
+        if (resolvedRoot !== realRoot) {
+          const unresolvedProjectWorktrees = path.join(resolvedRoot, repoName);
+          if (
+            isSafePermissionPath(unresolvedProjectWorktrees, path) &&
+            !isCoveredByWorkspace(unresolvedProjectWorktrees)
+          ) {
+            readPaths.add(unresolvedProjectWorktrees);
+          }
+        }
+      }
+    }
+  }
+
+  const rules: Array<string> = [];
+  for (const target of [...writePaths].toSorted()) {
+    rules.push(`write_file(${target})`);
+  }
+  for (const target of [...readPaths].toSorted()) {
+    if (!writePaths.has(target)) {
+      rules.push(`read_file(${target})`);
+    }
+  }
+  return rules;
+});
+
+/**
+ * Creates a scoped per-process `--cli_dir_name` under `<acpDirectory>/tmp/` holding a merged
+ * `settings.json` with this session's sandbox `permissions.allow` rules so concurrent sessions
+ * never clobber or leak each other's repository permissions.
+ */
+export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.prepareSessionCliDir")(
+  function* (input: {
+    readonly acpDirectory: string;
+    readonly platform: NodeJS.Platform;
+    readonly auth: AntigravityAuthConfig;
+    readonly cwd: string;
+    readonly extraRoots?: ReadonlyArray<string>;
+    readonly worktreesDirectories?: ReadonlyArray<string>;
+  }): Effect.fn.Return<
+    string | undefined,
+    never,
+    FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | Scope.Scope
+  > {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const random = yield* SecureRandom.SecureRandom;
+    const allowRules = yield* resolveAntigravitySandboxAllowRules({
+      cwd: input.cwd,
+      ...(input.extraRoots === undefined ? {} : { extraRoots: input.extraRoots }),
+      ...(input.worktreesDirectories === undefined
+        ? {}
+        : { worktreesDirectories: input.worktreesDirectories }),
+    });
+    if (allowRules.length === 0) return undefined;
+
+    const baseSettings = yield* fs
+      .readFileString(path.join(input.acpDirectory, "settings.json"))
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const mergedSettings = mergeAntigravityProfileSettings(baseSettings, input.auth, allowRules);
+
+    const cliDirName = path.join("tmp", `cli-${yield* random.uuidV4()}`);
+    const cliDirectory = path.join(input.acpDirectory, cliDirName);
+    const created = yield* Effect.gen(function* () {
+      yield* fs.makeDirectory(cliDirectory, { recursive: true, mode: 0o700 });
+      if (input.platform !== "win32") {
+        yield* fs.chmod(cliDirectory, 0o700);
+      }
+      yield* fs.writeFileString(path.join(cliDirectory, "settings.json"), mergedSettings);
+      return true;
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("Could not write Antigravity session sandbox settings.", {
+          cliDirectory,
+          error,
+        }).pipe(Effect.as(false)),
+      ),
+    );
+    if (!created) return undefined;
+
+    yield* Effect.addFinalizer(() =>
+      fs.remove(cliDirectory, { recursive: true, force: true }).pipe(Effect.ignore),
+    );
+    return cliDirName;
+  },
+);

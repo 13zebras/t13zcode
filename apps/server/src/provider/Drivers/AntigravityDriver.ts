@@ -93,7 +93,9 @@ import {
   AntigravityProbeIncompatibility,
   makeAntigravityProvider,
 } from "../AntigravityProvider.ts";
+import { prepareAntigravitySessionCliDir } from "../../fork/antigravitySandbox.ts";
 import { makeAntigravityUsageProbe } from "../../fork/antigravityUsage.ts";
+import { managedWorktreesDirectories } from "../../worktreesDirectory.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 import {
@@ -607,6 +609,7 @@ export const AntigravityDriver: ProviderDriver<
       cwd: string,
       baseEnv: NodeJS.ProcessEnv,
       profileMcpLogFile?: string,
+      extraRoots?: ReadonlyArray<string>,
     ): Effect.fn.Return<
       {
         readonly executable: AntigravityInstallation.AntigravityExecutable;
@@ -670,6 +673,25 @@ export const AntigravityDriver: ProviderDriver<
                 Effect.as(profileMcpLogFile),
                 Effect.orElseSucceed(() => undefined),
               );
+      const defaultWorktreesDir = path.join(host.paths.baseDir, "worktrees");
+      const worktreesDirectories = yield* host.settings.get.pipe(
+        Effect.map((current) =>
+          managedWorktreesDirectories(current, defaultWorktreesDir, path, userHome),
+        ),
+        Effect.orElseSucceed(() => [defaultWorktreesDir]),
+      );
+      const cliDirName = yield* prepareAntigravitySessionCliDir({
+        acpDirectory: profile.acpDirectory,
+        platform: profile.platform,
+        auth,
+        cwd,
+        ...(extraRoots === undefined ? {} : { extraRoots }),
+        worktreesDirectories,
+      }).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+        Effect.provideService(SecureRandom.SecureRandom, random),
+      );
       return {
         executable,
         profileMcpNames,
@@ -680,6 +702,7 @@ export const AntigravityDriver: ProviderDriver<
           baseEnv,
           auth,
           logFile,
+          cliDirName,
         }),
       };
     });
@@ -751,6 +774,7 @@ export const AntigravityDriver: ProviderDriver<
           ? processEnvironment
           : { ...processEnvironment, ...threadEnvironment },
         profileMcpLogFile,
+        runtimeInput.extraRoots,
       );
       const runtime = yield* makeAntigravityAcpRuntime({
         ...runtimeInput,
