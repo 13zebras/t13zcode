@@ -30,6 +30,8 @@
   "apps/server/src/mcp/AgentMcpServers.test.ts",
   "apps/server/src/mcp/McpHttpServer.fork.test.ts",
   "apps/server/src/mcp/McpServerIcons.test.ts",
+  "apps/server/src/orchestration-v2/Adapters/AcpAdapterV2.test.ts",
+  "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts",
   "apps/server/src/peer/PeerClientPairing.test.ts",
   "apps/server/src/peer/PeerLinks.test.ts",
   "apps/server/src/policy/ManagedPolicy.test.ts",

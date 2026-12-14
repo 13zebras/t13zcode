@@ -19,10 +19,10 @@ const FAILED_MESSAGE = "Could not read Antigravity limits. Refresh provider stat
 
 // Shorter names for the rows agy reports; any other row keeps upstream's label.
 const FORK_LABELS: Record<string, string> = {
-  "Gemini Models · 5-hour": "Gemini 5 hour",
-  "Gemini Models · Weekly": "Gemini weekly",
-  "Claude and GPT models · 5-hour": "Claude/GPT 5 hour",
-  "Claude and GPT models · Weekly": "Claude/GPT weekly",
+  Session: "Gemini 5 hour",
+  Weekly: "Gemini weekly",
+  "Claude and GPT session": "Claude/GPT 5 hour",
+  "Claude and GPT weekly": "Claude/GPT weekly",
 };
 
 /**

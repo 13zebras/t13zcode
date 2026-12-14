@@ -10,6 +10,18 @@ import * as Path from "effect/Path";
 
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 
+/** `worktreePath` names an existing checkout, so it cannot be combined with a new one. */
+export const refuseWorktreePathWithNewWorktree = Effect.fn(
+  "delegatedWorktree.refuseWorktreePathWithNewWorktree",
+)(function* (request: Pick<OrchestratorMcpDelegateTaskInput, "isolation" | "worktreePath">) {
+  if (request.worktreePath === undefined || request.isolation !== "worktree") return;
+  return yield* new OrchestratorMcpFailure({
+    code: "invalid_request",
+    message:
+      'Cannot combine worktreePath with isolation "worktree". Omit isolation or use "shared" to run in an existing worktree.',
+  });
+});
+
 /**
  * Validates and resolves a `delegate_task` `worktreePath` against the project's registered git
  * worktrees so callers can start a child (e.g., a reviewer) directly inside an existing checkout
@@ -34,14 +46,8 @@ export const resolveDelegatedWorktreeStrategy = Effect.fn(
   OrchestratorMcpFailure
 > {
   const { request } = input;
+  yield* refuseWorktreePathWithNewWorktree(request);
   if (request.worktreePath === undefined) return undefined;
-  if (request.isolation === "worktree") {
-    return yield* new OrchestratorMcpFailure({
-      code: "invalid_request",
-      message:
-        'Cannot combine worktreePath with isolation "worktree". Omit isolation or use "shared" to run in an existing worktree.',
-    });
-  }
   if (input.isRetry) return undefined;
 
   const project = yield* input.loadProject();

@@ -137,6 +137,11 @@ const policy = {
    */
   streamColors: true,
   /**
+   * Upstream's usage limit table on the Usage page (one row per account). Off, the page keeps the
+   * fork's limit cards (apps/web/src/fork/UsageLimitCards.tsx).
+   */
+  usageLimitLedger: false,
+  /**
    * The colour file `t13z-colors.css` in the server's state directory, which the open app
    * applies within a second of a save (fork/FORK.md, "Stream colours"). Off, the server writes and
    * watches nothing and the client applies nothing.
