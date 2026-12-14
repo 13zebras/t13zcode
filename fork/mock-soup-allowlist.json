@@ -32,6 +32,7 @@
   "apps/server/src/mcp/McpServerIcons.test.ts",
   "apps/server/src/orchestration-v2/Adapters/AcpAdapterV2.test.ts",
   "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.test.ts",
+  "apps/server/src/orchestration-v2/testkit/MuseReplayFixtures.integration.test.ts",
   "apps/server/src/peer/PeerClientPairing.test.ts",
   "apps/server/src/peer/PeerLinks.test.ts",
   "apps/server/src/policy/ManagedPolicy.test.ts",

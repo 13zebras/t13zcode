@@ -36,3 +36,23 @@ export function withUpstreamAgentText(agentTextModule: unknown) {
     forkOrchestrationSections: sectionsAsWritten,
   };
 }
+
+/**
+ * Runtime instructions without the fork-name note, for upstream replay tests that compare the whole
+ * prompt. Use it beside `withUpstreamAgentText`:
+ * `vi.mock("@t3tools/provider-core/server/runtimeInstructions", async (load) =>
+ * (await import("@t3tools/shared/fork/testing")).withoutForkNameNote(await load()))`.
+ */
+export function withoutForkNameNote(runtimeInstructionsModule: unknown) {
+  const { buildRuntimeInstructions } = runtimeInstructionsModule as {
+    readonly buildRuntimeInstructions: (runtime: unknown) => string;
+  };
+  return {
+    ...(runtimeInstructionsModule as object),
+    buildRuntimeInstructions: (runtime: unknown) =>
+      buildRuntimeInstructions(runtime).replace(
+        / [^.<>]+ is a personal fork [\s\S]*(?=<\/runtime_info>)/,
+        "",
+      ),
+  };
+}
