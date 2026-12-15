@@ -256,7 +256,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/provider/AgentContextBudget.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
 - `apps/server/src/mcp/toolkits/workflow/handlers.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
 - `packages/provider-core/src/server/runtimeInstructions.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
-- `apps/server/src/usage/UsageService.ts`: Usage readers and access requests of hidden providers skipped via `forkReadsUsageOf`; the retired Grok transcript reader (`UsageService.ts:775`) runs only while `forkKeepsProvider("grok")` (13Z-877, 13Z-887)
+- `apps/server/src/usage/UsageService.ts`: Usage readers and access requests of hidden providers skipped via `forkReadsUsageOf`; the retired Grok transcript reader (`UsageService.ts:803`) runs only while `forkKeepsProvider("grok")` (13Z-877, 13Z-887)
 - `apps/server/src/usage/cliproxyApi.ts`: A usage hub's accounts of hidden providers are never read (`forkKeepsProvider`), so nothing asks it to call Grok's billing API (13Z-877)
 - `apps/server/src/usage/cliproxyApi.test.ts`: The xAI account tests read `forkKeepsProvider("grok")`: hidden, the account and its request are absent (13Z-877)
 - `apps/web/src/components/settings/ScheduledTasksSettings.tsx`: A task on a hidden provider shows the provider-off notice under its model picker (13Z-877)
