@@ -128,6 +128,9 @@ it.effect.skipIf(!forkKeepsConnectOff)(
           getEnvironmentId: Effect.succeed(EnvironmentId.make("fork-relay-environment")),
           getDescriptor: Effect.die("the descriptor must not be read"),
         }),
+        Effect.provideService(ServerEnvironment.ServerEnvironmentIdentity, {
+          getEnvironmentId: Effect.succeed(EnvironmentId.make("fork-relay-environment")),
+        }),
         Effect.provideService(FetchHttpClient.Fetch, fetch),
       );
 

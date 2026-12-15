@@ -87,7 +87,7 @@ it.effect("builds source-control drivers only for GitHub and GitLab", () =>
       SourceControlBuiltInDrivers.layer.pipe(
         Layer.provide(
           Layer.mergeAll(
-            FeatureFlags.layerTest({ tanstackSource: true }),
+            FeatureFlags.layerTest(),
             FetchHttpClient.layer,
             NodeServices.layer,
             NodeCrypto.layer,

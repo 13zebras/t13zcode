@@ -7,9 +7,9 @@ import {
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { forkKeepsProvider, forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import { forkIdentity } from "@t3tools/shared/fork/identity";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 /**
  * Whether the fork shows a provider driver. A dev build keeps the ACP registry, which runs the
@@ -41,7 +41,7 @@ export function forkShowsProviderSettings(
 }
 
 /** What a card or a thread's composer says about a provider the fork hides. */
-export const forkProviderOffMessage = (provider: string, resolve: MessageResolver = m) =>
+export const forkProviderOffMessage = (provider: string, resolve: MessageResolver = mSource) =>
   resolve(msg`${{ app: forkIdentity.appName }} has the ${{ provider }} provider turned off.`);
 
 /**
@@ -51,7 +51,7 @@ export const forkProviderOffMessage = (provider: string, resolve: MessageResolve
 export function forkHiddenProviderNotice(
   entries: ReadonlyArray<{ readonly instanceId: string; readonly driverKind: ProviderDriverKind }>,
   instanceId: string | null | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const driver = entries.find((candidate) => candidate.instanceId === instanceId)?.driverKind;
   return driver === undefined || forkShowsProvider(driver)

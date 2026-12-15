@@ -1,8 +1,8 @@
 import type { ClientSettings } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
 import type { SettingsSearchItem } from "~/components/settings/settingsSearch";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 /** Settings search entries for the region rows, spread into `SETTINGS_SEARCH_ITEMS`. */
 export const REGION_FONT_SEARCH_ITEMS = [
@@ -58,7 +58,7 @@ type RegionFontSettings = Pick<ClientSettings, keyof typeof RESET_REGION_FONTS>;
 /** Rows that no longer follow the Interface font. The shared sidebar typeface belongs to the projects row. */
 export function getChangedRegionFontLabels(
   settings: RegionFontSettings,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string[] {
   return [
     ...(settings.fontSizeSidebarProjects !== null || settings.fontFamilySidebar !== null

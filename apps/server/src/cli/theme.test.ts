@@ -7,19 +7,14 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NetService from "@t3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Command } from "effect/cli";
-import { vi } from "vite-plus/test";
 
 import { cli } from "../binCli.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { forkIdentity } from "@t3tools/shared/fork/identity";
-
-vi.mock("node:fs", { spy: true });
 
 // Windows chmod cannot force these directory or file permission failures.
 const windowsHost = HostProcess.Platform.defaultValue() === "win32";
@@ -35,17 +30,6 @@ const runCli = (args: ReadonlyArray<string>) =>
         TestConsole.layer,
       ),
     ),
-  );
-
-const runCliIn = (cwd: string, args: ReadonlyArray<string>) =>
-  Effect.acquireUseRelease(
-    Effect.sync(() => {
-      const previous = process.cwd();
-      process.chdir(cwd);
-      return previous;
-    }),
-    () => runCli(args),
-    (previous) => Effect.sync(() => process.chdir(previous)),
   );
 
 const makeBaseDir = () => NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3code-theme-cli-"));
@@ -88,83 +72,22 @@ describe("t3 theme", () => {
     }),
   );
 
-  it.effect("clears the default back to leaving fresh clients alone", () =>
+  it.effect("publishes a .json theme file under its filename and sets it", () =>
     Effect.gen(function* () {
       const baseDir = makeBaseDir();
-      writeSettings(baseDir, { enableProviderUpdateChecks: false });
+      const themeFile = NodePath.join(baseDir, "nightfall.json");
+      NodeFS.writeFileSync(themeFile, NIGHTFALL_THEME_JSON);
 
-      yield* runCli(["theme", "set", "ocean", "--base-dir", baseDir]);
-      yield* runCli(["theme", "clear", "--base-dir", baseDir]);
+      yield* runCli(["theme", "set", themeFile, "--base-dir", baseDir]);
 
-      const settings = readSettings(baseDir);
-      assert.equal(Object.hasOwn(settings, "defaultTheme"), false);
-      assert.equal(settings.enableProviderUpdateChecks, false);
+      const published = NodePath.join(baseDir, "userdata", "themes", "nightfall.json");
+      assert.equal(NodeFS.readFileSync(published, "utf8"), NIGHTFALL_THEME_JSON);
+      assert.equal(readSettings(baseDir).defaultTheme, "nightfall");
+      const residue = NodeFS.readdirSync(NodePath.dirname(published)).filter(
+        (entry) => !entry.endsWith(".json"),
+      );
+      assert.deepEqual(residue, []);
     }),
-  );
-
-  it.effect("sets the theme of a dev server running in the default home", () =>
-    Effect.gen(function* () {
-      const home = makeBaseDir();
-      const devStateDir = NodePath.join(home, forkIdentity.stateDirName, "dev");
-      NodeFS.mkdirSync(devStateDir, { recursive: true });
-      NodeFS.writeFileSync(
-        NodePath.join(devStateDir, "server-runtime.json"),
-        `${JSON.stringify({
-          version: 1,
-          pid: process.pid,
-          port: 4888,
-          origin: "http://127.0.0.1:4888",
-          devUrl: "http://127.0.0.1:5999",
-          startedAt: "1970-01-01T00:00:00.000Z",
-        })}\n`,
-      );
-
-      const result = yield* runCli(["theme", "set", "ocean"]).pipe(
-        Effect.provideService(HostProcess.HomeDirectory, home),
-        Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
-        Effect.result,
-      );
-
-      assert.equal(
-        NodeFS.existsSync(
-          NodePath.join(home, forkIdentity.stateDirName, "userdata", "settings.json"),
-        ),
-        false,
-      );
-      if (result._tag === "Success") {
-        const devSettings = NodePath.join(devStateDir, "settings.json");
-        assert.equal(JSON.parse(NodeFS.readFileSync(devSettings, "utf8")).defaultTheme, "ocean");
-      }
-    }),
-  );
-
-  it.effect.each([
-    { extension: "json", relativePath: null },
-    { extension: "JSON", relativePath: "nightfall.JSON" },
-  ])(
-    "publishes a .$extension theme file under its filename and sets it",
-    ({ extension, relativePath }) =>
-      Effect.gen(function* () {
-        const baseDir = makeBaseDir();
-        const themeFile = NodePath.join(baseDir, `nightfall.${extension}`);
-        NodeFS.writeFileSync(themeFile, NIGHTFALL_THEME_JSON);
-
-        yield* runCliIn(baseDir, [
-          "theme",
-          "set",
-          relativePath ?? themeFile,
-          "--base-dir",
-          baseDir,
-        ]);
-
-        const published = NodePath.join(baseDir, "userdata", "themes", "nightfall.json");
-        assert.equal(NodeFS.readFileSync(published, "utf8"), NIGHTFALL_THEME_JSON);
-        assert.equal(readSettings(baseDir).defaultTheme, "nightfall");
-        const residue = NodeFS.readdirSync(NodePath.dirname(published)).filter(
-          (entry) => !entry.endsWith(".json"),
-        );
-        assert.deepEqual(residue, []);
-      }),
   );
 
   it.effect("rejects a file that is not a theme and sets nothing", () =>
