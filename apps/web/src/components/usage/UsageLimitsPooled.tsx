@@ -40,9 +40,6 @@ import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { PaceIcon, ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
-import { forkPolicy } from "@t3tools/shared/fork/policy";
-import { ForkUsageLimitCards } from "../../fork/UsageLimitCards";
-import { UsageLimitColumns } from "../../fork/UsageLimitColumns";
 import {
   collectExternalUsageLinks,
   collectLimitNotices,
@@ -803,14 +800,6 @@ function PoolSection({
   );
 }
 
-function PoolColumns({ children }: { readonly children: ReactNode }) {
-  return forkPolicy.usageLimitColumns ? (
-    <UsageLimitColumns className="flex flex-col gap-6">{children}</UsageLimitColumns>
-  ) : (
-    children
-  );
-}
-
 export function UsageLimitsPooled({
   presentations,
   now,
@@ -841,21 +830,15 @@ export function UsageLimitsPooled({
         </p>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
-        {forkPolicy.usageLimitLedger ? (
-          <PoolColumns>
-            {pools.map((pool) => (
-              <Fragment key={pool.driver}>
-                <PoolSection
-                  pool={pool}
-                  now={now}
-                  links={externalLinks.filter((link) => link.driver === pool.driver)}
-                />
-              </Fragment>
-            ))}
-          </PoolColumns>
-        ) : (
-          <ForkUsageLimitCards pools={pools} now={now} />
-        )}
+        {pools.map((pool) => (
+          <Fragment key={pool.driver}>
+            <PoolSection
+              pool={pool}
+              now={now}
+              links={externalLinks.filter((link) => link.driver === pool.driver)}
+            />
+          </Fragment>
+        ))}
       </SegmentPopoverContext>
       <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
         {({ payload }) =>

@@ -10,13 +10,13 @@ import {
   remainingPercent,
   type ResetCreditChoice,
   usageLimitDisplayPercent,
-} from "@t3tools/shared/usageLimits";
+} from "@t3tools/shared/fork/usageLimitsByAccount";
 import {
   cursorUsageWindowDetails,
   formatDuration,
   formatResetsIn,
   resetCreditChoices,
-} from "@t3tools/shared/usageLimitsCopy";
+} from "@t3tools/shared/fork/usageLimitsByAccountCopy";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { T, Var, useGT, useMessages, plural, part } from "gt-react";
@@ -48,7 +48,7 @@ import {
   barColor,
   usePaceMark,
   useResetCredit,
-} from "../components/usage/UsageLimits";
+} from "./usage/UsageLimits";
 import { useClientSettings, usePrimarySettings } from "../hooks/useSettings";
 import { cn } from "../lib/utils";
 import { formatUpcomingTimestamp } from "../timestampFormat";
@@ -350,7 +350,7 @@ function RedeemableSegment({
 }: Omit<Parameters<typeof SegmentTriggers>[0], "redeem"> & {
   readonly redeemAt: NonNullable<LimitAccount["redeem"]>;
 }) {
-  const redeem = useResetCredit(redeemAt.environmentId);
+  const redeem = useResetCredit(redeemAt.environmentId, undefined);
   const gt = useGT();
   return (
     <>
@@ -358,6 +358,7 @@ function RedeemableSegment({
       <ResetCreditDialog
         open={redeem.confirming}
         onOpenChange={redeem.setConfirming}
+        accountLabel={undefined}
         choice={redeem.choice}
         onConfirm={() => void redeem.redeem()}
         disabled={!redeem.canManageProviders}

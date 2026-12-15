@@ -4,7 +4,8 @@ import { describe, expect, it } from "vite-plus/test";
 import commandPaletteSource from "../components/CommandPalette.tsx?raw";
 import readAloudButtonSource from "../components/chat/ReadAloudButton.tsx?raw";
 import messagesTimelineSource from "../components/chat/MessagesTimeline.tsx?raw";
-import usageLimitsSource from "../components/usage/UsageLimitsPooled.tsx?raw";
+import usageLimitsSource from "./usage/UsageLimitsPooled.tsx?raw";
+import usageRouteSource from "../routes/_chat.usage.tsx?raw";
 import { SETTINGS_SEARCH_ITEMS } from "../components/settings/settingsSearch";
 import routeTreeSource from "../routeTree.gen.ts?raw";
 import {
@@ -149,13 +150,13 @@ describe("fork product area gates", () => {
     expect(forkShowsPanelSurface({ kind: "diff" })).toBe(true);
   });
 
-  it("draws upstream's usage limits in the fork's columns and keeps the fork's cards behind the switch", () => {
+  it("shows the limits by account, always stacked, and keeps upstream's pools and the fork's cards behind switches", () => {
     expect(forkPolicy.usageLimitLedger).toBe(true);
-    expect(forkPolicy.usageLimitColumns).toBe(true);
+    expect(forkPolicy.usageLimitPools).toBe(false);
+    expect(usageRouteSource).toContain("forkPolicy.usageLimitPools ? UsagePage : ForkUsagePage");
     expect(usageLimitsSource).toContain("forkPolicy.usageLimitLedger ?");
-    expect(usageLimitsSource).toContain("forkPolicy.usageLimitColumns ?");
-    expect(usageLimitsSource).toContain("<PoolSection");
-    expect(usageLimitsSource).toContain("<UsageLimitColumns");
+    expect(usageLimitsSource).toContain("<UsageLimitLedger");
+    expect(usageLimitsSource).toContain("UsageLimitColumns");
     expect(usageLimitsSource).toContain("<ForkUsageLimitCards");
   });
 
