@@ -297,6 +297,7 @@ it("keeps pending alerts and the badge when only the sound half of the mode chan
   state.mode = "notifications-and-sound";
   app.start();
   state.shells.set("one", shell({ hasPendingApprovals: true }));
+  await vi.waitFor(() => expect(TestNotification.sent).toHaveLength(1));
   const notification = TestNotification.sent[0]!;
   for (const mode of ["notifications", "notifications-and-sound"]) {
     state.mode = mode;

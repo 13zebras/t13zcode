@@ -324,7 +324,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `evals/mcp-tool-use/run.test.ts`: Runs with every fork switch on and upstream's instruction text (`withUpstreamPolicy`, `withUpstreamAgentText`), since the evals check upstream's tools and text (13Z-878)
 - `apps/web/src/threadNotifications.ts`: A sound plays into `forkNotificationOutput` (`fork/notificationVolume.ts`) so the volume applies; `forkNotificationAudio`, added at the end, gives the volume preview the audio context and sound loader (13Z-912)
 - `apps/web/src/components/ThreadNotificationCoordinator.tsx`: A mode change that leaves notifications half as they were (the mute button) keeps pending alerts and the badge (13Z-912)
-- `apps/web/src/components/ThreadNotificationCoordinator.badge.browser.test.ts`: One added case: muting and unmuting keeps a pending alert and the badge (13Z-912)
+- `apps/web/src/components/ThreadNotificationCoordinator.badge.browser.test.ts`: One added case: muting and unmuting keeps a pending alert and the badge; it waits for the notification, as upstream's cases do since `present` runs after `getMessages()` (13Z-912)
 - `apps/web/src/components/chat/ThreadRelationshipsControl.tsx`: The thread details section heading says "Agents" (and "Agents · N running") instead of upstream's "Lineage" (2026-12-10)
 - `apps/web/src/components/chat/threadDetailsItems.ts`: The thread details item and block labels say "Agents" and "Agents and side chats" instead of upstream's "Lineage" wording (2026-12-10)
 
