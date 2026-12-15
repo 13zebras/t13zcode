@@ -3,6 +3,7 @@ import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
 
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import {
   CheckpointId,
   EnvironmentId,
@@ -78,6 +79,11 @@ import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpErrors from "effect-acp/errors";
+
+// These tests read upstream's instruction text; the fork's renamed text has its own tests.
+vi.mock("@t3tools/shared/fork/agentText", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamAgentText(await importOriginal()),
+);
 
 import { makeTurnInput } from "./AcpAdapter.testkit.ts";
 import {
