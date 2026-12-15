@@ -20,6 +20,7 @@ const CONNECT_LINK_SECRETS = new Set([
   "cloud-relay-issuer",
   "cloud-relay-environment-credential",
   "cloud-publish-agent-activity",
+  "cloud-agent-activity-pending-removals",
   "cloud-hold-webhooks-while-offline",
   "cloud-mint-ed25519-public-key",
   "cloud-endpoint-runtime-config",
