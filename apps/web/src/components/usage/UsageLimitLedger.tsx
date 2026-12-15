@@ -202,7 +202,8 @@ export function UsageLimitLedger({
   const credits = rows.some(({ account }) => account.limits.resetCredits?.availableCount);
   const count = fields.length + Number(credits);
   return (
-    <section className={cn("min-w-0", count <= 4 && "@container/ledger")}>
+    // No `@container/ledger` here, so the `/ledger` classes never match and accounts stay stacked.
+    <section className="min-w-0">
       <div
         role="table"
         aria-label={label}

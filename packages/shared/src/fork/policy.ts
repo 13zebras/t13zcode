@@ -137,8 +137,9 @@ const policy = {
    */
   streamColors: true,
   /**
-   * Upstream's usage limit table on the Usage page (one row per account). Off, the page draws the
-   * fork's limit cards instead (apps/web/src/fork/UsageLimitCards.tsx).
+   * Upstream's usage limits by account on the Usage page, always stacked and in up to two columns
+   * (apps/web/src/fork/UsageLimitColumns.tsx). Off, the page draws the fork's limit cards instead
+   * (apps/web/src/fork/UsageLimitCards.tsx).
    */
   usageLimitLedger: true,
   /**

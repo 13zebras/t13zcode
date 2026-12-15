@@ -25,6 +25,7 @@ import { Alert, AlertTitle } from "../ui/alert";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { UsageLimitLedger } from "./UsageLimitLedger";
 import { ForkUsageLimitCards } from "../../fork/UsageLimitCards";
+import { UsageLimitColumns } from "../../fork/UsageLimitColumns";
 
 type ExternalUsageLink = ReturnType<typeof collectExternalUsageLinks>[number];
 
@@ -76,8 +77,9 @@ export function UsageLimitsSection({
     );
   const prompts = hasBalances ? [] : accessPrompts;
   const notices = collectLimitNotices(presentations, m, false, prompts);
+  const Columns = forkPolicy.usageLimitLedger && prompts.length === 0 ? UsageLimitColumns : "div";
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <Columns className="flex min-w-0 flex-col gap-6">
       {forkPolicy.usageLimitLedger ? (
         pools.map((pool) => (
           <UsageLimitLedger
@@ -145,8 +147,8 @@ export function UsageLimitsSection({
       ) : !hasBalances && externalLinks.length === 0 && notices.length === 0 ? (
         <p className="text-sm text-muted-foreground">{gt`No limits reported.`}</p>
       ) : null}
-      <LimitNotices notices={notices} />
-    </div>
+      {notices.length > 0 && <LimitNotices notices={notices} />}
+    </Columns>
   );
 }
 

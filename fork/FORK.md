@@ -309,7 +309,7 @@ When a project's main checkout (the checkout that owns `.git`, even when worktre
 
 ## Usage page limits
 
-Upstream replaced the Usage page's pooled limit cards with a table of one row per account. `forkPolicy.usageLimitLedger` is on, so the page shows upstream's table (decided 2026-12-14). The fork's cards are kept in `apps/web/src/fork/UsageLimitCards.tsx`; set the switch to `false` in `fork/policy.ts` to get them back.
+Upstream replaced the Usage page's pooled limit cards with a table of one row per account. `forkPolicy.usageLimitLedger` is on, so the page shows upstream's limits by account (decided 2026-12-14), but never as its wide table: each account's limits are always stacked, the way upstream draws them in a narrow window. `apps/web/src/fork/UsageLimitColumns.tsx` puts the providers in one column of at most 800px, or in two columns of 650px to 800px with a 96px gap when the page is wide enough. The left column fills to the bottom of the page before a provider goes right, and a provider is never split. To get the wide table back, restore `@container/ledger` on the section in `UsageLimitLedger.tsx` and remove `UsageLimitColumns`. The fork's cards are kept in `apps/web/src/fork/UsageLimitCards.tsx`; set the switch to `false` in `fork/policy.ts` to get them back.
 
 ## Privacy
 
