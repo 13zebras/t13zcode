@@ -149,10 +149,13 @@ describe("fork product area gates", () => {
     expect(forkShowsPanelSurface({ kind: "diff" })).toBe(true);
   });
 
-  it("draws upstream's usage limit table and keeps the fork's cards behind the switch", () => {
+  it("draws upstream's usage limits in the fork's columns and keeps the fork's cards behind the switch", () => {
     expect(forkPolicy.usageLimitLedger).toBe(true);
+    expect(forkPolicy.usageLimitColumns).toBe(true);
     expect(usageLimitsSource).toContain("forkPolicy.usageLimitLedger ?");
-    expect(usageLimitsSource).toContain("<UsageLimitLedger");
+    expect(usageLimitsSource).toContain("forkPolicy.usageLimitColumns ?");
+    expect(usageLimitsSource).toContain("<PoolSection");
+    expect(usageLimitsSource).toContain("<UsageLimitColumns");
     expect(usageLimitsSource).toContain("<ForkUsageLimitCards");
   });
 
