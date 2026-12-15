@@ -137,17 +137,19 @@ const policy = {
    */
   streamColors: true,
   /**
-   * Upstream's own usage limits on the Usage page (apps/web/src/components/usage/UsageLimitsPooled.tsx).
-   * Upstream removed its by-account table on 2026-12-15, so the name is historical. Off, the page
-   * draws the fork's limit cards instead (apps/web/src/fork/UsageLimitCards.tsx).
+   * The Usage page's limits by account, always stacked and in up to two columns
+   * (apps/web/src/fork/usage/UsageLimitLedger.tsx, UsageLimitColumns.tsx). Off, the page draws the
+   * fork's limit cards instead (apps/web/src/fork/UsageLimitCards.tsx). Read only while
+   * `usageLimitPools` is off.
    */
   usageLimitLedger: true,
   /**
-   * The fork's columns for upstream's limits (apps/web/src/fork/UsageLimitColumns.tsx): one column of
-   * at most 800px, or two on a wide page, the left one filling to the bottom of the page first. Off,
-   * the page lays the providers out as upstream does. Read only while `usageLimitLedger` is on.
+   * Upstream's pooled limits (bars that add up an allowance across accounts), on upstream's own
+   * Usage page. Upstream dropped its by-account table on 2026-12-15 and went back to pools. On, the
+   * page is upstream's and `usageLimitLedger` is ignored. Off, the fork's page shows the limits as
+   * `usageLimitLedger` says.
    */
-  usageLimitColumns: true,
+  usageLimitPools: false,
   /**
    * The colour file `t13z-colors.css` in the server's state directory, which the open app
    * applies within a second of a save (fork/FORK.md, "Stream colours"). Off, the server writes and

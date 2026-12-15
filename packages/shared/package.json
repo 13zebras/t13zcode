@@ -35,6 +35,18 @@
       "types": "./src/fork/testing.ts",
       "import": "./src/fork/testing.ts"
     },
+    "./fork/usageLimitLedger": {
+      "types": "./src/fork/usageLimitLedger.ts",
+      "import": "./src/fork/usageLimitLedger.ts"
+    },
+    "./fork/usageLimitsByAccount": {
+      "types": "./src/fork/usageLimitsByAccount.ts",
+      "import": "./src/fork/usageLimitsByAccount.ts"
+    },
+    "./fork/usageLimitsByAccountCopy": {
+      "types": "./src/fork/usageLimitsByAccountCopy.ts",
+      "import": "./src/fork/usageLimitsByAccountCopy.ts"
+    },
     "./read-aloud": "./src/readAloud.ts",
     "./formatBytes": {
       "types": "./src/formatBytes.ts",
