@@ -58,7 +58,7 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
 describe("fork Antigravity usage limits", () => {
   it.layer(NodeServices.layer)((it) => {
     it.effect(
-      "runs plain `agy usage --json` with the owner's own home and no SSH or file-storage overrides",
+      "runs plain `agy usage --json` with the owner's own home, no self-update and no SSH or file-storage overrides",
       () =>
         Effect.gen(function* () {
           if (yield* HostProcess.isWindows) return;
@@ -67,6 +67,7 @@ describe("fork Antigravity usage limits", () => {
               `[ "$1 $2" = "usage --json" ] || exit 9`,
               `[ "$HOME" = "$(dirname "$0")/home" ] || exit 8`,
               `[ -z "$SSH_CONNECTION" ] && [ -z "$AGY_ACP_FORCE_FILE_STORAGE" ] && [ -z "$GEMINI_HOME" ] || exit 7`,
+              `[ "$AGY_CLI_DISABLE_AUTO_UPDATE" = "true" ] || exit 6`,
               `printf '%s' '${USAGE_OUTPUT}'`,
             ].join("\n"),
           });

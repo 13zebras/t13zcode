@@ -27,8 +27,8 @@ const FORK_LABELS: Record<string, string> = {
 
 /**
  * Upstream copies the instance's token into a private home and fakes an SSH session so `agy usage`
- * reads that copy. The fork runs `agy usage --json` exactly as a terminal does: the owner's own
- * environment and home, so agy reads its own keychain sign-in.
+ * reads that copy. The fork runs `agy usage --json` as a terminal does, only without self-updates:
+ * the owner's own environment and home, so agy reads its own keychain sign-in.
  */
 export const makeAntigravityUsageProbe = Effect.fn("makeForkAntigravityUsageProbe")(function* (
   input: Parameters<typeof makeUpstreamAntigravityUsageProbe>[0],
@@ -51,7 +51,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeForkAntigravityUsageProb
     }
     const child = yield* spawner.spawn(
       ChildProcess.make(executable.executablePath, ["usage", "--json"], {
-        env: input.environment,
+        // Without this, agy updates itself in the background and the app's `agy update` fails.
+        env: { ...input.environment, AGY_CLI_DISABLE_AUTO_UPDATE: "true" },
         extendEnv: false,
         shell: false,
         stdin: "ignore",
