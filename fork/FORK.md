@@ -309,7 +309,12 @@ When a project's main checkout (the checkout that owns `.git`, even when worktre
 
 ## Usage page limits
 
-Upstream briefly replaced the Usage page's pooled limit cards with a table of one row per account, then took that back on 2026-12-15 (its pooled limits are in `UsageLimitsPooled.tsx` again). `forkPolicy.usageLimitLedger` (the name is historical) is on, so the page shows upstream's pooled limits (decided 2026-12-14). `forkPolicy.usageLimitColumns` is on too: `apps/web/src/fork/UsageLimitColumns.tsx` puts the providers in one column of at most 800px, or in two columns of 650px to 800px with a 96px gap when the page is wide enough. The left column fills to the bottom of the page before a provider goes right, and a provider is never split. Set `usageLimitColumns` to `false` to lay the providers out as upstream does. The fork's cards are kept in `apps/web/src/fork/UsageLimitCards.tsx`; set `usageLimitLedger` to `false` in `fork/policy.ts` to get them back.
+The Usage page shows one row per account, always stacked, in up to two columns (the owner's choice, 2026-12-14). Upstream briefly built the same table, took it back on 2026-12-15 and went back to pooled limit cards. The fork keeps its own copy of the table-era page: `apps/web/src/fork/usage/` (page, limits, ledger, access dialog) and the data model in `packages/shared/src/fork/usageLimitsByAccount.ts`, `usageLimitsByAccountCopy.ts` and `usageLimitLedger.ts` (tests in `usageLimitsByAccount.test.ts`). The route `apps/web/src/routes/_chat.usage.tsx` picks the page. A copy was needed because upstream's revert rewrote the shared data model that the table reads (readings, current members, plan weights), so upstream's files can't serve both. The cost: upstream's later changes to the Usage page do not reach the fork's copy.
+
+- `usageLimitPools` (off): on shows upstream's page with its pooled limits and ignores `usageLimitLedger`.
+- `usageLimitLedger` (on, read only while `usageLimitPools` is off): on is the per-account table, laid out by `fork/UsageLimitColumns.tsx` in one column of at most 800px, or two columns of 650px to 800px with a 96px gap when the page is wide enough (the left column fills before a provider goes right; a provider is never split). Off draws the fork's limit cards (`fork/UsageLimitCards.tsx`).
+
+The thread-details usage block, the mobile screens and everything else outside the Usage page use upstream's pooled data, so they show pooled limits whatever these switches say.
 
 ## Privacy
 
