@@ -3,35 +3,27 @@ import type {
   ProviderConsumeResetCreditInput,
   ProviderInstanceId,
   ServerProviderResetCredits,
-  ServerProviderUsageLimits,
   ServerProviderUsageWindow,
 } from "@t3tools/contracts";
 import { mSource, msg, plural, part, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {
-  collectExternalUsageLinks as collectExternalUsageLinksWith,
   cursorUsageWindowDetails as cursorUsageWindowDetailsBase,
   type LimitAccount,
   type LimitPool,
   type LimitPoolWindow,
   type LimitPresentations,
-  type LimitReading,
   providersWithLimits,
-  remainingPercent,
   type ResetCreditChoice,
   resetCountdown,
-  usageLimitDisplayPercent,
   unshownFailedHubAccounts,
 } from "./usageLimitsByAccount.ts";
 
-import {
-  usageLimitLedger,
-  usageLimitRows,
-  type LedgerCell,
-  type LedgerColumn,
-  type LedgerRow,
-} from "./usageLimitLedger.ts";
+import { usageLimitRows, type LedgerCell, type LedgerRow } from "./usageLimitLedger.ts";
+
+import { limitsNotice } from "../usageLimitsCopy.ts";
+export { collectExternalUsageLinks } from "../usageLimitsCopy.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -64,30 +56,6 @@ export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M
     label: details.label === null ? null : resolve(copy.label),
     description: details.description === undefined ? undefined : resolve(copy.description),
   };
-}
-
-/** @public */
-export function collectExternalUsageLinks(presentations: LimitPresentations, resolve: M = mSource) {
-  return collectExternalUsageLinksWith(presentations, (provider, environment) =>
-    resolve(msg`${{ provider }} on ${{ environment }}`),
-  );
-}
-
-/** @public */
-export function limitsNotice(
-  limits: ServerProviderUsageLimits,
-  resolve: M = mSource,
-): string | null {
-  if (limits.needsUsageAccess) {
-    return resolve(msg("Allow usage access to show this agent's limits."));
-  }
-  if (limits.unavailable?.reason === "unsupported") {
-    return limits.unavailable.message ?? resolve(msg("This account has no subscription limits."));
-  }
-  if (limits.unavailable?.reason === "probeFailed") {
-    return limits.unavailable.message ?? resolve(msg("Could not read limits."));
-  }
-  return limits.windows.length === 0 ? resolve(msg("No limits reported.")) : null;
 }
 
 /** @public */
@@ -355,25 +323,6 @@ export function ledgerTable(pool: LimitPool, now: number, resolve: M = mSource) 
   };
 }
 
-export function ledgerDisplay(pool: LimitPool, now: number, reveal: boolean, resolve: M = mSource) {
-  const { columns, rows, next, ready } = usageLimitLedger(pool, now);
-  const fields = columns.map((column) => ({
-    ...column,
-    ...ledgerWindowCopy(column.window, pool, resolve),
-  }));
-  const names = ledgerAccountNames(pool.accounts, reveal, resolve);
-  const scheduled = fields.filter((field) => field.steps.length > 0);
-  return {
-    rows,
-    fields,
-    names,
-    ready,
-    scheduled,
-    next: next && fields[next.index],
-    summary: resolve(msg`${{ ready }} of ${{ total: rows.length }} ready now`),
-  };
-}
-
 export function ledgerStatus(row: LedgerRow, resolve: M = mSource) {
   switch (row.status) {
     case "stale":
@@ -417,68 +366,6 @@ export function ledgerCountdown(at: number | null, now: number, resolve: M = mSo
   );
 }
 
-export function ledgerTotal(
-  column: LedgerColumn,
-  accounts: number,
-  showUsed: boolean,
-  resolve: M = mSource,
-) {
-  const { current, remaining, used, locked, weighted, scoped, ready, blocked } = column;
-  if (scoped && current) {
-    const access = resolve(msg`${{ ready }} ready · ${{ blocked }} blocked`);
-    const coverage = resolve(msg`${{ current }} of ${{ accounts }} reporting`);
-    return {
-      label: access,
-      detail: showUsed ? `${resolve(msg`${{ used }}% used`)} · ${coverage}` : coverage,
-      compact: resolve(msg`${{ ready }}/${{ accounts }} ready`),
-    };
-  }
-  const coverage =
-    current < accounts ? resolve(msg`${{ current }} of ${{ accounts }} current`) : null;
-  const balance = showUsed ? used : remaining;
-  const label =
-    balance === null
-      ? null
-      : showUsed
-        ? resolve(msg`${{ used: balance }}% used`)
-        : locked
-          ? resolve(msg`${{ percent: balance }}% available`)
-          : resolve(msg`${{ remaining: balance }}% left`);
-  const detail = [
-    coverage ? label : null,
-    !coverage &&
-      !showUsed &&
-      accounts > 1 &&
-      (weighted
-        ? resolve(
-            msg`${{ amount: column.equivalent }} of ${{ capacity: column.capacity }} ${{ plan: column.window.members[0]!.account.driver === "codex" ? "Plus" : "Pro" }} equivalents`,
-          )
-        : resolve(msg`${{ amount: column.equivalent }}× a full account`)),
-    locked ? resolve(msg`${{ percent: locked }}% locked`) : null,
-    weighted && (showUsed || coverage) ? resolve(msg("Weighted by plan")) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return {
-    label: coverage ?? label,
-    detail,
-    compact: coverage ? resolve(msg`${{ current }}/${{ accounts }} current`) : `${balance}%`,
-  };
-}
-
-export function ledgerMachineValues(
-  reading: LimitReading,
-  showUsed: boolean,
-  resolve: M = mSource,
-) {
-  return reading.windows
-    .map((window) => {
-      const value = usageLimitDisplayPercent(remainingPercent(window), showUsed);
-      return `${ledgerWindowLabel(window, resolve)} ${value}%`;
-    })
-    .join(" · ");
-}
-
 export function ledgerCellTimes(
   cell: LedgerCell,
   time: (at: number | null) => string,
@@ -492,87 +379,4 @@ export function ledgerCellTimes(
   if (cell.at === null && cell.window.usedPercent === 0) return [unlock] as const;
   const refill = cell.at === null ? time(null) : resolve(msg`Refills ${{ time: time(cell.at) }}`);
   return [unlock, refill] as const;
-}
-
-export function ledgerLines(
-  row: LedgerRow,
-  fields: ReturnType<typeof ledgerDisplay>["fields"],
-  now: number,
-  used: boolean,
-  clock: boolean,
-  resolve: M = mSource,
-) {
-  const dateTime = clock
-    ? new Intl.DateTimeFormat(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
-  const time = (at: number | null) =>
-    dateTime && at !== null && at > now && Number.isFinite(at)
-      ? dateTime.format(at)
-      : ledgerCountdown(at, now, resolve);
-  return fields.map(({ window, label, index }) => {
-    const cell = row.cells[index];
-    if (!cell)
-      return {
-        key: window.id,
-        label,
-        balance:
-          window.kind === "monthly" && row.account.limits.zeroSpendCap
-            ? resolve(msg("$0 cap"))
-            : resolve(msg("Not reported")),
-      };
-    const flag = cell.late
-      ? resolve(msg("Reset later than usual"))
-      : cell.stale || cell.locked
-        ? null
-        : cell.low
-          ? resolve(msg("Low"))
-          : cell.overPace
-            ? resolve(msg("Over pace"))
-            : null;
-    return {
-      key: window.id,
-      label,
-      cell,
-      flag,
-      balance: ledgerBalance(cell, used, resolve),
-      stamp: ledgerCellTimes(cell, time, resolve).join(" · "),
-      fill: usageLimitDisplayPercent(cell.remaining, used),
-      tick: cell.timeLeft === null ? null : usageLimitDisplayPercent(cell.timeLeft, used),
-    };
-  });
-}
-
-export function ledgerScheduleLines(
-  column: LedgerColumn,
-  names: ReadonlyMap<string, string>,
-  showUsed: boolean,
-  resolve: M = mSource,
-) {
-  return column.steps.map((step) => {
-    const delta =
-      step.after === null
-        ? resolve(msg("Incomplete reading"))
-        : showUsed
-          ? resolve(msg`${{ used: step.used }}% used`)
-          : `${step.before}% → ${step.after}%`;
-    const changes = step.changes.map((change) => {
-      const balance = change.unlocked
-        ? `${resolve(msg("Unlocks"))} ${change.after}%`
-        : `${usageLimitDisplayPercent(change.before, showUsed)}% → ${usageLimitDisplayPercent(change.after, showUsed)}%`;
-      return [names.get(change.account.key), balance, change.locked && resolve(msg("Locked"))]
-        .filter(Boolean)
-        .join(" · ");
-    });
-    return {
-      at: step.at,
-      delta,
-      changes,
-      ready: resolve(msg`${{ ready: step.ready }}/${{ accounts: column.total }} ready`),
-    };
-  });
 }

@@ -5,28 +5,17 @@ import {
   ProviderConsumeResetCreditInput,
   ServerProvider,
   ServerProviderResetCredits,
-  ServerProviderUsageWindow,
 } from "@t3tools/contracts";
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
-import {
-  type LimitPace,
-  paceOf,
-  paceRemainingPercent,
-  remainingPercent,
-  usageLimitDisplayPercent,
-  type ResetCreditChoice,
-} from "@t3tools/shared/fork/usageLimitsByAccount";
+import { type LimitPace, type ResetCreditChoice } from "@t3tools/shared/fork/usageLimitsByAccount";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { Fragment, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
-import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { observeResize } from "../../lib/observeResize";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { formatUpcomingTimestamp } from "../../timestampFormat";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -37,7 +26,7 @@ import {
   AlertDialogTitle,
 } from "../../components/ui/alert-dialog";
 import { Button } from "../../components/ui/button";
-import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/fork/usageLimitsByAccountCopy";
+import { resetCreditChoices } from "@t3tools/shared/fork/usageLimitsByAccountCopy";
 import { PROVIDER_PRESENTATION } from "../../components/usage/usageProviders";
 import { SharedTooltipTrigger } from "../../components/ui/shared-tooltip";
 import { toastManager } from "../../components/ui/toast";
@@ -116,156 +105,6 @@ export function usePaceMark(timeLeft: number | null) {
     return observeResize(bar, measure);
   }, [bar]);
   return [setBar, roomy ? paceMarkStyles(timeLeft) : null] as const;
-}
-
-function WindowBar({
-  color,
-  window,
-  now,
-}: {
-  readonly color: string;
-  readonly window: ServerProviderUsageWindow;
-  readonly now: number;
-}) {
-  const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const gt = useGT();
-  const m = useMessages();
-  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const remaining = remainingPercent(window);
-  const displayed = usageLimitDisplayPercent(remaining, showUsed);
-  const timeLeft = paceRemainingPercent(window, now);
-  const [barRef, paceMark] = usePaceMark(
-    timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
-  );
-  const resetsIn = formatResetsIn(window, now, m);
-  const resetsAt = window.resetsAt
-    ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)
-    : null;
-  const label = window.label;
-  const summary = showUsed
-    ? timeLeft === null
-      ? resetsIn
-        ? gt`${{ label }}: ${{ used: displayed }}% used, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ used: displayed }}% used`
-      : resetsIn
-        ? gt`${{ label }}: ${{ used: displayed }}% used, ${{ timeLeft }}% of the window left, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ used: displayed }}% used, ${{ timeLeft }}% of the window left`
-    : timeLeft === null
-      ? resetsIn
-        ? gt`${{ label }}: ${{ remaining }}% left, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ remaining }}% left`
-      : resetsIn
-        ? gt`${{ label }}: ${{ remaining }}% left, ${{ timeLeft }}% of the window left, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ remaining }}% left, ${{ timeLeft }}% of the window left`;
-
-  return (
-    <SharedTooltipTrigger
-      render={
-        <div
-          ref={barRef}
-          role="img"
-          aria-label={summary}
-          tabIndex={0}
-          className="relative h-6 cursor-default rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        />
-      }
-      label={
-        <>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-foreground">
-              {showUsed
-                ? timeLeft !== null
-                  ? gt`${{ used: displayed }}% used · ${{ timeLeft }}% of the window left`
-                  : gt`${{ used: displayed }}% used`
-                : timeLeft !== null
-                  ? gt`${{ remaining }}% left · ${{ timeLeft }}% of the window left`
-                  : gt`${{ remaining }}% left`}
-            </span>
-            {timeLeft !== null ? (
-              <span className="text-muted-foreground">
-                <T>The line is where even spending would be.</T>
-              </span>
-            ) : null}
-            {resetsAt ? (
-              <span className="text-muted-foreground">
-                {resetsIn
-                  ? gt`Resets ${{ resetsAt }} · ${{ resetsIn }}`
-                  : gt`Resets ${{ resetsAt }}`}
-              </span>
-            ) : null}
-          </div>
-        </>
-      }
-    >
-      {/* Clip both layers so the gap exposes even a translucent composer surface. */}
-      <div className="absolute inset-0" style={paceMark?.gap}>
-        <div className="absolute inset-x-0 inset-y-1.5 rounded-full bg-muted" />
-        {displayed > 0 ? (
-          <div
-            className="absolute inset-y-1.5 left-0 rounded-full"
-            style={{ width: `${displayed}%`, backgroundColor: color }}
-          />
-        ) : null}
-      </div>
-      {paceMark ? (
-        <span
-          aria-hidden
-          className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
-          style={paceMark.tick}
-        />
-      ) : null}
-    </SharedTooltipTrigger>
-  );
-}
-
-export function LimitWindows({
-  driver,
-  accentColor,
-  windows,
-  now,
-  compact = false,
-}: {
-  readonly driver: ServerProvider["driver"];
-  readonly accentColor?: string | undefined;
-  readonly windows: ReadonlyArray<ServerProviderUsageWindow>;
-  readonly now: number;
-  readonly compact?: boolean;
-}) {
-  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const color = normalizeProviderAccentColor(accentColor) ?? barColor(driver);
-  const gt = useGT();
-  const m = useMessages();
-  return (
-    <div
-      className={
-        compact
-          ? "grid grid-cols-[minmax(0,9rem)_minmax(3rem,1fr)_auto] gap-x-3 gap-y-0.5"
-          : "grid grid-cols-[11rem_minmax(0,1fr)_7rem] gap-x-4 gap-y-1"
-      }
-    >
-      {windows.map((window) => {
-        const pace = paceOf(window, now);
-        const resetsIn = formatResetsIn(window, now, m);
-        return (
-          <Fragment key={window.id}>
-            <span className="flex min-w-0 items-center gap-2 text-xs">
-              <span className="truncate text-muted-foreground">{window.label}</span>
-              <span className="ms-auto shrink-0 font-medium text-foreground tabular-nums">
-                {showUsed
-                  ? gt`${{ used: usageLimitDisplayPercent(remainingPercent(window), true) }}% used`
-                  : gt`${{ remaining: remainingPercent(window) }}% left`}
-              </span>
-            </span>
-            <WindowBar color={color} window={window} now={now} />
-            <span className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-              {pace ? <PaceIcon pace={pace} /> : null}
-              <span className="ms-auto shrink-0">{resetsIn ?? ""}</span>
-            </span>
-          </Fragment>
-        );
-      })}
-    </div>
-  );
 }
 
 const OUTCOME_TEXT: Record<ProviderConsumeResetCreditOutcome, string> = {

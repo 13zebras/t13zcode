@@ -1,14 +1,9 @@
 import {
   type EnvironmentId,
-  type ModelSelection,
-  type ServerSettings,
-  type ProjectId,
-  resolveProjectProviderInstanceEnabled,
   type UsageLimitsReport,
   type ProviderInstanceId,
   type ProviderConsumeResetCreditInput,
   type ServerProviderSlashCommand,
-  isProviderAvailable,
   PROVIDER_DISPLAY_NAMES,
   type ServerProvider,
   type ServerProviderUsageLimits,
@@ -21,132 +16,31 @@ import {
 import * as DateTime from "effect/DateTime";
 
 import { isLocalLoopbackHost, isWildcardHost } from "../hostClassification.ts";
+import {
+  CURSOR_USAGE_WINDOWS,
+  type LimitPace,
+  type LimitPresentations,
+  type ResetCountdown,
+  USAGE_LIMITS_COMMAND,
+  hubRoutes,
+  instanceHubs,
+  providersWithLimits,
+} from "../usageLimits.ts";
+export {
+  CHATGPT_USAGE_URL,
+  type LimitPace,
+  type LimitPresentations,
+  type ResetCountdown,
+  type ResetCreditChoice,
+  exhaustedUsageWindow,
+  providersWithLimits,
+  remainingPercent,
+  resolveNewThreadModelSelection,
+  usageLimitDisplayPercent,
+  usesChatGptSharing,
+} from "../usageLimits.ts";
 
 const MINUTE = 60_000;
-
-export function exhaustedUsageWindow(
-  provider: ServerProvider | undefined,
-  now: number,
-  model?: string,
-) {
-  const windows = provider?.usageLimits?.windows ?? [];
-  const exhausted = windows.filter(
-    (window) =>
-      (window.usedPercent ?? 0) >= 100 &&
-      (model === undefined || window.modelIds === undefined || window.modelIds.includes(model)) &&
-      (model === undefined ||
-        window.providerIds === undefined ||
-        window.providerIds.includes(model.split("/")[0] ?? "")) &&
-      (!window.resetsAt ||
-        !Number.isFinite(Date.parse(window.resetsAt)) ||
-        Date.parse(window.resetsAt) > now),
-  );
-  if (model === undefined) return exhausted[0];
-  switch (provider?.driver) {
-    case "cursor": {
-      const api = exhausted.find((window) => window.id === "apiPercentUsed");
-      const auto = exhausted.find((window) => window.id === "autoPercentUsed");
-      return /^(auto|default|grok|composer)/.test(model) ? auto && api : api;
-    }
-    case "antigravity": {
-      // `agy usage` meters Gemini and Claude/GPT ("3p-") models in separate buckets.
-      // A saved default is an alias of the model the instance advertises as its default.
-      const slug = provider.models.find((entry) => entry.aliases?.includes(model))?.slug ?? model;
-      const family = slug.match(/^(gemini|claude|gpt)-/)?.[1];
-      return exhausted.find((window) => {
-        const pool = window.id.match(/^(gemini|3p)-/)?.[1];
-        return (
-          pool === undefined ||
-          family === undefined ||
-          (pool === "gemini") === (family === "gemini")
-        );
-      });
-    }
-    case "codex": {
-      // Seat-based plans spend credits only past their plan windows, so the credit cap blocks only plans without them.
-      const hasPlanWindows = windows.some(
-        (window) => window.id === "primary" || window.id === "secondary",
-      );
-      return exhausted.find((window) => window.id !== "individual" || !hasPlanWindows);
-    }
-    case "opencode":
-      return exhausted.find(
-        (window) => !window.id.startsWith("go_") || model.startsWith("opencode-go/"),
-      );
-    default:
-      return exhausted[0];
-  }
-}
-
-export function resolveNewThreadModelSelection(input: {
-  readonly defaultSelection: ModelSelection | null;
-  readonly explicitSelection?: ModelSelection | null;
-  readonly fallbackSelection: ModelSelection | null;
-  readonly providers: readonly ServerProvider[];
-  readonly now: number;
-  readonly settings?: ServerSettings;
-  readonly projectId?: ProjectId | null;
-}) {
-  const selection = input.explicitSelection ?? input.defaultSelection;
-  const unchanged = { selection, fallback: null };
-  if (input.explicitSelection || !selection || !input.fallbackSelection) return unchanged;
-  const provider = input.providers.find((entry) => entry.instanceId === selection.instanceId);
-  const window = exhaustedUsageWindow(provider, input.now, selection.model);
-  const fallback = input.providers.find(
-    (entry) => entry.instanceId === input.fallbackSelection?.instanceId,
-  );
-  if (
-    !provider ||
-    !window ||
-    !fallback?.enabled ||
-    !fallback.installed ||
-    fallback.auth.status === "unauthenticated" ||
-    !isProviderAvailable(fallback) ||
-    exhaustedUsageWindow(fallback, input.now, input.fallbackSelection.model) ||
-    (input.settings &&
-      !resolveProjectProviderInstanceEnabled(
-        input.settings,
-        input.projectId ?? null,
-        fallback.instanceId,
-      ))
-  )
-    return unchanged;
-  return {
-    selection: input.fallbackSelection,
-    fallback: { provider, resetsAt: window.resetsAt ?? null },
-  };
-}
-
-export const CHATGPT_USAGE_URL = "https://chatgpt.com/#settings/Usage";
-export const CHATGPT_USAGE_LIMIT_CODE = "subscription_sharing_usage_limit_exceeded";
-/** A ChatGPT Business admin caps plan use in other apps; only the admin can raise it. */
-export const CHATGPT_WORKSPACE_USAGE_LIMIT_CODE =
-  "subscription_sharing_workplace_individual_usage_limit_exceeded";
-/** OpenAI's partner guidelines fix this wording; the user sends it to their admin themselves. */
-export const CHATGPT_WORKSPACE_ADMIN_REQUEST =
-  "I've reached the limit for using my ChatGPT plan in T3 Code. Could you increase our workspace's usage limits so I can continue?\n\nGo to admin.openai.com → Workspace → Usage limits. Thank you!";
-
-export function usesChatGptSharing(provider: ServerProvider | null | undefined): boolean {
-  return provider?.auth.status === "authenticated" && provider.auth.subscriptionSharing === true;
-}
-
-export const CURSOR_USAGE_WINDOWS = [
-  {
-    id: "totalPercentUsed",
-    label: "Overall",
-    description: "All usage on your plan this billing cycle.",
-  },
-  {
-    id: "autoPercentUsed",
-    label: "Cursor Models",
-    description: "Grok, Composer, and Auto use this allowance.",
-  },
-  {
-    id: "apiPercentUsed",
-    label: "Other Models",
-    description: "Usage allowance for third-party models such as Claude, GPT, and Gemini.",
-  },
-] as const;
 
 export function cursorUsageWindowDetails(id: string, pool: LimitPool) {
   const details = CURSOR_USAGE_WINDOWS.find((window) => window.id === id);
@@ -159,65 +53,6 @@ export function cursorUsageWindowDetails(id: string, pool: LimitPool) {
 function cursorUsageWindowRank(id: string): number {
   const rank = CURSOR_USAGE_WINDOWS.findIndex((window) => window.id === id);
   return rank < 0 ? CURSOR_USAGE_WINDOWS.length : rank;
-}
-
-export function providersWithLimits(
-  providers: readonly ServerProvider[],
-): readonly ServerProvider[] {
-  return providers.filter(
-    (provider) =>
-      provider.enabled &&
-      provider.installed &&
-      isProviderAvailable(provider) &&
-      provider.usageLimits !== undefined,
-  );
-}
-
-export type LimitPresentations = ReadonlyMap<
-  EnvironmentId,
-  {
-    readonly entry: { readonly target: { readonly label: string } };
-    readonly serverConfig: {
-      readonly providers: readonly ServerProvider[];
-      readonly usageLimitSources?: UsageLimitSourceSnapshots | undefined;
-    } | null;
-  }
->;
-
-export function collectExternalUsageLinks(
-  presentations: LimitPresentations,
-  accountLabel = (provider: string, environment: string) => `${provider} on ${environment}`,
-) {
-  const links = new Map<
-    string,
-    {
-      readonly label: string;
-      readonly url: string;
-      readonly driver: ServerProvider["driver"];
-      readonly message: string | undefined;
-      readonly accounts: readonly string[];
-    }
-  >();
-  for (const presentation of presentations.values()) {
-    for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
-      const external = provider.usageLimits?.externalUsage;
-      if (external && provider.auth.status === "authenticated") {
-        const account = accountLabel(
-          provider.displayName ?? provider.instanceId,
-          presentation.entry.target.label,
-        );
-        const key = `${provider.driver}\0${external.url}`;
-        const existing = links.get(key);
-        links.set(key, {
-          ...external,
-          driver: provider.driver,
-          message: existing?.message ?? provider.usageLimits?.unavailable?.message,
-          accounts: [...new Set([...(existing?.accounts ?? []), account])],
-        });
-      }
-    }
-  }
-  return [...links.values()];
 }
 
 function accountKey(
@@ -707,9 +542,10 @@ function compareUsageWindows(
   return WINDOW_KIND_ORDER[left.kind] - WINDOW_KIND_ORDER[right.kind];
 }
 
-export function sortUsageWindows<
-  T extends Pick<ServerProviderUsageWindow, "id" | "kind" | "label">,
->(driver: ServerProvider["driver"] | undefined, windows: readonly T[]): readonly T[] {
+function sortUsageWindows<T extends Pick<ServerProviderUsageWindow, "id" | "kind" | "label">>(
+  driver: ServerProvider["driver"] | undefined,
+  windows: readonly T[],
+): readonly T[] {
   if (driver !== "antigravity" || windows.length < 2) return windows;
   return [...windows].sort((left, right) => compareUsageWindows(driver, left, right));
 }
@@ -949,14 +785,6 @@ function limitsNotice(limits: ServerProviderUsageLimits): string | null {
   return limits.windows.length === 0 ? "No limits reported." : null;
 }
 
-export function remainingPercent(window: ServerProviderUsageWindow): number {
-  return Math.round(100 - Math.max(0, Math.min(100, window.usedPercent)));
-}
-
-export function usageLimitDisplayPercent(remaining: number, showUsed: boolean): number {
-  return showUsed ? 100 - remaining : remaining;
-}
-
 export function resetMillis(window: ServerProviderUsageWindow): number | null {
   if (window.resetsAt === undefined) return null;
   const at = Date.parse(window.resetsAt);
@@ -985,8 +813,6 @@ export function paceRemainingPercent(
   return elapsed === null ? null : Math.round((1 - elapsed) * 100);
 }
 
-export type LimitPace = "ahead" | "on" | "under";
-
 export function paceOf(window: ServerProviderUsageWindow, now: number): LimitPace | null {
   const elapsed = elapsedShare(window, now);
   return elapsed === null ? null : paceOfShares(window.usedPercent, elapsed);
@@ -999,21 +825,6 @@ function paceOfShares(usedPercent: number, elapsed: number): LimitPace {
   return "on";
 }
 
-/** One redeemable reset as clients offer it; `input` already names the chosen credit. */
-export interface ResetCreditChoice {
-  readonly key: string;
-  readonly summary: string;
-  readonly actionLabel: string;
-  readonly confirmDescription: string;
-  readonly availableCount: number;
-  readonly input: ProviderConsumeResetCreditInput;
-}
-
-export type ResetCountdown =
-  | { readonly kind: "now" }
-  | { readonly kind: "momentarily" }
-  | { readonly kind: "in"; readonly ms: number };
-
 export function resetCountdown(
   window: ServerProviderUsageWindow,
   now: number,
@@ -1025,21 +836,12 @@ export function resetCountdown(
   return { kind: "in", ms: resetsAt - now };
 }
 
-export const USAGE_LIMITS_COMMAND = {
-  name: "usage-limits",
-  description: "Show this provider's usage limits",
-} satisfies ServerProviderSlashCommand;
-
-export function isUsageLimitsCommand(prompt: string): boolean {
-  return prompt.trim().toLowerCase() === "/usage-limits";
-}
-
 // A hub that could not be read may route any driver. An HTTP quota source never lists accounts
 // here, so its failure says nothing about which providers have limits.
 const unreadableHub = (source: UsageLimitSourceSnapshots[number]) =>
   source.kind === "cliproxy" && source.error !== undefined && source.accounts.length === 0;
 
-export function hasProviderUsageLimits(
+function hasProviderUsageLimits(
   driver: ServerProvider["driver"],
   providers: readonly ServerProvider[],
   sources: UsageLimitSourceSnapshots,
@@ -1097,41 +899,6 @@ export function withUsageLimitsCommands(
         : {}),
     };
   });
-}
-
-/** The hubs an instance sends its requests through: those whose address is its endpoint. */
-export function instanceHubs(
-  provider: ServerProvider,
-  sources: UsageLimitSourceSnapshots,
-): UsageLimitSourceSnapshots {
-  const endpoint = provider.auth.endpoint;
-  return endpoint === undefined ? [] : sources.filter((source) => source.origin === endpoint);
-}
-
-/** The hub accounts that serve a model: those that list it, else every account of the driver. */
-export function hubRoutes(
-  sources: UsageLimitSourceSnapshots,
-  driver: ServerProvider["driver"],
-  model: string | null,
-): (account: UsageLimitSourceAccount) => boolean {
-  // Claude Code's 1M-context suffix is not part of the model id a hub routes.
-  const full = model?.replace(/\[1m\]$/i, "");
-  // The hub routes a thinking suffix such as "gpt-5.2(high)" by its base model when one lists it.
-  const base = full?.replace(/\([^)]*\)$/, "");
-  const lists = (id: string | undefined) =>
-    sources.some((source) => source.accounts.some((account) => account.models?.includes(id ?? "")));
-  const slug = lists(base) ? base : full;
-  const listed = (account: UsageLimitSourceAccount) =>
-    slug !== undefined && account.models?.includes(slug) === true;
-  const serving = new Set(
-    sources.flatMap((source) => source.accounts.filter(listed).map((account) => account.driver)),
-  );
-  // Model ids such as "opus" are aliases no hub lists, so no listing falls back to the driver.
-  if (serving.size === 0)
-    return (account) => account.driver === driver && account.models?.length !== 0;
-  // An account whose model list was unreadable may serve the model too.
-  return (account) =>
-    account.models ? listed(account) : serving.has(account.driver) || account.driver === driver;
 }
 
 export function collectProviderUsageLimits(
