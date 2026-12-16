@@ -446,7 +446,10 @@ function SegmentTriggers({
               className="absolute inset-y-0 left-0 overflow-hidden rounded-md"
               style={{ width: `${displayed}%` }}
             >
-              <div className="absolute inset-0 opacity-35" style={{ backgroundColor: color }} />
+              <div
+                className="absolute inset-0 opacity-(--fork-usage-bar-opacity)"
+                style={{ backgroundColor: color }}
+              />
               {showUsed && showRefillHatch && displayed > 0 ? (
                 <div
                   aria-hidden
@@ -497,7 +500,7 @@ function SegmentTriggers({
             </span>
           ) : null}
           {resetsIn || credits ? (
-            <span className="ms-auto flex min-w-0 items-center gap-1.5 overflow-hidden rounded-sm bg-background/85 px-1.5 py-0.5 text-2xs whitespace-nowrap text-foreground tabular-nums">
+            <span className="ms-auto flex min-w-0 items-center gap-1.5 overflow-hidden rounded-sm bg-background/85 px-1.5 py-0.5 text-xs whitespace-nowrap text-foreground tabular-nums">
               {refillIn ?? ""}
               {credits ? (
                 <>
@@ -551,7 +554,7 @@ function LegendRow({
       <span className="relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-3xs leading-none font-semibold text-foreground/80 tabular-nums">
         <span
           aria-hidden
-          className="absolute inset-0 rounded-sm opacity-35"
+          className="absolute inset-0 rounded-sm opacity-(--fork-usage-bar-opacity)"
           style={{ backgroundColor: color }}
         />
         <span className="sr-only">{`${gt`Segment`} `}</span>
@@ -561,7 +564,7 @@ function LegendRow({
       <span className="shrink-0 font-semibold text-foreground tabular-nums">
         {usageLimitDisplayPercent(remaining, showUsed)}%
       </span>
-      <span className="ms-auto flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground tabular-nums">
+      <span className="ms-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
         {resetsIn ?? ""}
         {credits ? (
           <>
@@ -614,7 +617,7 @@ function PoolBar({
               window={member.window}
               reset={restores.get(member.account.key)}
               refillPercent={member.refillPercent}
-              color={normalizeProviderAccentColor(member.account.accentColor) ?? color}
+              color={`var(--fork-usage-bar-${member.account.driver}, ${normalizeProviderAccentColor(member.account.accentColor) ?? color})`}
               now={now}
               index={position + 1}
               showAccountName={pool.columns.length > 1}
@@ -752,6 +755,10 @@ function ExternalUsageInfo({ link }: { readonly link: ExternalUsageLink }) {
   );
 }
 
+function poolLabel({ driver }: LimitPool): string {
+  return providerClients.get(driver)?.label ?? String(driver);
+}
+
 function PoolSection({
   pool,
   now,
@@ -762,13 +769,13 @@ function PoolSection({
   readonly links: readonly ExternalUsageLink[];
 }) {
   const color = barColor(pool.driver);
-  const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
+  const label = poolLabel(pool);
   const windows = displayLimitWindows(pool);
   const m = useMessages();
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-1">
       <div className="flex items-center gap-1">
-        <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <h2 className="flex items-center gap-2 text-lg font-medium text-foreground">
           <ProviderInstanceIcon
             driverKind={pool.driver}
             displayName={label}
@@ -812,7 +819,9 @@ export function UsageLimitsPooled({
   const m = useMessages();
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
-  const pools = collectLimitPools(collectLimitAccounts(presentations), now);
+  const pools = collectLimitPools(collectLimitAccounts(presentations), now).toSorted(
+    (left, right) => poolLabel(left).localeCompare(poolLabel(right)),
+  );
   const quotaSources = collectHttpQuotaSources(presentations);
   const notices = collectLimitNotices(presentations, m);
   const externalLinks = collectExternalUsageLinks(presentations, m);
@@ -820,7 +829,7 @@ export function UsageLimitsPooled({
     (link) => !pools.some((pool) => pool.driver === link.driver),
   );
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       {pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&

@@ -477,6 +477,14 @@
   --fork-sound-on: hsl(140 90% 27%);
   --fork-sound-muted: hsl(356 85% 44%);
 
+  /* ---- Usage limits ---- */
+  --fork-usage-bar-antigravity: initial;
+  --fork-usage-bar-claudeAgent: initial;
+  --fork-usage-bar-codex: initial;
+  --fork-usage-bar-opencode: initial;
+  --fork-usage-bar-pi: initial;
+  --fork-usage-bar-opacity: 35%;
+
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 14%;
   --fork-work-row-gap: 4px;
@@ -543,6 +551,14 @@
   /* ---- Notification sounds ---- */
   --fork-sound-on: hsl(130 85% 52%);
   --fork-sound-muted: hsl(355 100% 64%);
+
+  /* ---- Usage limits ---- */
+  --fork-usage-bar-antigravity: initial;
+  --fork-usage-bar-claudeAgent: initial;
+  --fork-usage-bar-codex: initial;
+  --fork-usage-bar-opencode: initial;
+  --fork-usage-bar-pi: initial;
+  --fork-usage-bar-opacity: 35%;
 
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 18%;

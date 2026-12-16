@@ -313,6 +313,48 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
     ],
   },
   {
+    title: "Usage limits",
+    entries: [
+      {
+        name: "--fork-usage-bar-antigravity",
+        description:
+          "Antigravity bars (initial: the account's accent colour, or the provider's own)",
+        dark: "initial",
+        light: "initial",
+      },
+      {
+        name: "--fork-usage-bar-claudeAgent",
+        description: "Claude bars (initial: the account's accent colour, or the provider's own)",
+        dark: "initial",
+        light: "initial",
+      },
+      {
+        name: "--fork-usage-bar-codex",
+        description: "Codex bars (initial: the account's accent colour, or the provider's own)",
+        dark: "initial",
+        light: "initial",
+      },
+      {
+        name: "--fork-usage-bar-opencode",
+        description: "OpenCode bars (initial: the account's accent colour, or the provider's own)",
+        dark: "initial",
+        light: "initial",
+      },
+      {
+        name: "--fork-usage-bar-pi",
+        description: "Pi bars (initial: the account's accent colour, or the provider's own)",
+        dark: "initial",
+        light: "initial",
+      },
+      {
+        name: "--fork-usage-bar-opacity",
+        description: "How solid the bars' colour is",
+        dark: "35%",
+        light: "35%",
+      },
+    ],
+  },
+  {
     title: "Not colours, but worth tuning",
     entries: [
       {

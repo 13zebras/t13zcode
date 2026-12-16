@@ -112,6 +112,8 @@ describe("stream colour contrast on the built-in themes", () => {
       .filter((entry) => !/^[\d.]+(?:%|px|rem)$/.test(entry.dark))
       // A value built from another variable follows that variable and is not measured itself.
       .filter((entry) => !entry.dark.includes("var(") && !entry.light.includes("var("))
+      // `initial` hands the choice to the code that reads the variable.
+      .filter((entry) => entry.dark !== "initial")
       .map((entry) => entry.name);
     expect(colours.filter((name) => !measured.has(name))).toEqual([]);
   });
