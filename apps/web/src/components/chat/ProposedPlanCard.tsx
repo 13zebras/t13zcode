@@ -25,6 +25,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { Badge } from "../ui/badge";
 import {
   Dialog,
@@ -194,6 +195,7 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
             data-thread-find-text="true"
             data-fork-box-title=""
             className="truncate text-sm font-medium text-foreground"
+            dir={textDirection(title)}
           >
             {title}
           </h3>

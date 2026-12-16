@@ -1,4 +1,5 @@
 import { forkPolicy } from "@t3tools/shared/fork/policy";
+import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -83,7 +84,8 @@ export const hasClaudeInChromeExtension = Effect.fn("hasClaudeInChromeExtension"
   const profiles = yield* Effect.forEach(
     roots,
     (root) =>
-      fileSystem.readDirectory(root).pipe(
+      fileSystem.readDirectoryEntries(root).pipe(
+        Effect.map(directoryCandidateNames),
         // Opera keeps its one profile in the data folder itself.
         Effect.map((names) => [
           root,
