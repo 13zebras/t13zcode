@@ -1,8 +1,14 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import { vi } from "vite-plus/test";
 
 import * as FeatureFlags from "./FeatureFlags.ts";
+
+// Upstream's tests for features the fork turns off run with every fork switch on.
+vi.mock("./fork/policy.ts", async (importOriginal) =>
+  (await import("./fork/testing.ts")).withUpstreamPolicy(await importOriginal()),
+);
 
 it.effect("resolves T3CODE_FEATURE_FLAGS lists", () =>
   Effect.gen(function* () {

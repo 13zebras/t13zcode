@@ -4,6 +4,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { forkPolicy } from "./fork/policy.ts";
 import * as HostProcess from "./HostProcess.ts";
 
 /**
@@ -41,13 +42,15 @@ function parseList(list: string | undefined): Record<string, string> {
 const parse = (record: Record<string, string>) => config.parse(ConfigProvider.fromUnknown(record));
 
 export const resolve = Effect.fn("FeatureFlags.resolve")(function* (list: string | undefined) {
-  return yield* parse(parseList(list)).pipe(
+  const flags = yield* parse(parseList(list)).pipe(
     Effect.catch((error) =>
       Effect.logWarning(`Ignoring invalid ${VARIABLE}; every flag is off.`, error).pipe(
         Effect.andThen(parse({})),
       ),
     ),
   );
+  // Only the phone app places Home Screen widgets, so they follow the mobile app switch.
+  return { ...flags, homeWidgets: flags.homeWidgets && forkPolicy.mobileApp };
 });
 
 export const layer = Layer.effect(

@@ -177,6 +177,12 @@ describe("fork product areas", () => {
       expect(forkRefusedRpcMethod(method) !== undefined, method).toBe(
         !forkPolicy.remoteEnvironments,
       );
+    for (const method of [
+      WS_METHODS.homeWidgetsSubscribe,
+      WS_METHODS.homeWidgetsApplyEdits,
+      WS_METHODS.homeWidgetsDelete,
+    ])
+      expect(forkRefusedRpcMethod(method) !== undefined, method).toBe(!forkPolicy.mobileApp);
     if (!forkPolicy.issues)
       expect(forkRefusedRpcMethod(WS_METHODS.issuesList)).toContain("t13z Code");
   });
@@ -189,6 +195,7 @@ describe("fork product areas", () => {
       (forkPolicy.issues ? 0 : 16) +
       (forkPolicy.pullRequestPages ? 0 : PULL_REQUEST_PAGE_METHODS.length) +
       (forkPolicy.remoteEnvironments ? 0 : 4) +
+      (forkPolicy.mobileApp ? 0 : 3) +
       (forkPolicy.workflows ? 0 : 10);
     expect(refused).toHaveLength(expected);
     expect(refused.filter((method) => method.startsWith("scheduledTasks."))).toEqual([]);

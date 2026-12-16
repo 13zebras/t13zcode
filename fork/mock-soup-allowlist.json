@@ -29,6 +29,7 @@
   "apps/server/src/environment/RemoteOpenTargets.test.ts",
   "apps/server/src/environment/ServerEnvironment.test.ts",
   "apps/server/src/fork/agentTools.test.ts",
+  "apps/server/src/fork/agentTools.testkit.ts",
   "apps/server/src/fork/agentTools.upstream.test.ts",
   "apps/server/src/fork/automaticPull.test.ts",
   "apps/server/src/fork/backgroundGitFetch.test.ts",
@@ -95,6 +96,7 @@
   "packages/provider-core/src/server/runtimeInstructions.test.ts",
   "packages/provider-cursor/src/server/adapter.test.ts",
   "packages/shared/src/favicon.test.ts",
+  "packages/shared/src/FeatureFlags.test.ts",
   "packages/shared/src/fork/fork.test.ts",
   "scripts/lib/public-config.test.ts"
 ]

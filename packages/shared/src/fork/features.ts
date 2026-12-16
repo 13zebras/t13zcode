@@ -104,6 +104,11 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
     ["threadHandoff.options", "threadHandoff.start", "threadHandoff.cancel", "threadHandoff.adopt"],
   ],
   [
+    forkPolicy.mobileApp,
+    "Home Screen widgets are",
+    ["homeWidgets.subscribe", "homeWidgets.applyEdits", "homeWidgets.delete"],
+  ],
+  [
     forkPolicy.workflows,
     "Workflows are",
     [
