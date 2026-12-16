@@ -5,7 +5,7 @@ description: Merge upstream T3 Code's newest nightly tag into the t13z Code fork
 
 # Upstream nightly merge
 
-You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. A doer merges on a branch in that same checkout, a reviewer reviews, and you run what their sandbox cannot run and land the result. No step uses a worktree. Their briefs call you "the Orchestrator". `fork/FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
+You are the **coordinator**. You run in the main checkout, `/Users/tom/coding/t13zcode`, with T3 Code's agent tools. You start the merge on a branch in that same checkout, a doer resolves and commits it, a reviewer reviews, and you run what their sandbox cannot run and land the result. No step uses a worktree. Their briefs call you "the Orchestrator". `fork/FORK.md`, "Keeping up with upstream", is the owner's view of this skill.
 
 A night ends in one of four ways: **nothing to do** (nothing new upstream and `main` already has a nightly), **built** (nothing new upstream, but `main` had no nightly, so you built it), **merged** (main pushed, nightly built and published, or "merged, not built" when only the build failed) or **stopped** (nothing pushed, final message says why). Never ask the owner anything and never open an issue anywhere.
 
@@ -22,9 +22,9 @@ The owner's second rule: **hidden code gets no testing time.** Hidden code is a 
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Write each command exactly as this skill does. The owner's settings allow these forms by their text: `git -C /Users/tom/coding/t13zcode …`, `node scripts/fork/merge-upstream.ts …` and `./node_modules/.bin/vp i` run from the main checkout, and the build and `gh` commands with their full paths. A `cd`, a `&&` chain, a redirect to a file or a `$(...)` changes the text and keeps the call sandboxed, so auto mode may refuse it outside the sandbox. Your working directory is the main checkout (step 0 checks this), so these need no `cd`; a `cd` elsewhere does not carry to the next call anyway.
 - Network: run these in the sandbox, with Bash `allowed_domains: ["github.com"]`: `merge-upstream.ts preflight` and `land`, and `git -C /Users/tom/coding/t13zcode push origin main`.
-- Outside the sandbox you may run these: `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a failing test file run alone (step 3), and in step 5 `gh workflow disable`, `gh run list`, `gh run cancel` and `nightlyBuild.ts`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
+- Outside the sandbox you may run these: step 2's `git merge`, `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a failing test file run alone (step 3), and in step 5 `gh workflow disable`, `gh run list`, `gh run cancel` and `nightlyBuild.ts`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When another command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", a refused host), run the same command again outside the sandbox. Run nothing outside the sandbox that this skill does not name.
-- The sandbox cannot write `.agents/skills`. When upstream changes files there (`git -C /Users/tom/coding/t13zcode diff --name-only <base> <commit> -- .agents/skills` prints anything), the doer's `git merge` fails partway with "Operation not permitted" and leaves tracked files deleted. Restore them with `git -C /Users/tom/coding/t13zcode restore -- <paths>` (it touches only files committed at HEAD), run `git -C /Users/tom/coding/t13zcode merge --no-ff --no-commit <commit>` yourself outside the sandbox, and tell the doer to continue from phase 1 step 3. For the rest of that night, run every `git switch` and `land` outside the sandbox too: in the sandbox they leave those files half-switched.
+- The sandbox cannot write `.agents/skills` or any file named `.gitmodules`, and upstream changes both. A sandboxed `git merge` then fails partway, so you run the merge yourself, outside the sandbox (step 2). When `git -C /Users/tom/coding/t13zcode diff --name-only <base> <commit> -- .agents/skills ':(glob)**/.gitmodules'` prints anything, also run every later `git switch` and `land` that night outside the sandbox: in the sandbox they leave those files half-switched.
 - Save command output you need to read later in your scratchpad directory, by its absolute path, never in `/tmp/claude-*`: the doer's sandbox shares that folder and writes files with the same names. A command outside the sandbox sees a different `$TMPDIR`, so never pass a `$TMPDIR` path between a sandboxed and an unsandboxed command.
 - `vp` is not on `PATH`: it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`. `export` does not carry to the next Bash call, so each command below is one line that sets what it needs.
 - While the doer or a reviewer is working, never switch the checkout's branch: they work in it too.
@@ -55,7 +55,16 @@ node scripts/fork/merge-upstream.ts preflight --json
 
 Before anything else, `preflight` pushes `main` when it is only ahead of `origin/main` (a push that failed, or commits made by hand), and stops when `main` is behind. Whatever the exit, if the result has `pushed`, say in the final message that preflight pushed that many commits on `main`. If `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches. Delete each one whose state is only "already in main" with `git -C /Users/tom/coding/t13zcode branch -d <branch>`, and say so; leave every other one for the owner.
 
-## 2. Merge: the doer
+## 2. Merge: you start it, the doer finishes it
+
+Create the branch, then start the merge **outside the sandbox from the first try**, each as its own Bash call:
+
+```sh
+git -C /Users/tom/coding/t13zcode switch -c <branch>
+git -C /Users/tom/coding/t13zcode merge --no-ff --no-commit <commit>
+```
+
+Always `--no-commit`: the doer makes the merge commit, with hooks and the trailer. Exit 1 with `CONFLICT` lines is normal: leave the conflicts to the doer. `git -C /Users/tom/coding/t13zcode rev-parse MERGE_HEAD` must print `<commit>` before you start the doer. If it does not, the merge never started: fix what its error names and run it again.
 
 Call `orchestrator_capabilities` once, before the first `delegate_task`, and pick the models from its `claudeAgent` list, newest first by the version numbers in the id (`claude-sonnet-5-6` is newer than `claude-sonnet-5-5`):
 
@@ -68,7 +77,7 @@ Start the doer with `delegate_task`:
 
 - `task`: the doer brief below, with its placeholders filled.
 - `title`: `Upstream nightly merge <tag>`.
-- `role`: `implementation`; `isolation`: `shared`. The doer works in the main checkout, on a branch it creates there.
+- `role`: `implementation`; `isolation`: `shared`. The doer works in the main checkout, on the branch you created.
 - `target`: `{ "providerInstanceId": "claudeAgent", "model": "<doer model>", "options": { "effort": "high" } }`.
 
 Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you. The doer ends in one of two ways:
@@ -251,15 +260,15 @@ Keep it short, in this order:
 ## Doer brief
 
 ```text
-You merge upstream T3 Code nightly <tag> (commit <commit>) into the t13z Code fork, in the main checkout /Users/tom/coding/t13zcode (your working folder), on a new branch <branch>. Never create a worktree. main is at <main>. Its last upstream base is <base>; main is <behind> commits behind the tag. The commit is already in the shared object store: do not fetch anything.
+You merge upstream T3 Code nightly <tag> (commit <commit>) into the t13z Code fork, in the main checkout /Users/tom/coding/t13zcode (your working folder), on the branch <branch>. The Orchestrator has already created the branch and started the merge, uncommitted. Never create a worktree. main is at <main>. Its last upstream base is <base>; main is <behind> commits behind the tag. The commit is already in the shared object store: do not fetch anything.
 
 Read first: AGENTS.md, packages/shared/src/fork/policy.ts, and these sections of fork/FORK.md: "How the fork is organised", "Translations" and "Keeping up with upstream". Do not read fork/FORK.md or fork/upstream-files.md end to end. fork/upstream-files.md has one line per upstream file the fork edits: look up each file you handle with `grep -F '`<path>`' fork/upstream-files.md`. Open another fork/FORK.md section only when an entry or the merge points you to it. The fork's rule: new behaviour lives in fork-owned files (*/fork/, scripts/fork/, fork/). Edits to upstream files are small hooks, each with an entry in fork/upstream-files.md. "Not remove, disable": a feature the fork does not want is switched off behind forkPolicy, never deleted. Do not rewrite upstream files beyond what a conflict or a broken hook needs.
 
 The owner's rule for hidden code (a provider outside forkProviderDrivers, such as Kiro, Muse, Cursor, Grok or fx; a source-control host outside forkSourceControlHosts; a feature whose policy.ts switch is false): take upstream's code as it comes, resolve its conflicts toward upstream, and do not re-record, re-measure or debug its tests. Name its failing tests in your report as hidden; the Orchestrator lists them. Only the gate that hides it must keep working. Never revert a fix already made.
 
-Phase 1: merge, then stop for the install.
-1. `git status --porcelain` must print nothing and `git branch --show-current` must print `main`; if not, stop and report it. Then `git switch -c <branch>`.
-2. `git merge --no-ff --no-commit <commit>`. Always --no-commit: the merge commit is made in phase 2, with hooks and the trailer.
+Phase 1: resolve the merge, then stop for the install.
+1. `git branch --show-current` must print `<branch>` and `git rev-parse MERGE_HEAD` must print `<commit>`; if not, stop and report it. Never run `git merge`, `git merge --abort`, `git switch` or `git reset`: your sandbox cannot write some of the merged files. The merge commit is made in phase 2, with hooks and the trailer.
+2. List the conflicts: `git diff --name-only --diff-filter=U`.
 3. Catalogs: `node scripts/fork/merge-upstream.ts catalogs`. It writes and stages every conflicted catalog and every catalog upstream added. If it refuses a file (exit 20), resolve that file by hand, following fork/FORK.md "Translations" (never a full `gt generate`), and say how.
 4. Other conflicts: read each file's fork/upstream-files.md entry and keep both the fork's hook and upstream's new behaviour.
 5. Files that merged on their own but carry a fork hook. List them with `git diff --name-only <base> <commit>`, then keep the ones listed in fork/upstream-files.md. Read each one: upstream may have renamed, moved or rewritten what the hook relies on. Upstream may also have added a new path around the hook, for example a new caller that skips a fork filter, or a new fallback the fork's version ignores. That is where the real work was last time.
