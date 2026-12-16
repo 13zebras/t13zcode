@@ -81,6 +81,7 @@ describe("fork feature gates", () => {
     expect(forkAllowsRoute("/settings/devices")).toBe(forkPolicy.devices);
     expect(forkShowsSetting("simlock-hosts")).toBe(forkPolicy.devices);
     expect(forkShowsSetting("keybinding-composer.dictation")).toBe(forkPolicy.voice);
+    expect(forkShowsSetting("minimap-system-audio")).toBe(forkPolicy.voice);
     expect(forkAllowsKeybindingCommand("composer.dictation")).toBe(forkPolicy.voice);
     expect(forkShowsRightPanelKind("device")).toBe(forkPolicy.devices);
   });
