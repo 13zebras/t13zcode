@@ -1,4 +1,5 @@
 import { Message, MessageFlag, MessageType, sessionBus, Variant } from "dbus-next";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Electron from "electron";
 
 const DBUS = "org.freedesktop.DBus";
@@ -67,6 +68,8 @@ function watchMpris(report: (playing: boolean) => void) {
 }
 
 export function watchMusicPlayback(platform: NodeJS.Platform, report: (playing: boolean) => void) {
+  // The minimap audio feature reads this; the fork hides that feature while voice is off.
+  if (!forkPolicy.voice) return;
   if (platform === "linux") {
     try {
       return watchMpris(report);

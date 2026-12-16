@@ -1,3 +1,4 @@
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Schema from "effect/Schema";
 import { getMessages, msg } from "gt-react";
 import { useLocalStorage, writeLocalStorageValue } from "~/hooks/useLocalStorage";
@@ -99,6 +100,8 @@ export function setMinimapAudioActive(rail: HTMLElement, active: boolean) {
     if (rails.size === 0 && session && !session.requesting) session.controller.abort();
     return;
   }
+  // The setting is hidden while voice is off; a stored `true` must not start capture.
+  if (!forkPolicy.voice) return;
   rails.add(rail);
   if (session) return;
   const controller = new AbortController();
