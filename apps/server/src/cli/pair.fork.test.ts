@@ -8,7 +8,6 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
 import { forkIdentity } from "@t3tools/shared/fork/identity";
-import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as NetService from "@t3tools/shared/Net";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -17,12 +16,17 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { Command } from "effect/cli";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestConsole from "effect/testing/TestConsole";
+import { vi } from "vite-plus/test";
 
 import { cli } from "../binCli.ts";
 import {
   makePersistedServerRuntimeState,
   persistServerRuntimeState,
 } from "../serverRuntimeState.ts";
+
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "networkAccess"),
+);
 
 const runPair = (args: ReadonlyArray<string>) =>
   Command.runWith(cli, { version: "0.0.0" })(["pair", ...args]).pipe(
@@ -93,13 +97,11 @@ it.effect("pairs a browser on this Mac and refuses Tailscale Serve", () =>
       assert.isTrue(output.some((line) => line.includes(`Pairing URL: ${origin}/pair#token=`)));
 
       const tailscale = yield* runPair(["--base-dir", baseDir, "--tailscale"]).pipe(Effect.exit);
-      assert.equal(tailscale._tag === "Failure", !forkPolicy.networkAccess);
-      if (!forkPolicy.networkAccess) {
-        assert.include(
-          String(tailscale),
-          `${forkIdentity.appName}'s policy does not allow remote clients, so Tailscale Serve cannot be turned on.`,
-        );
-      }
+      assert.equal(tailscale._tag, "Failure");
+      assert.include(
+        String(tailscale),
+        `${forkIdentity.appName}'s policy does not allow remote clients, so Tailscale Serve cannot be turned on.`,
+      );
     }),
   ).pipe(Effect.provide(layerCli)),
 );

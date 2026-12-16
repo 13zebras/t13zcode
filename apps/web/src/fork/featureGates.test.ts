@@ -150,9 +150,7 @@ describe("fork product area gates", () => {
     expect(forkShowsPanelSurface({ kind: "diff" })).toBe(true);
   });
 
-  it("shows the limits by account, always stacked, and keeps upstream's pools and the fork's cards behind switches", () => {
-    expect(forkPolicy.usageLimitLedger).toBe(true);
-    expect(forkPolicy.usageLimitPools).toBe(false);
+  it("picks the Usage page and its limits layout by their switches", () => {
     expect(usageRouteSource).toContain("forkPolicy.usageLimitPools ? UsagePage : ForkUsagePage");
     expect(usageLimitsSource).toContain("forkPolicy.usageLimitLedger ?");
     expect(usageLimitsSource).toContain("<UsageLimitLedger");

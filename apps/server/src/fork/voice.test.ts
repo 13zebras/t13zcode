@@ -21,6 +21,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
+import { vi } from "vite-plus/test";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -38,6 +39,10 @@ import * as SpeechModelStore from "../speech/SpeechModelStore.ts";
 import * as SpeechService from "../speech/SpeechService.ts";
 import { speechStreamRouteLayer } from "../speech/stream.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "voice"),
+);
 
 const VOICE_OFF = forkFeatureOffMessage("voice and dictation");
 const decodeSessionId = Schema.decodeSync(AuthSessionId);

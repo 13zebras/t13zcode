@@ -1,6 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -17,12 +16,10 @@ const files = [["AGENTS.md"], ["config", "skills.json"], ["config", "mcp_config.
 
 describe("antigravityUserConfig", () => {
   it("leaves out the MCP config unless antigravityUserMcpConfig is on", () => {
-    expect(forkPolicy.antigravityUserMcpConfig).toBe(false);
-    expect(antigravityUserConfigFilesFor(files)).toEqual([
+    expect(antigravityUserConfigFilesFor(files, false)).toEqual([
       ["AGENTS.md"],
       ["config", "skills.json"],
     ]);
-    expect(antigravityUserConfigFilesFor(files, false)).toHaveLength(2);
     expect(antigravityUserConfigFilesFor(files, true)).toEqual(files);
     expect(antigravityUserConfigDirectories).toEqual([["config", "plugins"]]);
   });

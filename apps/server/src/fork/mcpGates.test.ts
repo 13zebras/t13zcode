@@ -9,9 +9,14 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Path from "effect/Path";
+import { vi } from "vite-plus/test";
 
 import * as AgentMcpServers from "../mcp/AgentMcpServers.ts";
 import * as McpServerIcons from "../mcp/McpServerIcons.ts";
+
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "externalIcons"),
+);
 
 it.effect("looks up no MCP server icon while external icons are off", () =>
   Effect.gen(function* () {

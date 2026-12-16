@@ -7,13 +7,13 @@ import {
   type ClientActivityReportInput,
   type HostPowerSnapshot,
 } from "@t3tools/contracts";
-import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import { vi } from "vite-plus/test";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
@@ -22,6 +22,13 @@ import * as ServerSettings from "../serverSettings.ts";
 import { autoPullProjects } from "../serverRuntimeStartup.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { mayRunAutomaticPull } from "./automaticPull.ts";
+
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(
+    await load(),
+    "automaticPullWithoutWindow",
+  ),
+);
 
 const SESSION = AuthSessionId.make("session-1");
 const CONNECTION = RpcClientId.make(1);
@@ -114,10 +121,6 @@ const reportLease = Effect.gen(function* () {
 });
 
 describe("automatic pull without a window (13Z-892)", () => {
-  it.effect("is off in the fork", () =>
-    Effect.sync(() => assert.isFalse(forkPolicy.automaticPullWithoutWindow)),
-  );
-
   it.effect("switch off: no pull and no fetch without a lease, one with any live lease", () =>
     Effect.gen(function* () {
       assert.equal(yield* tick(), 0);

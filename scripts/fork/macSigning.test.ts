@@ -28,9 +28,6 @@ const DEVELOPER_ID_ENV = {
 it.layer(NodeServices.layer)("fork macOS signing", (it) => {
   it("needs no passkey settings while cloud sign-in is off, and upstream's while it is on", () => {
     assert.isUndefined(
-      resolveForkMacPasskeySigning(DEVELOPER_ID_ENV, resolveMacPasskeySigningConfiguration),
-    );
-    assert.isUndefined(
       resolveForkMacPasskeySigning(DEVELOPER_ID_ENV, resolveMacPasskeySigningConfiguration, false),
     );
 

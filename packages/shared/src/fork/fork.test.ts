@@ -1,15 +1,23 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { faviconUrlForOrigin, toolActivityFaviconUrl } from "@t3tools/shared/favicon";
 import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
 
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(
+    await load(),
+    "relayTracing",
+    "externalIcons",
+  ),
+);
+
 describe("fork scaffolds", () => {
   it("resolve through the package's subpath exports", () => {
     expect(forkIdentity.appName).toBe("t13z Code");
     expect(forkIdentity.linkScheme).not.toContain(":");
-    expect(forkPolicy.importLegacyProfiles).toBe(false);
+    expect(forkPolicy.importLegacyProfiles).toBeTypeOf("boolean");
   });
 
   it("keep every identity value apart from upstream's", () => {

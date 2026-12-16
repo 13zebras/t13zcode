@@ -8,6 +8,10 @@ import { TimelineRowCtx } from "../components/chat/timelineRowContext";
 import { AcpRegistryAgentIcon } from "../components/settings/AcpRegistryIcon";
 import { allowedAcpRegistryIconUrl } from "./externalIcons";
 
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "externalIcons"),
+);
+
 const imageSources = (html: string) =>
   Array.from(html.matchAll(/<img[^>]*src="([^"]*)"/g), (m) => m[1]);
 

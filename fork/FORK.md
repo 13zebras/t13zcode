@@ -15,7 +15,7 @@ The fork has to survive a merge from upstream every night, so:
 Fork-owned locations:
 
 - `packages/shared/src/fork/identity.ts`: App name, bundle id, data folder names, link scheme, update repository
-- `packages/shared/src/fork/policy.ts`: Privacy and feature switches. Flip one and rebuild to turn a feature back on or off
+- `packages/shared/src/fork/policy.ts`: Privacy and feature switches. Flip one and rebuild to turn a feature back on or off. No test may depend on a switch's shipped value: a test of what "off" does fixes the switch itself with `withSwitchesOff` from `fork/testing.ts`
 - `packages/shared/src/fork/`: Fork code shared by server, web and desktop, each file exported from `package.json`
 - `packages/contracts/src/fork/`: Fork wire contracts: client settings fields and client defaults the fork changes
 - `apps/server/src/fork/`: Fork server code and tests, reached from one-line hooks in upstream server files
@@ -309,9 +309,9 @@ When a project's main checkout (the checkout that owns `.git`, even when worktre
 
 ## Usage page limits
 
-The Usage page shows one row per account, always stacked, in up to two columns (the owner's choice, 2026-12-14). Upstream briefly built the same table, took it back on 2026-12-15 and went back to pooled limit cards. The fork keeps its own copy of the table-era page: `apps/web/src/fork/usage/` (page, limits, ledger, access dialog) and the data model in `packages/shared/src/fork/usageLimitsByAccount.ts`, `usageLimitsByAccountCopy.ts` and `usageLimitLedger.ts` (tests in `usageLimitsByAccount.test.ts`). The route `apps/web/src/routes/_chat.usage.tsx` picks the page. A copy was needed because upstream's revert rewrote the shared data model that the table reads (readings, current members, plan weights), so upstream's files can't serve both. The cost: upstream's later changes to the Usage page do not reach the fork's copy. The shared files re-export what is still identical in upstream's `usageLimits.ts` and `usageLimitsCopy.ts` and keep only the rest; `vp knip` fails on any copy code nothing uses.
+The Usage page shows upstream's pooled limits (the owner's choice, 2026-12-15: `usageLimitPools` on). With that switch off it shows the fork's own page: one row per account, always stacked, in up to two columns. Upstream briefly built the same table, took it back on 2026-12-15 and went back to pooled limit cards. The fork keeps its own copy of the table-era page: `apps/web/src/fork/usage/` (page, limits, ledger, access dialog) and the data model in `packages/shared/src/fork/usageLimitsByAccount.ts`, `usageLimitsByAccountCopy.ts` and `usageLimitLedger.ts` (tests in `usageLimitsByAccount.test.ts`). The route `apps/web/src/routes/_chat.usage.tsx` picks the page. A copy was needed because upstream's revert rewrote the shared data model that the table reads (readings, current members, plan weights), so upstream's files can't serve both. The cost: upstream's later changes to the Usage page do not reach the fork's copy. The shared files re-export what is still identical in upstream's `usageLimits.ts` and `usageLimitsCopy.ts` and keep only the rest; `vp knip` fails on any copy code nothing uses.
 
-- `usageLimitPools` (off): on shows upstream's page with its pooled limits and ignores `usageLimitLedger`.
+- `usageLimitPools` (on): on shows upstream's page with its pooled limits and ignores `usageLimitLedger`.
 - `usageLimitLedger` (on, read only while `usageLimitPools` is off): on is the per-account table, laid out by `fork/UsageLimitColumns.tsx` in one column of at most 800px, or two columns of 650px to 800px with a 96px gap when the page is wide enough (the left column fills before a provider goes right; a provider is never split). Off draws the fork's limit cards (`fork/UsageLimitCards.tsx`).
 
 The thread-details usage block, the mobile screens and everything else outside the Usage page use upstream's pooled data, so they show pooled limits whatever these switches say.

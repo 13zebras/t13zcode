@@ -1,13 +1,13 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import { ScheduledTaskUpsertInput } from "@t3tools/contracts";
-import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
+import { vi } from "vite-plus/test";
 
 import { skipsMissedScheduledRun } from "../fork/scheduledTasks.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
@@ -18,6 +18,13 @@ import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
+
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(
+    await load(),
+    "skipMissedScheduledRuns",
+  ),
+);
 
 const decodeUpsertInput = Schema.decodeUnknownEffect(ScheduledTaskUpsertInput);
 
@@ -35,10 +42,9 @@ it("skips a missed fixed-time slot only with skipMissedScheduledRuns on", () => 
 });
 
 it.effect(
-  "with the fork's policy, a slot missed while the server was off runs once on return",
+  "with skipMissedScheduledRuns off, a slot missed while the server was off runs once on return",
   () =>
     Effect.gen(function* () {
-      expect(forkPolicy.skipMissedScheduledRuns).toBe(false);
       yield* TestClock.setTime(DateTime.toEpochMillis(at(1)));
       const launches = yield* Ref.make(0);
       const layerDependencies = Layer.mergeAll(

@@ -1,10 +1,22 @@
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { vi } from "vite-plus/test";
 
 import { forkRemovedAgentTools } from "./agentTools.ts";
 import { injectedInstructions, registeredTools } from "./agentTools.testkit.ts";
 
-// With the fork's switches as they ship. Flipping a switch changes this list on purpose.
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(
+    await load(),
+    "devices",
+    "issues",
+    "pullRequestPages",
+    "remoteEnvironments",
+    "workflows",
+  ),
+);
+
+// The tools of the switches fixed off above, whatever policy.ts ships.
 const REMOVED = [
   "list_issues",
   "read_issue",

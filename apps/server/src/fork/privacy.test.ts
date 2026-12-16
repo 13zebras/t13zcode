@@ -13,6 +13,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { fakeSourceControlDriverInstance } from "@t3tools/source-control-testing/fakeSourceControlDriver";
+import { vi } from "vite-plus/test";
 
 import { resolveRelayClientTracingConfig } from "../cloud/publicConfig.ts";
 import * as ServerConfig from "../config.ts";
@@ -23,6 +24,15 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import * as SourceControlSignIn from "../sourceControl/SourceControlSignIn.ts";
+
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(
+    await load(),
+    "productAnalytics",
+    "relayTracing",
+    "githubStarPrompt",
+  ),
+);
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (it) => {
   it.effect("analytics reads no config or identity and starts no queue, timer or request", () =>

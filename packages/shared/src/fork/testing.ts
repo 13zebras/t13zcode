@@ -1,3 +1,5 @@
+import type * as ForkPolicy from "./policy.ts";
+
 /**
  * A list that admits every name, as upstream filters no provider or host. Readers ask it with
  * `includes`, which is always true; it has no entries to iterate.
@@ -17,6 +19,26 @@ export function withUpstreamPolicy(policyModule: unknown) {
     forkPolicy: Object.fromEntries(Object.keys(forkPolicy).map((key) => [key, true])),
     forkProviderDrivers: everyName,
     forkSourceControlHosts: everyName,
+  };
+}
+
+/**
+ * The named switches off and the rest as shipped, for tests of what a switch does while off. They
+ * must not read the shipped value: flipping a switch in policy.ts may not break a test.
+ * `vi.mock("@t3tools/shared/fork/policy", async (load) =>
+ * (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "voice"))`.
+ */
+export function withSwitchesOff(
+  policyModule: unknown,
+  ...names: ReadonlyArray<keyof typeof ForkPolicy.forkPolicy>
+) {
+  const original = policyModule as typeof ForkPolicy;
+  return {
+    ...original,
+    forkPolicy: {
+      ...original.forkPolicy,
+      ...Object.fromEntries(names.map((name) => [name, false])),
+    },
   };
 }
 

@@ -149,7 +149,7 @@ const policy = {
    * page is upstream's and `usageLimitLedger` is ignored. Off, the fork's page shows the limits as
    * `usageLimitLedger` says.
    */
-  usageLimitPools: false,
+  usageLimitPools: true,
   /**
    * The colour file `t13z-colors.css` in the server's state directory, which the open app
    * applies within a second of a save (fork/FORK.md, "Stream colours"). Off, the server writes and

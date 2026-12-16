@@ -1,6 +1,10 @@
 import { EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "githubStarPrompt"),
+);
+
 const { add, runAtomCommand } = vi.hoisted(() => ({
   add: vi.fn(),
   runAtomCommand: vi.fn(async () => ({ _tag: "Success", value: false })),
