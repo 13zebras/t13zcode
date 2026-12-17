@@ -28,7 +28,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.networkAccess, ["network-access"]],
   [forkPolicy.mcpForOtherApps, ["mcp-url"]],
   [forkPolicy.updateTrackSwitch, ["update-track"]],
-  [forkPolicy.voice, ["keybinding-composer.dictation", "minimap-system-audio"]],
+  [forkPolicy.voice, ["keybinding-composer.dictation"]],
   [forkPolicy.devices, ["simlock-hosts"]],
   [forkPolicy.issues, ["issue-trackers"]],
   [

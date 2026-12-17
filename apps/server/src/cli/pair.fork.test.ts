@@ -13,12 +13,11 @@ import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { Command } from "effect/cli";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestConsole from "effect/testing/TestConsole";
 import { vi } from "vite-plus/test";
 
-import { cli } from "../binCli.ts";
+import { runCliWith } from "../binCli.ts";
 import {
   makePersistedServerRuntimeState,
   persistServerRuntimeState,
@@ -29,7 +28,7 @@ vi.mock("@t3tools/shared/fork/policy", async (load) =>
 );
 
 const runPair = (args: ReadonlyArray<string>) =>
-  Command.runWith(cli, { version: "0.0.0" })(["pair", ...args]).pipe(
+  runCliWith(["pair", ...args], { version: "0.0.0" }).pipe(
     Effect.provideService(
       ChildProcessSpawner.ChildProcessSpawner,
       ChildProcessSpawner.make(() => Effect.die("tailscale must not run")),
