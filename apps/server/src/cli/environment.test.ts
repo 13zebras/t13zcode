@@ -14,9 +14,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as TestConsole from "effect/testing/TestConsole";
-import { Command } from "effect/cli";
 
-import { cli } from "../binCli.ts";
+import { runCliWith } from "../binCli.ts";
 import { descriptorOf, servePeer } from "../peer/PeerLinks.testkit.ts";
 
 // Upstream's tests for features the fork turns off run with every fork switch on.
@@ -31,7 +30,7 @@ const layerCliRuntime = Layer.mergeAll(
   FetchHttpClient.layer,
 );
 
-const runCli = (args: ReadonlyArray<string>) => Command.runWith(cli, { version: "0.0.0" })(args);
+const runCli = (args: ReadonlyArray<string>) => runCliWith(args, { version: "0.0.0" });
 
 /** The batch reports printed so far; the logger writes to the same console. */
 const reports = TestConsole.logLines.pipe(

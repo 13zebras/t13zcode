@@ -305,13 +305,13 @@ describe("CLIProxyAPI built-in management API", () => {
       const {
         accounts: [account],
       } = yield* (yield* test.api).readAccounts(config);
-      // Grok is a hidden provider in the fork: the hub's xAI account is never read.
-      if (!forkKeepsProvider("grok")) {
+      // Cursor (xAI Grok Build) is a hidden provider in the fork: the hub's xAI account is never read.
+      if (!forkKeepsProvider("cursor")) {
         expect(account).toBeUndefined();
         expect(test.requests.some((request) => request.body?.url)).toBe(false);
         return;
       }
-      expect(account).toMatchObject({ driver: "grok", email: "x@example.com" });
+      expect(account).toMatchObject({ driver: "cursor", email: "x@example.com" });
       expect(account?.usageLimits.windows).toMatchObject([
         { id: "subscription", kind: "weekly", usedPercent: 40 },
       ]);
@@ -338,7 +338,7 @@ describe("CLIProxyAPI built-in management API", () => {
       const {
         accounts: [account],
       } = yield* (yield* test.api).readAccounts(config);
-      if (!forkKeepsProvider(provider === "xai" ? "grok" : provider)) {
+      if (!forkKeepsProvider(provider === "xai" ? "cursor" : provider)) {
         expect(account).toBeUndefined();
         return;
       }

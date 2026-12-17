@@ -165,7 +165,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
   "components/chat/TimelinePendingApprovalRow.tsx": ['data-fork-box="request"'],
   "components/chat/V2LifecycleRow.tsx": ['data-fork-work-kind={forkWorkKind("t3-code")}'],
   "components/chat/V2ItemInspector.tsx": [
-    "data-fork-exit-code={props.exitCode}",
+    "data-fork-exit-code={item.exitCode}",
     "data-fork-work-path",
     "data-fork-todo-status={forkTodoStatus(step.status)}",
     "<span data-fork-todo-glyph>{todoStepGlyph(step.status)}</span>",

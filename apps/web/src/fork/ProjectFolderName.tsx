@@ -1,7 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
+import { useState } from "react";
 
 import type { ProjectFaviconProject } from "~/components/ProjectFavicon";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { projectIconColorClassName } from "~/projectIconColors";
 import { projectFaviconUrlAtom } from "~/state/assets";
@@ -57,17 +60,32 @@ function AutomaticProjectFolderName(props: ProjectFolderNameProps) {
 }
 
 function Name(props: { name: string; color: ReturnType<typeof projectNameColor> }) {
+  // Upstream's tooltip for a name the row cuts off.
+  const [cutOffName, setCutOffName] = useState<string | null>(null);
   return (
-    <span
-      data-testid="sidebar-project-folder-name"
-      data-name-color={props.color ?? "neutral"}
-      dir={textDirection(props.name)}
-      className={cn(
-        "min-w-0 flex-1 truncate text-sm font-medium",
-        props.color === null ? NEUTRAL_NAME_CLASS_NAME : projectIconColorClassName(props.color),
-      )}
+    <SharedTooltipTrigger
+      render={
+        <span
+          ref={(name) => {
+            if (name === null) return;
+            return observeResize(name, () =>
+              setCutOffName(name.scrollWidth > name.clientWidth ? props.name : null),
+            );
+          }}
+          data-testid="sidebar-project-folder-name"
+          data-name-color={props.color ?? "neutral"}
+          dir={textDirection(props.name)}
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm font-medium",
+            props.color === null ? NEUTRAL_NAME_CLASS_NAME : projectIconColorClassName(props.color),
+          )}
+        />
+      }
+      label={props.name}
+      align="start"
+      disabled={cutOffName !== props.name}
     >
       {props.name}
-    </span>
+    </SharedTooltipTrigger>
   );
 }
