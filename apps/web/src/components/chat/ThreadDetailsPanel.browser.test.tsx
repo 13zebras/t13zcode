@@ -17,6 +17,10 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+vi.mock("@t3tools/shared/fork/policy", async (load) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamPolicy(await load()),
+);
+
 const decodeIssueLink = Schema.decodeUnknownSync(ThreadIssueLink);
 const SCRATCH_ROOT = "/home/user/.t3/scratch";
 

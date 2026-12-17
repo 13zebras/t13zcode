@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { useGT, useLocale, plural, part } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 import { memo, type MouseEvent } from "react";
@@ -248,7 +249,7 @@ export function ThreadDetailsIssueRows({
 export const ThreadDetailsThreadIssueRows = memo(
   function ThreadDetailsThreadIssueRows({ threadRef }: { threadRef: ScopedThreadRef }) {
     const links = useThreadIssueLinks(threadRef);
-    return <ThreadDetailsIssueRows links={links} threadRef={threadRef} />;
+    return <ThreadDetailsIssueRows links={forkPolicy.issues ? links : []} threadRef={threadRef} />;
   },
   (previous, next) =>
     previous.threadRef.environmentId === next.threadRef.environmentId &&

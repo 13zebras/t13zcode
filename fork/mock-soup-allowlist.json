@@ -88,6 +88,7 @@
   "apps/web/src/fork/regionFonts.browser.test.tsx",
   "apps/web/src/fork/regionFontsApply.browser.test.tsx",
   "apps/web/src/fork/sidebarByProject.browser.test.tsx",
+  "apps/web/src/fork/threadDetailsIssueRows.browser.test.tsx",
   "apps/web/src/fork/threadRowDetailsRow.browser.test.tsx",
   "apps/web/src/fork/voice.browser.test.tsx",
   "apps/web/src/rightPanelStore.test.ts",
