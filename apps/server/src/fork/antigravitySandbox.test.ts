@@ -179,6 +179,70 @@ describe("resolveAntigravitySandboxAllowRules", () => {
       expect(rules).toEqual([]);
     }).pipe(Effect.provide(testLayer)),
   );
+
+  it.effect(
+    "allows user-local toolchain roots on PATH and env vars while skipping sensitive dirs",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-tools-" }),
+        );
+        const home = path.join(root, "home");
+        const workspace = path.join(root, "workspace");
+        const miseInstalls = path.join(home, ".local", "share", "mise", "installs");
+        const miseNodeBin = path.join(miseInstalls, "node", "26.14.0", "bin");
+        const miseShims = path.join(home, ".local", "share", "mise", "shims");
+        const pnpmRoot = path.join(home, ".local", "share", "pnpm");
+        const pnpmBin = path.join(pnpmRoot, "bin");
+        const localBin = path.join(home, ".local", "bin");
+        const sshDir = path.join(home, ".ssh");
+        const profileBin = path.join(home, ".t13z", "userdata", "providers", "antigravity", "bin");
+        const voltaHome = path.join(root, "custom-volta");
+
+        for (const dir of [
+          workspace,
+          miseNodeBin,
+          miseShims,
+          pnpmBin,
+          localBin,
+          sshDir,
+          profileBin,
+          voltaHome,
+        ]) {
+          yield* fs.makeDirectory(dir, { recursive: true });
+        }
+
+        const rules = yield* resolveAntigravitySandboxAllowRules({
+          cwd: workspace,
+          userHome: home,
+          env: {
+            PATH: [
+              profileBin,
+              miseNodeBin,
+              pnpmBin,
+              localBin,
+              sshDir,
+              home,
+              "/opt/homebrew/bin",
+              "/usr/bin",
+            ].join(path.sep === "\\" ? ";" : ":"),
+            VOLTA_HOME: voltaHome,
+          },
+        });
+
+        expect(rules).toContain(`read_file(${miseInstalls})`);
+        expect(rules).toContain(`read_file(${miseShims})`);
+        expect(rules).toContain(`read_file(${pnpmRoot})`);
+        expect(rules).toContain(`read_file(${localBin})`);
+        expect(rules).toContain(`read_file(${voltaHome})`);
+        expect(rules).not.toContain(`read_file(${sshDir})`);
+        expect(rules).not.toContain(`read_file(${profileBin})`);
+        expect(rules).not.toContain(`read_file(${home})`);
+        expect(rules).not.toContain("read_file(/opt/homebrew/bin)");
+      }).pipe(Effect.provide(testLayer)),
+  );
 });
 
 describe("prepareAntigravityProfile and per-session CLI dir", () => {

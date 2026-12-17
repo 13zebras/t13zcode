@@ -42,6 +42,7 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { makeProviderFailureTurnItem } from "@t3tools/provider-core/server/failure";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
+import { sandboxBlockNoticesForTurnItem } from "../fork/sandboxBlockNotice.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
 
@@ -732,18 +733,38 @@ export const layer: Layer.Layer<
                   nodeId: input.event.message.nodeId,
                 }),
               ];
-            case "turn_item.updated":
+            case "turn_item.updated": {
+              const turnItem = boundFileChangeForStorage(
+                stripUnservedToolOutputImageBytes(input.event.turnItem),
+              );
+              const sandboxNotices = yield* sandboxBlockNoticesForTurnItem({
+                turnItem,
+                deriveSignalId: idAllocator.derive.runSignalTurnItem,
+                hasTurnItem: (itemId) =>
+                  projections.getTurnItem({ threadId: turnItem.threadId, itemId }).pipe(
+                    Effect.map((existing) => existing !== undefined),
+                    Effect.orElseSucceed(() => false),
+                  ),
+              });
               return [
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
-                  threadId: input.event.turnItem.threadId,
-                  payload: boundFileChangeForStorage(
-                    stripUnservedToolOutputImageBytes(input.event.turnItem),
-                  ),
-                  runId: input.event.turnItem.runId,
-                  nodeId: input.event.turnItem.nodeId,
+                  threadId: turnItem.threadId,
+                  payload: turnItem,
+                  runId: turnItem.runId,
+                  nodeId: turnItem.nodeId,
                 }),
+                ...(yield* Effect.forEach(sandboxNotices, (notice) =>
+                  makeDomainEvent(input, {
+                    type: "turn-item.updated",
+                    threadId: notice.threadId,
+                    payload: notice,
+                    runId: notice.runId,
+                    nodeId: notice.nodeId,
+                  }),
+                )),
               ];
+            }
             case "runtime_request.updated":
               return [
                 yield* makeDomainEvent(input, {

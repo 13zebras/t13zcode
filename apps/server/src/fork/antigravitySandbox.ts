@@ -11,6 +11,45 @@ const UNSAFE_PERMISSION_PATH = /[)\r\n\0]/;
 const GITDIR_LINE = /^gitdir:\s*(.+)$/m;
 const MAX_ANCESTOR_STEPS = 64;
 
+const SENSITIVE_HOME_SEGMENTS: ReadonlyArray<ReadonlyArray<string>> = [
+  [".ssh"],
+  [".aws"],
+  [".gnupg"],
+  [".config"],
+  [".t13z"],
+  [".t3"],
+  [".gemini"],
+  [".claude"],
+  [".codex"],
+  [".cursor"],
+  ["Library", "Keychains"],
+];
+
+const HOME_TOOLCHAIN_ROOT_SEGMENTS: ReadonlyArray<ReadonlyArray<string>> = [
+  [".local", "share", "pnpm"],
+  [".local", "share", "fnm"],
+  [".local", "share", "uv"],
+  [".nvm"],
+  [".volta"],
+  [".fnm"],
+  [".asdf"],
+  [".nodenv"],
+  [".bun"],
+  [".cargo"],
+  [".pyenv"],
+  [".rbenv"],
+  [".rustup"],
+];
+
+const TOOLCHAIN_DIR_ENV_KEYS = [
+  "PNPM_HOME",
+  "NVM_DIR",
+  "VOLTA_HOME",
+  "FNM_DIR",
+  "ASDF_DATA_DIR",
+  "BUN_INSTALL",
+] as const;
+
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -188,9 +227,99 @@ const listSiblingWorktrees = Effect.fn("antigravitySandbox.listSiblingWorktrees"
   return paths;
 });
 
+const isExistingDirectory = Effect.fnUntraced(function* (
+  fs: FileSystem.FileSystem,
+  target: string,
+) {
+  return yield* fs.stat(target).pipe(
+    Effect.map((info) => info.type === "Directory"),
+    Effect.orElseSucceed(() => false),
+  );
+});
+
+const resolveToolchainReadPaths = Effect.fn("antigravitySandbox.resolveToolchainReadPaths")(
+  function* (input: {
+    readonly userHome?: string | undefined;
+    readonly env?: NodeJS.ProcessEnv | undefined;
+  }): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    if (input.userHome === undefined || input.env === undefined) return [];
+
+    const resolvedHome = path.resolve(input.userHome);
+    const realHome = yield* realPathOrResolved(fs, path, resolvedHome);
+    const homeVariants = resolvedHome === realHome ? [realHome] : [realHome, resolvedHome];
+    const sensitiveRoots = homeVariants.flatMap((home) =>
+      SENSITIVE_HOME_SEGMENTS.map((segments) => path.join(home, ...segments)),
+    );
+    const isSensitive = (candidate: string) =>
+      sensitiveRoots.some((blocked) => isWithinDirectory(path, candidate, blocked));
+    const isHomeRoot = (candidate: string) => homeVariants.includes(candidate);
+    const isStrictlyInsideHome = (candidate: string) =>
+      homeVariants.some((home) => candidate !== home && isWithinDirectory(path, candidate, home));
+
+    const results = new Set<string>();
+    const addIfExistingDir = Effect.fnUntraced(function* (candidate: string) {
+      if (!isSafePermissionPath(candidate, path)) return;
+      const resolved = path.resolve(candidate);
+      if (isHomeRoot(resolved) || isSensitive(resolved)) return;
+      if (!(yield* isExistingDirectory(fs, resolved))) return;
+      const real = yield* realPathOrResolved(fs, path, resolved);
+      if (isHomeRoot(real) || isSensitive(real)) return;
+      if (isSafePermissionPath(real, path)) results.add(real);
+      if (resolved !== real && isSafePermissionPath(resolved, path)) results.add(resolved);
+    });
+
+    const addMiseRoot = Effect.fnUntraced(function* (miseRoot: string) {
+      yield* addIfExistingDir(path.join(miseRoot, "installs"));
+      yield* addIfExistingDir(path.join(miseRoot, "shims"));
+    });
+
+    const rawPath = input.env.PATH ?? input.env.Path;
+    if (typeof rawPath === "string" && rawPath.length > 0) {
+      const miseRoots = homeVariants.map((home) => path.join(home, ".local", "share", "mise"));
+      const knownRoots = homeVariants.flatMap((home) =>
+        HOME_TOOLCHAIN_ROOT_SEGMENTS.map((segments) => path.join(home, ...segments)),
+      );
+      const pathDelimiter = path.sep === "\\" ? ";" : ":";
+      for (const rawEntry of rawPath.split(pathDelimiter)) {
+        const trimmed = rawEntry.trim();
+        if (!trimmed || !path.isAbsolute(trimmed)) continue;
+        const resolved = path.resolve(trimmed);
+        if (!isStrictlyInsideHome(resolved) || isSensitive(resolved)) continue;
+        const matchedMise = miseRoots.find((root) => isWithinDirectory(path, resolved, root));
+        if (matchedMise !== undefined) {
+          yield* addMiseRoot(matchedMise);
+          continue;
+        }
+        const matchedKnown = knownRoots.find((root) => isWithinDirectory(path, resolved, root));
+        if (matchedKnown !== undefined) {
+          yield* addIfExistingDir(matchedKnown);
+          continue;
+        }
+        yield* addIfExistingDir(resolved);
+      }
+    }
+
+    const miseDataDir = input.env.MISE_DATA_DIR?.trim();
+    if (miseDataDir && path.isAbsolute(miseDataDir)) {
+      yield* addMiseRoot(miseDataDir);
+    }
+    for (const key of TOOLCHAIN_DIR_ENV_KEYS) {
+      const value = input.env[key]?.trim();
+      if (value && path.isAbsolute(value)) {
+        yield* addIfExistingDir(value);
+      }
+    }
+
+    return [...results];
+  },
+);
+
 /**
  * Computes `permissions.allow` rules so `agy` in `auto` mode (Seatbelt / OS terminal sandbox)
- * can run git commands in worktrees and read the repository's main checkout and sibling worktrees.
+ * can run git commands in worktrees, read the repository's main checkout and sibling worktrees,
+ * and execute user-local toolchains (such as mise-managed Node and pnpm) on `PATH`.
  */
 export const resolveAntigravitySandboxAllowRules = Effect.fn(
   "antigravitySandbox.resolveAllowRules",
@@ -198,6 +327,8 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
   readonly cwd: string;
   readonly extraRoots?: ReadonlyArray<string>;
   readonly worktreesDirectories?: ReadonlyArray<string>;
+  readonly userHome?: string | undefined;
+  readonly env?: NodeJS.ProcessEnv | undefined;
 }): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -288,6 +419,16 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
     }
   }
 
+  const toolchainReadPaths = yield* resolveToolchainReadPaths({
+    userHome: input.userHome,
+    env: input.env,
+  });
+  for (const target of toolchainReadPaths) {
+    if (!isCoveredByWorkspace(target)) {
+      readPaths.add(target);
+    }
+  }
+
   const rules: Array<string> = [];
   for (const target of [...writePaths].toSorted()) {
     rules.push(`write_file(${target})`);
@@ -313,6 +454,8 @@ export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.pre
     readonly cwd: string;
     readonly extraRoots?: ReadonlyArray<string>;
     readonly worktreesDirectories?: ReadonlyArray<string>;
+    readonly userHome?: string | undefined;
+    readonly env?: NodeJS.ProcessEnv | undefined;
   }): Effect.fn.Return<
     string | undefined,
     never,
@@ -327,6 +470,8 @@ export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.pre
       ...(input.worktreesDirectories === undefined
         ? {}
         : { worktreesDirectories: input.worktreesDirectories }),
+      ...(input.userHome === undefined ? {} : { userHome: input.userHome }),
+      ...(input.env === undefined ? {} : { env: input.env }),
     });
     if (allowRules.length === 0) return undefined;
 

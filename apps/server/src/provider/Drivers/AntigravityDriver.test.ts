@@ -456,13 +456,18 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           h.second.executablePath,
         ]);
         for (const launch of agentLaunches) {
-          expect(launch.args).toEqual([
+          expect(launch.args.slice(0, 5)).toEqual([
             "acp",
             "--gemini-dir",
             h.profileDirectory,
             "--app-data-dir",
             "antigravity-acp",
           ]);
+          if (launch.args.length > 5) {
+            expect(launch.args[5]).toBe("--cli_dir_name");
+            expect(launch.args[6]).toMatch(/^tmp\/cli-/);
+            expect(launch.args).toHaveLength(7);
+          }
           expect(launch.profileDirectory).toBe(h.profileDirectory);
           expect(launch.forceFileStorage).toBe("1");
           expect(launch.extendEnv).toBe(false);
@@ -569,13 +574,19 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             modelSelection,
             runtimePolicy: cliPolicy,
           });
-          expect(h.launches.at(-1)?.args).toEqual([
+          const lastLaunchArgs = h.launches.at(-1)?.args ?? [];
+          expect(lastLaunchArgs.slice(0, 5)).toEqual([
             "acp",
             "--gemini-dir",
             h.profileDirectory,
             "--app-data-dir",
             "antigravity-acp",
           ]);
+          if (lastLaunchArgs.length > 5) {
+            expect(lastLaunchArgs[5]).toBe("--cli_dir_name");
+            expect(lastLaunchArgs[6]).toMatch(/^tmp\/cli-/);
+            expect(lastLaunchArgs).toHaveLength(7);
+          }
           expect(
             (yield* h.readRequests)
               .slice(requestsBefore)

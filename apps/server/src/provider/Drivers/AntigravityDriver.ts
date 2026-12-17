@@ -688,6 +688,8 @@ export const AntigravityDriver: ProviderDriver<
         cwd,
         ...(extraRoots === undefined ? {} : { extraRoots }),
         worktreesDirectories,
+        userHome,
+        env: baseEnv,
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
