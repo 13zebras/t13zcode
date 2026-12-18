@@ -1204,6 +1204,86 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       }),
   );
 
+  it.effect("a background shell that exits before its launch returns is a finished wait", () =>
+    Effect.gen(function* () {
+      const shellID = "sh_fast";
+      const { thread, session } = yield* openResumed([
+        ...promptSeq(),
+        execStart(),
+        ev("shell.created", { info: shellInfo(shellID, { command: "false" }) }),
+        ev("shell.exited", { id: shellID, exit: 1, status: "exited" }),
+        ...toolOk(
+          "call-shell",
+          "shell",
+          { command: "false", background: true },
+          [{ type: "text", text: "Launched" }],
+          { shellID },
+        ),
+        ...shellOut("boom\n", 5),
+        execOk(),
+      ]);
+      const turn = yield* thread.startTurn("hi");
+      yield* turn.awaitTerminal();
+      const pt = thread.currentProviderThread();
+      assert.deepEqual(
+        yield* session.awaitBackgroundTasks!({
+          providerThread: pt,
+          taskIds: [shellID],
+          awaited: true,
+        }),
+        { matched: [], unmatchedKind: "finished" },
+      );
+      assert.isFalse(yield* session.hasPendingBackgroundWorkForThread!(pt));
+    }),
+  );
+
+  it.effect("keeps each thread's record of ended shells to itself", () =>
+    Effect.gen(function* () {
+      const OTHER = "ses_f148ca2deffeOtherSession000";
+      const fastExit = (id: string) => [
+        ev("shell.created", { info: shellInfo(id, { command: "true" }) }),
+        ev("shell.exited", { id, exit: 0, status: "exited" }),
+        ...toolOk(
+          "call-" + id,
+          "shell",
+          { command: "true", background: true },
+          [{ type: "text", text: "Launched" }],
+          { shellID: id },
+        ),
+        ...shellOut("done\n", 5),
+      ];
+      // As many as a thread's record holds, so a record shared with OTHER would be full.
+      const ended = Array.from({ length: 128 }, (_, i) => `sh_ended_${i}`);
+      const { harness, thread, session } = yield* openResumed([
+        ...reqData("session.get", { sessionID: OTHER }, sessionInfo({ id: OTHER })),
+        ...openRequests([], [], OTHER),
+        ...promptSeq(),
+        execStart(),
+        ...ended.flatMap(fastExit),
+        execOk(),
+      ]);
+      const other = yield* harness.ensureThread({
+        threadId,
+        existingProviderThread: {
+          ...thread.currentProviderThread(),
+          id: ProviderThreadId.make("provider-thread:opencode2-adapter:other"),
+          nativeThreadRef: { driver: OPENCODE_PROVIDER, nativeId: OTHER, strength: "strong" },
+        },
+      });
+      yield* (yield* thread.startTurn("hi")).awaitTerminal();
+      const wait = (providerThread: OrchestrationV2ProviderThread, taskIds: Array<string>) =>
+        session.awaitBackgroundTasks!({ providerThread, taskIds, awaited: true });
+      const main = thread.currentProviderThread();
+      assert.deepEqual(yield* wait(main, [ended[0]!]), { matched: [], unmatchedKind: "finished" });
+      // This thread's record is full, so it no longer vouches; OTHER's is empty and still does.
+      assert.deepEqual(yield* wait(main, ["sh_made_up"]), { matched: [] });
+      assert.deepEqual(yield* wait(other.currentProviderThread(), ["sh_made_up"]), {
+        matched: [],
+        unmatchedKind: "never_listed",
+      });
+    }),
+  );
+
   it.effect.each(["shell", "job", "fallback", "settled", "exited"] as const)(
     "recovers only owned native shells using %s inventory",
     (discovery) =>
@@ -3873,6 +3953,56 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       )).awaitTerminal();
       assert.deepEqual(asstTexts(harness, contTerm.providerTurnId), ["REPLY_B"]);
       assert.isFalse(yield* session.hasPendingBackgroundWork!);
+    }),
+  );
+
+  it.effect("a shell a held wake launched and saw end is a finished wait", () =>
+    Effect.gen(function* () {
+      const shellID = "sh_wake";
+      const OTHER = "ses_other00000000000000000000";
+      const offered = yield* Deferred.make<void>();
+      const { harness, thread, session } = yield* openResumed([
+        ...reqData("session.get", { sessionID: OTHER }, sessionInfo({ id: OTHER })),
+        ...openRequests([], [], OTHER),
+        ...bgLaunch(CHILD),
+        execOk(),
+        ...bgWake("msg_report", "CHILD_OK"),
+        ev("shell.created", { info: shellInfo(shellID) }),
+        ...toolOk(
+          "call-wake-shell",
+          "shell",
+          { command: "sleep 600", background: true },
+          [{ type: "text", text: "Launched" }],
+          { shellID },
+        ),
+        ev("shell.exited", { id: shellID, exit: 0, status: "exited" }),
+        // The wake holds its own session's events; another thread's update marks the exit as read.
+        modelSel(OTHER, "big-pickle", "none"),
+      ]).pipe(offerLayer(() => Deferred.succeed(offered, undefined).pipe(Effect.asVoid)));
+      yield* harness.ensureThread({
+        threadId,
+        existingProviderThread: {
+          ...thread.currentProviderThread(),
+          id: ProviderThreadId.make("provider-thread:opencode2-adapter:other"),
+          nativeThreadRef: { driver: OPENCODE_PROVIDER, nativeId: OTHER, strength: "strong" },
+        },
+      });
+      yield* thread.startTurn("hi");
+      yield* Deferred.await(offered);
+      yield* harness.awaitEventOf(
+        "provider_thread.updated",
+        (e) =>
+          e.providerThread.nativeThreadRef?.nativeId === OTHER &&
+          e.providerThread.nativeMetadata?.modelSelection?.options?.[0]?.value === "none",
+      );
+      assert.deepEqual(
+        yield* session.awaitBackgroundTasks!({
+          providerThread: thread.currentProviderThread(),
+          taskIds: [shellID],
+          awaited: true,
+        }),
+        { matched: [], unmatchedKind: "finished" },
+      );
     }),
   );
 

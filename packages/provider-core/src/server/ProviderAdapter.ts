@@ -49,7 +49,6 @@ import type {
   ProviderSelectionTransitionPlan,
 } from "./selectionTransition.ts";
 
-/** The folders of a multi-folder thread besides `cwd`. Single-folder threads omit it. */
 /**
  * Why none of `taskIds` matched a running task: `finished` only when this session saw every one
  * end, `never_listed` only when it saw none of them and `complete` (its history dropped no ids).
@@ -60,11 +59,13 @@ export const unmatchedBackgroundWaitKind = (
   ended: (taskId: string) => boolean,
   complete: boolean,
 ): "finished" | "never_listed" | undefined => {
+  if (taskIds.length === 0) return undefined;
   const endedCount = taskIds.filter(ended).length;
   if (endedCount === taskIds.length) return "finished";
   return endedCount === 0 && complete ? "never_listed" : undefined;
 };
 
+/** The folders of a multi-folder thread besides `cwd`. Single-folder threads omit it. */
 export const ProviderAdapterRuntimeWorkspace = Schema.Struct({
   folders: Schema.Array(
     Schema.Struct({

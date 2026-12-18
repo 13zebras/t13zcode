@@ -315,6 +315,8 @@ interface ThreadState {
     }
   >;
   readonly stoppedChildren: Set<string>;
+  /** Background shells that ended here, oldest first, so a late wait on one is not a made-up id. */
+  readonly endedShells: Set<string>;
   readonly strandedSteers: Set<string>;
   /** Prompts other clients queued while no T3 turn ran, shown once delivered; `leads` the next wake if no report preceded it. */
   readonly externalPrompts: Map<string, { readonly text: string; leads: boolean }>;
@@ -1027,6 +1029,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       wakes: [],
       reports: new Map(),
       stoppedChildren: new Set(),
+      endedShells: new Set(),
       strandedSteers: new Set(),
       externalPrompts: new Map(),
       mcp: undefined,
@@ -1106,18 +1109,17 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         outputPublished?: boolean;
       }
     >();
-    // Ended shells to their session id, so a late wait on one is not a made-up id.
-    const endedShells = new Map<string, string>();
     const ENDED_SHELLS_MAX = 128;
     const forgetShell = (id: string) => {
       const shell = shells.get(id);
       if (shell === undefined) return;
       shells.delete(id);
-      endedShells.delete(id);
-      endedShells.set(id, shell.state.sessionId);
-      for (const oldest of endedShells.keys()) {
-        if (endedShells.size <= ENDED_SHELLS_MAX) break;
-        endedShells.delete(oldest);
+      const ended = shell.state.endedShells;
+      ended.delete(id);
+      ended.add(id);
+      for (const oldest of ended) {
+        if (ended.size <= ENDED_SHELLS_MAX) break;
+        ended.delete(oldest);
       }
     };
 
@@ -3222,7 +3224,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               ended?.exit ?? known?.exit,
             );
             if (tracked.running) yield* emitShellOutputDelta(shellId, delta, true);
-            if (ended !== undefined) forgetShell(shellId);
+            // It can exit before its launch reports success; nothing will end it later.
+            if (!tracked.running) {
+              forgetShell(shellId);
+              shellInfo.delete(shellId);
+            }
             yield* syncRosterAncestors(state);
             return;
           }
@@ -5951,8 +5957,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           if (matched.length === 0) {
             const unmatchedKind = ProviderAdapter.unmatchedBackgroundWaitKind(
               taskIds,
-              (taskId) => sessions.some((session) => session.sessionId === endedShells.get(taskId)),
-              endedShells.size < ENDED_SHELLS_MAX,
+              // A shell a held wake launched and saw end is in no roster yet.
+              (taskId) =>
+                sessions.some((session) => session.endedShells.has(taskId)) ||
+                heldLaunch(state, taskId) !== undefined,
+              sessions.every((session) => session.endedShells.size < ENDED_SHELLS_MAX),
             );
             return unmatchedKind === undefined ? { matched } : { matched, unmatchedKind };
           }
