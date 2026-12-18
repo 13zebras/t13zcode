@@ -558,9 +558,11 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     }
   }
   const settingsPath = path.join(acpDirectory, "settings.json");
-  const existingSettings = yield* fs
-    .readFileString(settingsPath)
-    .pipe(Effect.orElseSucceed(() => undefined));
+  // Only a missing file starts from empty settings; anything else would drop saved `permissions`.
+  const existingSettings = yield* fs.readFileString(settingsPath).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined),
+    Effect.mapError(() => authSupportError("The Antigravity profile settings could not be read.")),
+  );
   const mergedSettings = mergeAntigravityProfileSettings(existingSettings, auth);
   // Concurrent launches share this file: unchanged settings skip the write, and a rename keeps
   // readers from seeing a partial file and dropping its `permissions`.

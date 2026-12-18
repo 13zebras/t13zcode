@@ -12,7 +12,7 @@ const GIT_COMMAND_PATTERN =
 
 const NODE_EXPLICIT_BLOCK_PATTERNS: ReadonlyArray<RegExp> = [
   // zsh names the blocked binary: `zsh:1: operation not permitted: pnpm`.
-  /\b(?:operation not permitted|permission denied):\s*(?:[^\s\n]*\/)?(?:node|pnpm|npm|npx|vitest|oxlint|oxfmt|vp|tsx|tsc)(?:\.exe)?(?=\s|$)/im,
+  /\b(?:zsh|bash|sh):[^\n]*?(?:operation not permitted|permission denied):[ \t]*(?:[^\s\n]*[\\/])?(?:node|pnpm|npm|npx|vitest|oxlint|oxfmt|vp|tsx|tsc)(?:\.exe)?[ \t]*\r?$/im,
   /\b(?:[^\s\n]*\/)?node:\s*(?:operation not permitted|permission denied)\b/i,
   /\bexec:\s*node:\s*(?:not found|permission denied|operation not permitted)\b/i,
   /\benv:\s*node:\s*(?:permission denied|operation not permitted)\b/i,
@@ -23,7 +23,7 @@ const SHELL_OPERATION_NOT_PERMITTED = /\b(?:zsh|bash|sh):[^\n]*operation not per
 
 const GIT_EXPLICIT_BLOCK_PATTERNS: ReadonlyArray<RegExp> = [
   /fatal:\s*not a git repository:\s*\(null\)/i,
-  /\b(?:operation not permitted|permission denied):\s*(?:[^\s\n]*\/)?git(?:\.exe)?(?=\s|$)/im,
+  /\b(?:zsh|bash|sh):[^\n]*?(?:operation not permitted|permission denied):[ \t]*(?:[^\s\n]*[\\/])?git(?:\.exe)?[ \t]*\r?$/im,
   /\b(?:[^\s\n]*\/)?git:\s*(?:operation not permitted|permission denied)\b/i,
 ];
 

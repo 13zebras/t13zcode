@@ -1,6 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -170,43 +171,45 @@ describe("resolveAntigravitySandboxAllowRules", () => {
       }).pipe(Effect.provide(testLayer)),
   );
 
-  it.effect("resolves relative gitdir paths from a symlinked cwd and a symlinked common dir", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.realPath(
-        yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-symlink-" }),
-      );
-      const mainRepo = path.join(root, "deep", "repo");
-      const commonGit = path.join(mainRepo, ".git");
-      const repoLink = path.join(root, "repolink");
-      const wt1 = path.join(root, "a", "b", "wt1");
-      const wt1Link = path.join(root, "wt1link");
-      const wt1Meta = path.join(commonGit, "worktrees", "wt1");
-      const wt2 = path.join(root, "wt2");
-      const wt2Meta = path.join(commonGit, "worktrees", "wt2");
-      for (const dir of [wt1, wt1Meta, wt2, wt2Meta]) {
-        yield* fs.makeDirectory(dir, { recursive: true });
-      }
-      yield* fs.symlink(mainRepo, repoLink);
-      yield* fs.symlink(wt1, wt1Link);
-      // Both relative paths resolve correctly only against the real (unsymlinked) directories.
-      yield* fs.writeFileString(
-        path.join(wt1, ".git"),
-        `gitdir: ${path.relative(wt1, path.join(repoLink, ".git", "worktrees", "wt1"))}\n`,
-      );
-      yield* fs.writeFileString(path.join(wt1Meta, "commondir"), "../..\n");
-      yield* fs.writeFileString(
-        path.join(wt2Meta, "gitdir"),
-        `${path.relative(wt2Meta, path.join(wt2, ".git"))}\n`,
-      );
+  it.effect.skipIf(!symlinksSupported)(
+    "resolves relative gitdir paths from a symlinked cwd and a symlinked common dir",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-symlink-" }),
+        );
+        const mainRepo = path.join(root, "deep", "repo");
+        const commonGit = path.join(mainRepo, ".git");
+        const repoLink = path.join(root, "repolink");
+        const wt1 = path.join(root, "a", "b", "wt1");
+        const wt1Link = path.join(root, "wt1link");
+        const wt1Meta = path.join(commonGit, "worktrees", "wt1");
+        const wt2 = path.join(root, "wt2");
+        const wt2Meta = path.join(commonGit, "worktrees", "wt2");
+        for (const dir of [wt1, wt1Meta, wt2, wt2Meta]) {
+          yield* fs.makeDirectory(dir, { recursive: true });
+        }
+        yield* fs.symlink(mainRepo, repoLink);
+        yield* fs.symlink(wt1, wt1Link);
+        // Both relative paths resolve correctly only against the real (unsymlinked) directories.
+        yield* fs.writeFileString(
+          path.join(wt1, ".git"),
+          `gitdir: ${path.relative(wt1, path.join(repoLink, ".git", "worktrees", "wt1"))}\n`,
+        );
+        yield* fs.writeFileString(path.join(wt1Meta, "commondir"), "../..\n");
+        yield* fs.writeFileString(
+          path.join(wt2Meta, "gitdir"),
+          `${path.relative(wt2Meta, path.join(wt2, ".git"))}\n`,
+        );
 
-      const rules = yield* resolveAntigravitySandboxAllowRules({ cwd: wt1Link });
+        const rules = yield* resolveAntigravitySandboxAllowRules({ cwd: wt1Link });
 
-      expect(rules).toContain(`write_file(${commonGit})`);
-      expect(rules).toContain(`read_file(${mainRepo})`);
-      expect(rules).toContain(`read_file(${wt2})`);
-    }).pipe(Effect.provide(testLayer)),
+        expect(rules).toContain(`write_file(${commonGit})`);
+        expect(rules).toContain(`read_file(${mainRepo})`);
+        expect(rules).toContain(`read_file(${wt2})`);
+      }).pipe(Effect.provide(testLayer)),
   );
 
   it.effect("allows reading a submodule root from a nested subfolder", () =>

@@ -75,6 +75,7 @@ describe("detectSandboxBlockedTools", () => {
 
     for (const [input, output] of [
       ["pnpm test", "zsh:1: operation not permitted: pnpm\n"],
+      ["pnpm test", "zsh:1: operation not permitted: pnpm\r\nnext line\r\n"],
       [
         "node -v",
         "zsh:1: permission denied: /Users/tom/.local/share/mise/installs/node/26.14.0/bin/node\n",
@@ -134,6 +135,12 @@ describe("detectSandboxBlockedTools", () => {
         "PermissionError: [Errno 13] Permission denied: '/app/node/config.json'\n",
         [],
       ],
+      ["git push", "remote: Permission denied: git push is disabled for this branch\n", []],
+      ["npm publish", "Error: Permission denied: npm token lacks publish scope\n", []],
+      ["npm publish", "Error: Permission denied:\nnpm error code EACCES\n", []],
+      ["./deploy.sh", "Error: Operation not permitted:\ngit exited with code 128\n", []],
+      ["./deploy.sh", "sh: permission denied: git push is disabled\n", []],
+      ["./deploy.sh", "zsh:1: permission denied:\nnpm\n", []],
     ] as const) {
       expect(detectSandboxBlockedTools(makeCommandItem({ input, output }))).toEqual(expected);
     }
