@@ -2,6 +2,7 @@
 import * as NodeFSP from "node:fs/promises";
 
 import type { AntigravityAuthMethod, ProviderInstanceId } from "@t3tools/contracts";
+import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveNodeExecutable, nodeRuntimeUnavailableMessage } from "@t3tools/shared/nodeRuntime";
 import * as Digest from "effect/crypto/Digest";
@@ -560,13 +561,17 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   const existingSettings = yield* fs
     .readFileString(settingsPath)
     .pipe(Effect.orElseSucceed(() => undefined));
-  yield* fs
-    .writeFileString(settingsPath, mergeAntigravityProfileSettings(existingSettings, auth))
-    .pipe(
+  const mergedSettings = mergeAntigravityProfileSettings(existingSettings, auth);
+  // Concurrent launches share this file: unchanged settings skip the write, and a rename keeps
+  // readers from seeing a partial file and dropping its `permissions`.
+  if (mergedSettings !== existingSettings) {
+    yield* writeFileStringAtomically({ filePath: settingsPath, contents: mergedSettings }).pipe(
+      Effect.provideService(HostProcess.Platform, platform),
       Effect.mapError(() =>
         authSupportError("The Antigravity profile settings could not be written."),
       ),
     );
+  }
   yield* linkAntigravityUserConfig({ profileDirectory: geminiHome, userHome, platform });
   if (platform === "win32") {
     yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome });

@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Scope from "effect/Scope";
 
@@ -169,6 +170,68 @@ describe("resolveAntigravitySandboxAllowRules", () => {
       }).pipe(Effect.provide(testLayer)),
   );
 
+  it.effect("resolves relative gitdir paths from a symlinked cwd and a symlinked common dir", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.realPath(
+        yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-symlink-" }),
+      );
+      const mainRepo = path.join(root, "deep", "repo");
+      const commonGit = path.join(mainRepo, ".git");
+      const repoLink = path.join(root, "repolink");
+      const wt1 = path.join(root, "a", "b", "wt1");
+      const wt1Link = path.join(root, "wt1link");
+      const wt1Meta = path.join(commonGit, "worktrees", "wt1");
+      const wt2 = path.join(root, "wt2");
+      const wt2Meta = path.join(commonGit, "worktrees", "wt2");
+      for (const dir of [wt1, wt1Meta, wt2, wt2Meta]) {
+        yield* fs.makeDirectory(dir, { recursive: true });
+      }
+      yield* fs.symlink(mainRepo, repoLink);
+      yield* fs.symlink(wt1, wt1Link);
+      // Both relative paths resolve correctly only against the real (unsymlinked) directories.
+      yield* fs.writeFileString(
+        path.join(wt1, ".git"),
+        `gitdir: ${path.relative(wt1, path.join(repoLink, ".git", "worktrees", "wt1"))}\n`,
+      );
+      yield* fs.writeFileString(path.join(wt1Meta, "commondir"), "../..\n");
+      yield* fs.writeFileString(
+        path.join(wt2Meta, "gitdir"),
+        `${path.relative(wt2Meta, path.join(wt2, ".git"))}\n`,
+      );
+
+      const rules = yield* resolveAntigravitySandboxAllowRules({ cwd: wt1Link });
+
+      expect(rules).toContain(`write_file(${commonGit})`);
+      expect(rules).toContain(`read_file(${mainRepo})`);
+      expect(rules).toContain(`read_file(${wt2})`);
+    }).pipe(Effect.provide(testLayer)),
+  );
+
+  it.effect("allows reading a submodule root from a nested subfolder", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.realPath(
+        yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-submodule-" }),
+      );
+      const superproject = path.join(root, "super");
+      const moduleGit = path.join(superproject, ".git", "modules", "sub");
+      const submodule = path.join(superproject, "sub");
+      const nested = path.join(submodule, "packages", "web");
+      for (const dir of [moduleGit, nested]) {
+        yield* fs.makeDirectory(dir, { recursive: true });
+      }
+      yield* fs.writeFileString(path.join(submodule, ".git"), "gitdir: ../.git/modules/sub\n");
+
+      const rules = yield* resolveAntigravitySandboxAllowRules({ cwd: nested });
+
+      expect(rules).toContain(`write_file(${moduleGit})`);
+      expect(rules).toContain(`read_file(${submodule})`);
+    }).pipe(Effect.provide(testLayer)),
+  );
+
   it.effect("returns no rules for a plain non-git folder", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -262,19 +325,27 @@ describe("prepareAntigravityProfile and per-session CLI dir", () => {
         }),
       );
 
-      yield* prepareAntigravityProfile({
+      const prepare = prepareAntigravityProfile({
         profileDirectory,
         userHome: path.join(root, "home"),
         auth: personalAuth,
       });
+      const settingsPath = path.join(acpDirectory, "settings.json");
+      yield* prepare;
+      const pastSeconds = 1_577_836_800;
+      yield* fs.utimes(settingsPath, pastSeconds, pastSeconds);
 
-      const saved = JSON.parse(
-        yield* fs.readFileString(path.join(acpDirectory, "settings.json")),
-      ) as Record<string, unknown>;
+      // Concurrent launches leave already-merged settings untouched.
+      yield* Effect.all([prepare, prepare], { concurrency: "unbounded" });
+
+      const saved = JSON.parse(yield* fs.readFileString(settingsPath)) as Record<string, unknown>;
       expect(saved).toEqual({
         auth: { type: "oauth-personal" },
         permissions: { allow: ["read_file(/saved/by/user)"] },
       });
+      expect(Option.getOrUndefined((yield* fs.stat(settingsPath)).mtime)?.getTime()).toBe(
+        pastSeconds * 1000,
+      );
     }).pipe(Effect.provide(testLayer)),
   );
 

@@ -148,7 +148,8 @@ const resolveGitTopology = Effect.fn("antigravitySandbox.resolveGitTopology")(fu
 ): Effect.fn.Return<GitDirectoryTopology | undefined, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  let current = path.resolve(directory);
+  // Relative `gitdir:` paths resolve against the real directory, not a symlinked cwd.
+  let current = yield* realPathOrResolved(fs, path, directory);
 
   for (let step = 0; step < MAX_ANCESTOR_STEPS; step++) {
     const dotGit = path.join(current, ".git");
@@ -169,7 +170,7 @@ const resolveGitTopology = Effect.fn("antigravitySandbox.resolveGitTopology")(fu
         const match = GITDIR_LINE.exec(raw.value);
         const rawGitDir = match?.[1]?.trim();
         if (!rawGitDir) return undefined;
-        const gitDir = path.resolve(current, rawGitDir);
+        const gitDir = yield* realPathOrResolved(fs, path, path.resolve(current, rawGitDir));
         const commonDirRaw = yield* fs
           .readFileString(path.join(gitDir, "commondir"))
           .pipe(Effect.option);
@@ -371,6 +372,11 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
       yield* addPathVariants(writePaths, topology.gitDir);
     }
 
+    // Submodules and worktrees missing their back-pointer have no main checkout or sibling entry.
+    if (!isCoveredByWorkspace(topology.repoRoot)) {
+      yield* addPathVariants(readPaths, topology.repoRoot);
+    }
+
     if (seenCommonDirs.has(realCommonGitDir)) continue;
     seenCommonDirs.add(realCommonGitDir);
 
@@ -381,7 +387,7 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
       }
     }
 
-    const siblings = yield* listSiblingWorktrees(topology.commonGitDir);
+    const siblings = yield* listSiblingWorktrees(realCommonGitDir);
     for (const sibling of siblings) {
       const realSibling = yield* realPathOrResolved(fs, path, sibling);
       if (!isCoveredByWorkspace(realSibling)) {
