@@ -96,6 +96,7 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
       "pullRequests.requestReviewers",
       "pullRequests.labelCandidates",
       "pullRequests.setLabels",
+      "pullRequests.artifacts",
     ],
   ],
   [

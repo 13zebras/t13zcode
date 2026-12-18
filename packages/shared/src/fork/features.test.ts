@@ -34,6 +34,7 @@ const PULL_REQUEST_PAGE_METHODS = [
   WS_METHODS.pullRequestsRequestReviewers,
   WS_METHODS.pullRequestsLabelCandidates,
   WS_METHODS.pullRequestsSetLabels,
+  WS_METHODS.pullRequestsArtifacts,
 ];
 
 // Also called by the thread-row badge, thread details, composer and diff-comment mentions, link
