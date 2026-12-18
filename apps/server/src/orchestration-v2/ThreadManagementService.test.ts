@@ -21,6 +21,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -37,6 +39,10 @@ import * as EventSink from "./EventSink.ts";
 import * as LegacyV1ThreadImporter from "./legacy/LegacyV1ThreadImporter.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
+import {
+  type CapturedTurn,
+  makeCapturingCodexAdapter,
+} from "../../testkit/CapturingCodexAdapter.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 
@@ -473,6 +479,88 @@ it.effect(
     }).pipe(Effect.provide(layer));
   },
 );
+
+it.effect("awaitBackgroundTasks succeeds for a task that ended and fails for a made-up one", () => {
+  const projectId = ProjectId.make("project:thread-management:background-wait");
+  const threadId = ThreadId.make("thread:thread-management:background-wait");
+  const capturing = makeCapturingCodexAdapter(Ref.makeUnsafe<ReadonlyArray<CapturedTurn>>([]), {
+    response: "Started the checks.",
+    modelSelection,
+  });
+  const layer = makeLayer({
+    runEffectWorker: true,
+    adapters: [
+      {
+        ...capturing,
+        openSession: (input) =>
+          capturing.openSession(input).pipe(
+            Effect.map((runtime) => ({
+              ...runtime,
+              // The session saw "ended" exit and never listed anything else.
+              awaitBackgroundTasks: ({ taskIds }) =>
+                Effect.succeed({
+                  matched: [],
+                  unmatchedKind: taskIds.includes("ended")
+                    ? ("finished" as const)
+                    : ("never_listed" as const),
+                }),
+            })),
+          ),
+      },
+    ],
+  });
+
+  return Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const threads = yield* ThreadManagementService.ThreadManagementService;
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make(`${threadId}:create`),
+      threadId,
+      projectId,
+      title: "Background wait",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+    });
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make(`${threadId}:send`),
+      threadId,
+      messageId: MessageId.make(`${threadId}:send`),
+      text: "Run the checks in the background.",
+      attachments: [],
+      dispatchMode: { type: "start_immediately" },
+      createdBy: "user",
+      creationSource: "web",
+    });
+    yield* orchestrator.streamStoredEvents.pipe(
+      Stream.filter((stored) => stored.event.threadId === threadId),
+      Stream.mapEffect(() => orchestrator.getThreadProjection(threadId)),
+      Stream.filter((projection) => projection.runs[0]?.status === "completed"),
+      Stream.runHead,
+      Effect.orDie,
+    );
+
+    const wait = (taskIds: ReadonlyArray<string>, awaited = true) =>
+      threads.awaitBackgroundTasks({ threadId, taskIds, awaited });
+    expect(yield* wait(["ended"])).toEqual({
+      matched: [],
+      unmatched: ["ended"],
+      alreadyFinished: true,
+    });
+    expect(yield* Effect.flip(wait(["made-up"]))).toMatchObject({
+      reason: "unmatched",
+      unmatchedKind: "never_listed",
+    });
+    // Unmarking work that is gone changes nothing and is not an error.
+    expect(yield* wait(["made-up"], false)).toEqual({ matched: [], unmatched: ["made-up"] });
+  }).pipe(Effect.provide(layer));
+});
 
 it.effect("forceStopThread refuses once a newer run has started without killing anything", () => {
   const projectId = ProjectId.make("project:thread-management:force-stop");

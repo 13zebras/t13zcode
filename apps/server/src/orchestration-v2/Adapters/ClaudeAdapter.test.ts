@@ -7496,10 +7496,19 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
       assert.deepStrictEqual(
         yield* awaitTasks({
           providerThread: h.providerThread,
-          taskIds: [WAKE_TASK_ID, "never-listed"],
+          taskIds: [WAKE_TASK_ID],
           awaited: true,
         }),
         { matched: [], unmatchedKind: "finished" },
+      );
+      // A made-up id next to a finished one still fails the wait.
+      assert.deepStrictEqual(
+        yield* awaitTasks({
+          providerThread: h.providerThread,
+          taskIds: [WAKE_TASK_ID, "never-listed"],
+          awaited: true,
+        }),
+        { matched: [] },
       );
       yield* h.finishTurn();
     }).pipe(Effect.provide(layerAdapterTest)),

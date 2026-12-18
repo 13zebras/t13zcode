@@ -21,11 +21,6 @@ const groupsHidden = Effect.map(
 );
 const withoutGroup = <T extends { readonly group?: unknown }>({ group: _, ...thread }: T) => thread;
 
-const UNMATCHED_WAIT_CODES = {
-  finished: "task_not_found_finished",
-  never_listed: "task_not_found_never_listed",
-} as const;
-
 const handlers = {
   orchestrator_capabilities: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
@@ -102,7 +97,7 @@ const handlers = {
             return cause.unmatchedKind === undefined
               ? failure
               : Object.defineProperty(failure, ToolFailures.FailureCode, {
-                  value: UNMATCHED_WAIT_CODES[cause.unmatchedKind],
+                  value: "task_not_found_never_listed",
                 });
           }),
         );

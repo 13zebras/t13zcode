@@ -17626,13 +17626,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               const matched = [...new Set(taskIds)].filter((taskId) => roster.has(taskId));
               if (matched.length === 0) {
                 const listed = yield* Ref.get(listedBackgroundTaskIds);
-                if (taskIds.some((taskId) => listed.has(taskId))) {
-                  return { matched, unmatchedKind: "finished" as const };
-                }
-                // A full history has dropped ids, so an absent one may still have been listed.
-                return listed.size < LISTED_BACKGROUND_TASK_IDS_MAX
-                  ? { matched, unmatchedKind: "never_listed" as const }
-                  : { matched };
+                const unmatchedKind = ProviderAdapter.unmatchedBackgroundWaitKind(
+                  taskIds,
+                  (taskId) => listed.has(taskId),
+                  // A full history has dropped ids, so an absent one may still have been listed.
+                  listed.size < LISTED_BACKGROUND_TASK_IDS_MAX,
+                );
+                return unmatchedKind === undefined ? { matched } : { matched, unmatchedKind };
               }
               if (awaited) {
                 yield* addTaskIdsToNativeThreadSet(

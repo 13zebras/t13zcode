@@ -49,6 +49,22 @@ import type {
   ProviderSelectionTransitionPlan,
 } from "./selectionTransition.ts";
 
+/**
+ * Why none of `taskIds` matched a running task: `finished` only when this session saw every one
+ * end, `never_listed` only when it saw none of them and `complete` (its history dropped no ids).
+ * A mix stays undefined, so a made-up id next to a finished one still fails.
+ */
+export const unmatchedBackgroundWaitKind = (
+  taskIds: ReadonlyArray<string>,
+  ended: (taskId: string) => boolean,
+  complete: boolean,
+): "finished" | "never_listed" | undefined => {
+  if (taskIds.length === 0) return undefined;
+  const endedCount = taskIds.filter(ended).length;
+  if (endedCount === taskIds.length) return "finished";
+  return endedCount === 0 && complete ? "never_listed" : undefined;
+};
+
 /** The folders of a multi-folder thread besides `cwd`. Single-folder threads omit it. */
 export const ProviderAdapterRuntimeWorkspace = Schema.Struct({
   folders: Schema.Array(
@@ -977,7 +993,7 @@ export interface ProviderAdapterSessionRuntime {
   }) => Effect.Effect<
     {
       readonly matched: ReadonlyArray<string>;
-      /** For analytics when nothing matched: whether this session ever listed one of the ids. */
+      /** Set by `unmatchedBackgroundWaitKind` when nothing matched; `finished` is a no-op wait. */
       readonly unmatchedKind?: "finished" | "never_listed";
     },
     ProviderAdapterError
