@@ -72,6 +72,29 @@ describe("detectSandboxBlockedTools", () => {
         }),
       ),
     ).toEqual(["node"]);
+
+    for (const [input, output] of [
+      ["pnpm test", "zsh:1: operation not permitted: pnpm\n"],
+      ["vp test run src/a.test.ts", "zsh:1: operation not permitted: vp\n"],
+      [
+        "node -v",
+        "zsh:1: permission denied: /Users/tom/.local/share/mise/installs/node/26.14.0/bin/node\n",
+      ],
+    ] as const) {
+      expect(detectSandboxBlockedTools(makeCommandItem({ input, output }))).toEqual(["node"]);
+    }
+  });
+
+  it("detects blocks in completed commands that report failure only in their output", () => {
+    expect(
+      detectSandboxBlockedTools(
+        makeCommandItem({
+          input: "node -v",
+          output: "Command exited with code 127\nzsh:1: operation not permitted: node\n",
+          exitCode: undefined,
+        }),
+      ),
+    ).toEqual(["node"]);
   });
 
   it("detects git sandbox blocks in worktrees and external checkouts", () => {
