@@ -2,6 +2,7 @@
 import * as NodeFSP from "node:fs/promises";
 
 import type { AntigravityAuthMethod, ProviderInstanceId } from "@t3tools/contracts";
+import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveNodeExecutable, nodeRuntimeUnavailableMessage } from "@t3tools/shared/nodeRuntime";
 import * as Digest from "effect/crypto/Digest";
@@ -557,16 +558,31 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     }
   }
   const settingsPath = path.join(acpDirectory, "settings.json");
-  const existingSettings = yield* fs
-    .readFileString(settingsPath)
-    .pipe(Effect.orElseSucceed(() => undefined));
-  yield* fs
-    .writeFileString(settingsPath, mergeAntigravityProfileSettings(existingSettings, auth))
-    .pipe(
+  // Only a missing file starts from empty settings; anything else would drop saved `permissions`.
+  const existingSettings = yield* fs.readFileString(settingsPath).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined),
+    Effect.mapError(() => authSupportError("The Antigravity profile settings could not be read.")),
+  );
+  const mergedSettings = mergeAntigravityProfileSettings(existingSettings, auth);
+  // Concurrent launches share this file: unchanged settings skip the write, and a rename keeps
+  // readers from seeing a partial file and dropping its `permissions`.
+  if (mergedSettings !== existingSettings) {
+    yield* writeFileStringAtomically({ filePath: settingsPath, contents: mergedSettings }).pipe(
+      Effect.provideService(HostProcess.Platform, platform),
+      // A Windows rename can lose to a concurrent launch that already wrote the same settings.
+      Effect.catch((error) =>
+        fs.readFileString(settingsPath).pipe(
+          Effect.orElseSucceed(() => undefined),
+          Effect.flatMap((current) =>
+            current === mergedSettings ? Effect.void : Effect.fail(error),
+          ),
+        ),
+      ),
       Effect.mapError(() =>
         authSupportError("The Antigravity profile settings could not be written."),
       ),
     );
+  }
   yield* linkAntigravityUserConfig({ profileDirectory: geminiHome, userHome, platform });
   if (platform === "win32") {
     yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome });

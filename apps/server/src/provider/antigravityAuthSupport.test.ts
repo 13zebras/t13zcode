@@ -5,6 +5,7 @@ import { vi } from "vite-plus/test";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -412,6 +413,53 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       yield* fs.writeFileString(profile.tokenPath, "synthetic-token-fixture");
       yield* prepareAntigravityProfile({ profileDirectory: profile.geminiHome });
       expect(yield* fs.readFileString(profile.tokenPath)).toBe("synthetic-token-fixture");
+    }),
+  );
+
+  it.effect("keeps saved settings when reading or replacing settings.json fails", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const profileDirectory = path.join(yield* fs.makeTempDirectoryScoped(), "profile");
+      const settingsPath = path.join(profileDirectory, "antigravity-acp", "settings.json");
+      const saved = '{"permissions":{"allow":["read_file(/saved)"]}}';
+      yield* fs.makeDirectory(path.dirname(settingsPath), { recursive: true });
+      yield* fs.writeFileString(settingsPath, saved);
+      const denied = (method: string) =>
+        PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method });
+      const prepareWith = (overrides: Partial<FileSystem.FileSystem>) =>
+        prepareAntigravityProfile({ profileDirectory }).pipe(
+          Effect.provideService(FileSystem.FileSystem, { ...fs, ...overrides }),
+        );
+
+      const readError = yield* prepareWith({
+        readFileString: (file, encoding) =>
+          file === settingsPath
+            ? Effect.fail(denied("readFileString"))
+            : fs.readFileString(file, encoding),
+      }).pipe(Effect.flip);
+      expect(readError).toMatchObject({
+        detail: "The Antigravity profile settings could not be read.",
+      });
+      expect(yield* fs.readFileString(settingsPath)).toBe(saved);
+
+      const writeError = yield* prepareWith({
+        rename: () => Effect.fail(denied("rename")),
+      }).pipe(Effect.flip);
+      expect(writeError).toMatchObject({
+        detail: "The Antigravity profile settings could not be written.",
+      });
+      expect(yield* fs.readFileString(settingsPath)).toBe(saved);
+
+      // A concurrent launch wrote the same settings before this rename failed.
+      yield* prepareWith({
+        rename: (from, to) =>
+          fs.rename(from, to).pipe(Effect.andThen(Effect.fail(denied("rename")))),
+      });
+      expect(decodeJson(yield* fs.readFileString(settingsPath))).toEqual({
+        auth: { type: "oauth-personal" },
+        permissions: { allow: ["read_file(/saved)"] },
+      });
     }),
   );
 

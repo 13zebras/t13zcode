@@ -72,6 +72,29 @@ describe("detectSandboxBlockedTools", () => {
         }),
       ),
     ).toEqual(["node"]);
+
+    for (const [input, output] of [
+      ["pnpm test", "zsh:1: operation not permitted: pnpm\n"],
+      ["pnpm test", "zsh:1: operation not permitted: pnpm\r\nnext line\r\n"],
+      [
+        "node -v",
+        "zsh:1: permission denied: /Users/tom/.local/share/mise/installs/node/26.14.0/bin/node\n",
+      ],
+    ] as const) {
+      expect(detectSandboxBlockedTools(makeCommandItem({ input, output }))).toEqual(["node"]);
+    }
+  });
+
+  it("detects blocks in completed commands that report failure only in their output", () => {
+    expect(
+      detectSandboxBlockedTools(
+        makeCommandItem({
+          input: "node -v",
+          output: "Command exited with code 127\nzsh:1: operation not permitted: node\n",
+          exitCode: undefined,
+        }),
+      ),
+    ).toEqual(["node"]);
   });
 
   it("detects git sandbox blocks in worktrees and external checkouts", () => {
@@ -95,6 +118,32 @@ describe("detectSandboxBlockedTools", () => {
         }),
       ),
     ).toEqual(["git"]);
+  });
+
+  it("attributes a named zsh block only to the blocked tool", () => {
+    for (const [input, output, expected] of [
+      ["git status && pnpm test", "zsh:1: operation not permitted: pnpm\n", ["node"]],
+      ["pnpm build && git status", "zsh:1: operation not permitted: git\n", ["git"]],
+      ["git rev-parse HEAD && cargo test", "zsh:1: operation not permitted: cargo\n", []],
+      ["git status > /outside/out.txt", "zsh:1: operation not permitted: /outside/out.txt\n", []],
+      ["./scripts/node-check.sh", "zsh:1: permission denied: ./scripts/node-check.sh\n", []],
+      ["git commit -m x", "zsh:1: permission denied: ./git-hooks/pre-commit\n", []],
+      ["node -v && /app/node/bin/foo", "zsh:1: permission denied: /app/node/bin/foo\n", []],
+      ["git lfs pull", "zsh:1: permission denied: /usr/local/bin/git-lfs\n", []],
+      [
+        "python3 run.py",
+        "PermissionError: [Errno 13] Permission denied: '/app/node/config.json'\n",
+        [],
+      ],
+      ["git push", "remote: Permission denied: git push is disabled for this branch\n", []],
+      ["npm publish", "Error: Permission denied: npm token lacks publish scope\n", []],
+      ["npm publish", "Error: Permission denied:\nnpm error code EACCES\n", []],
+      ["./deploy.sh", "Error: Operation not permitted:\ngit exited with code 128\n", []],
+      ["./deploy.sh", "sh: permission denied: git push is disabled\n", []],
+      ["./deploy.sh", "zsh:1: permission denied:\nnpm\n", []],
+    ] as const) {
+      expect(detectSandboxBlockedTools(makeCommandItem({ input, output }))).toEqual(expected);
+    }
   });
 
   it("ignores successful commands and ordinary Node test EPERM failures", () => {

@@ -1,6 +1,7 @@
 import type { OrchestrationV2TurnItem, RunId, TurnItemId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import { commandIndicatesFailure } from "@t3tools/shared/toolOutput";
 
 export type SandboxBlockedTool = "node" | "git";
 
@@ -10,7 +11,8 @@ const GIT_COMMAND_PATTERN =
   /(?:^|[;&|(\n]\s*)(?:(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s;&|]+)\s+)*)(?:env\s+)?(?:[^\s;&|]*\/)?git\b/;
 
 const NODE_EXPLICIT_BLOCK_PATTERNS: ReadonlyArray<RegExp> = [
-  /\boperation not permitted:\s*(?:[^\s\n]*\/)?node\b/i,
+  // zsh names the blocked binary: `zsh:1: operation not permitted: pnpm`.
+  /\b(?:zsh|bash|sh):[^\n]*?(?:operation not permitted|permission denied):[ \t]*(?:[^\s\n]*[\\/])?(?:node|pnpm|npm|npx|vitest|oxlint|oxfmt|vp|tsx|tsc)(?:\.exe)?[ \t]*\r?$/im,
   /\b(?:[^\s\n]*\/)?node:\s*(?:operation not permitted|permission denied)\b/i,
   /\bexec:\s*node:\s*(?:not found|permission denied|operation not permitted)\b/i,
   /\benv:\s*node:\s*(?:permission denied|operation not permitted)\b/i,
@@ -21,7 +23,7 @@ const SHELL_OPERATION_NOT_PERMITTED = /\b(?:zsh|bash|sh):[^\n]*operation not per
 
 const GIT_EXPLICIT_BLOCK_PATTERNS: ReadonlyArray<RegExp> = [
   /fatal:\s*not a git repository:\s*\(null\)/i,
-  /\boperation not permitted:\s*(?:[^\s\n]*\/)?git\b/i,
+  /\b(?:zsh|bash|sh):[^\n]*?(?:operation not permitted|permission denied):[ \t]*(?:[^\s\n]*[\\/])?git(?:\.exe)?[ \t]*\r?$/im,
   /\b(?:[^\s\n]*\/)?git:\s*(?:operation not permitted|permission denied)\b/i,
 ];
 
@@ -48,10 +50,7 @@ export function detectSandboxBlockedTools(
 ): ReadonlyArray<SandboxBlockedTool> {
   if (turnItem.type !== "command_execution") return [];
   if (turnItem.status !== "completed" && turnItem.status !== "failed") return [];
-  const failed =
-    turnItem.status === "failed" ||
-    turnItem.outputIndicatesFailure === true ||
-    (turnItem.exitCode !== undefined && turnItem.exitCode !== 0);
+  const failed = turnItem.status === "failed" || commandIndicatesFailure(turnItem);
   if (!failed) return [];
   const output = turnItem.output;
   if (typeof output !== "string" || output.length === 0) return [];
