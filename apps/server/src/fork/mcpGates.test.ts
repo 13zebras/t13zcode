@@ -13,6 +13,7 @@ import { vi } from "vite-plus/test";
 
 import * as AgentMcpServers from "../mcp/AgentMcpServers.ts";
 import * as McpServerIcons from "../mcp/McpServerIcons.ts";
+import * as ServerSettings from "../serverSettings.ts";
 
 vi.mock("@t3tools/shared/fork/policy", async (load) =>
   (await import("@t3tools/shared/fork/testing")).withSwitchesOff(await load(), "externalIcons"),
@@ -75,6 +76,11 @@ it.effect("reads the config of no hidden provider", () =>
     );
   }).pipe(
     Effect.scoped,
-    Effect.provide(AgentMcpServers.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+    Effect.provide(
+      AgentMcpServers.layer.pipe(
+        Layer.provideMerge(ServerSettings.ServerSettingsService.layerTest()),
+        Layer.provideMerge(NodeServices.layer),
+      ),
+    ),
   ),
 );

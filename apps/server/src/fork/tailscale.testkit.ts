@@ -8,6 +8,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as RemoteOpenTargets from "../environment/RemoteOpenTargets.ts";
+import * as ProcessRunner from "../processRunner.ts";
 
 /**
  * Resolves the remote open targets the server adds to every server config read, on a host where
@@ -36,6 +37,7 @@ export const commandsRunOnServerConfigRead = Effect.gen(function* () {
       }),
     );
   });
+  const spawnerLayer = Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner);
   const net = Layer.succeed(NetService.NetService, {
     canListenOnHost: () => Effect.succeed(true),
     probeListenOnHost: () => Effect.succeed(true),
@@ -49,10 +51,12 @@ export const commandsRunOnServerConfigRead = Effect.gen(function* () {
   ).pipe(
     Effect.provideService(HostProcess.Hostname, "fork-test"),
     Effect.provideService(HostProcess.Username, "fork-user"),
+    // Linux, so the mDNS name is the hostname and no `scutil` runs.
+    Effect.provideService(HostProcess.Platform, "linux"),
     Effect.provide(
       RemoteOpenTargets.layer.pipe(
         Layer.provide(
-          Layer.merge(net, Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, spawner)),
+          Layer.mergeAll(net, spawnerLayer, ProcessRunner.layer.pipe(Layer.provide(spawnerLayer))),
         ),
       ),
     ),
