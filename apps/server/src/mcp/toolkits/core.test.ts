@@ -934,7 +934,7 @@ it.effect.each([
 );
 
 it.effect(
-  "t3_background_wait marks work from a turn Claude started before T3 started its run and reports unmatched tasks as task_not_found",
+  "t3_background_wait marks work from a turn Claude started before T3 started its run, reports unknown tasks as task_not_found and finished ones as done",
   () =>
     Effect.gen(function* () {
       const server = yield* McpServer.McpServer;
@@ -957,12 +957,13 @@ it.effect(
       );
       expect(declaredFailure(missing)).toMatchObject({ code: "task_not_found" });
       expect(analytics.code).toBe("task_not_found");
-      const finished = yield* callWait(["finished"]).pipe(
-        Effect.provideService(ToolFailures.ToolCallFailure, analytics),
-      );
-      // The agent reads the same failure either way; only analytics tells the two apart.
-      expect(declaredFailure(finished)).toEqual(declaredFailure(missing));
-      expect(analytics.code).toBe("task_not_found_finished");
+      const finished = yield* callWait(["finished"]);
+      expect(finished.isError).not.toBe(true);
+      expect(finished.structuredContent).toEqual({
+        matched: [],
+        unmatched: ["finished"],
+        alreadyFinished: true,
+      });
     }).pipe(
       Effect.provide(
         layerOrchestratorServer({
@@ -971,15 +972,18 @@ it.effect(
             awaitBackgroundTasks: ({ threadId, taskIds }) =>
               taskIds.includes("checks")
                 ? Effect.succeed({ matched: taskIds, unmatched: [] })
-                : Effect.fail(
-                    new ThreadManagement.ThreadManagementBackgroundWaitError({
-                      threadId,
-                      reason: "unmatched",
-                      ...(taskIds.includes("finished")
-                        ? { unmatchedKind: "finished" as const }
-                        : {}),
-                    }),
-                  ),
+                : taskIds.includes("finished")
+                  ? Effect.succeed({
+                      matched: [],
+                      unmatched: taskIds,
+                      alreadyFinished: true as const,
+                    })
+                  : Effect.fail(
+                      new ThreadManagement.ThreadManagementBackgroundWaitError({
+                        threadId,
+                        reason: "unmatched",
+                      }),
+                    ),
           }),
         }),
       ),

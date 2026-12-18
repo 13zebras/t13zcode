@@ -977,7 +977,10 @@ export interface ProviderAdapterSessionRuntime {
   }) => Effect.Effect<
     {
       readonly matched: ReadonlyArray<string>;
-      /** For analytics when nothing matched: whether this session ever listed one of the ids. */
+      /**
+       * When nothing matched: whether this session ever listed one of the ids.
+       * `finished` turns the wait into a no-op instead of a failure.
+       */
       readonly unmatchedKind?: "finished" | "never_listed";
     },
     ProviderAdapterError

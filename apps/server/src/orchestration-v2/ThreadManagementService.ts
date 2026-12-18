@@ -406,7 +406,7 @@ export class ThreadManagementBackgroundWaitError extends Schema.TaggedError<Thre
       "failed",
       "unmatched",
     ]),
-    unmatchedKind: Schema.optional(Schema.Literals(["finished", "never_listed"])),
+    unmatchedKind: Schema.optional(Schema.Literal("never_listed")),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {
@@ -602,7 +602,12 @@ export interface ThreadManagementServiceShape {
     /** Only a person can end the awaited work; ignored when unmarking. */
     readonly needsUserAction?: boolean;
   }) => Effect.Effect<
-    { readonly matched: ReadonlyArray<string>; readonly unmatched: ReadonlyArray<string> },
+    {
+      readonly matched: ReadonlyArray<string>;
+      readonly unmatched: ReadonlyArray<string>;
+      /** Nothing matched because the session already saw these tasks end. */
+      readonly alreadyFinished?: true;
+    },
     ThreadManagementBackgroundWaitError
   >;
   readonly stopDelegatedTasks: (input: {
@@ -2121,6 +2126,10 @@ const make = Effect.gen(function* () {
         ),
       );
     if (input.awaited && matched.length === 0) {
+      // A command can end before the agent marks it; that late wait is not a failure.
+      if (unmatchedKind === "finished") {
+        return { matched, unmatched: input.taskIds, alreadyFinished: true as const };
+      }
       return yield* new ThreadManagementBackgroundWaitError({
         threadId: input.threadId,
         reason: "unmatched",
