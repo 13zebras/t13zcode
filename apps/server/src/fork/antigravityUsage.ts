@@ -28,7 +28,8 @@ const FORK_LABELS: Record<string, string> = {
 /**
  * Upstream copies the instance's token into a private home and fakes an SSH session so `agy usage`
  * reads that copy. The fork runs `agy usage --json` as a terminal does, only without self-updates:
- * the owner's own environment and home, so agy reads its own keychain sign-in.
+ * the owner's own environment and home, so agy reads the sign-in it keeps for a terminal, which can
+ * differ from the one t13z Code's chat uses (upstream forces a token file in the profile).
  */
 export const makeAntigravityUsageProbe = Effect.fn("makeForkAntigravityUsageProbe")(function* (
   input: Parameters<typeof makeUpstreamAntigravityUsageProbe>[0],
