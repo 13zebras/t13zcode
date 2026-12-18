@@ -22,7 +22,7 @@ The owner's second rule: **hidden code gets no testing time.** Hidden code is a 
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
 - Write each command exactly as this skill does. The owner's settings allow these forms by their text: `git -C /Users/tom/coding/t13zcode …`, `node scripts/fork/merge-upstream.ts …` and `./node_modules/.bin/vp i` run from the main checkout, and the build and `gh` commands with their full paths. A `cd`, a `&&` chain, a redirect to a file or a `$(...)` changes the text and keeps the call sandboxed, so auto mode may refuse it outside the sandbox. Your working directory is the main checkout (step 0 checks this), so these need no `cd`; a `cd` elsewhere does not carry to the next call anyway.
 - Network: run these in the sandbox, with Bash `allowed_domains: ["github.com"]`: `merge-upstream.ts preflight` and `land`, and `git -C /Users/tom/coding/t13zcode push origin main`.
-- Outside the sandbox you may run these: step 2's `git merge`, `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a failing test file run alone (step 3), and in step 5 `gh workflow disable`, `gh run list`, `gh run cancel` and `nightlyBuild.ts`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
+- Outside the sandbox you may run these: step 2's `git merge`, `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a test file run alone and `vp run check <paths>` (step 3), and in step 5 `gh workflow disable`, `gh run list`, `gh run cancel` and `nightlyBuild.ts`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When another command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", a refused host), run the same command again outside the sandbox. Run nothing outside the sandbox that this skill does not name.
 - The sandbox cannot write `.agents/skills` or any file named `.gitmodules`, and upstream changes both. A sandboxed `git merge` then fails partway, so you run the merge yourself, outside the sandbox (step 2). When `git -C /Users/tom/coding/t13zcode diff --name-only <base> <commit> -- .agents/skills ':(glob)**/.gitmodules'` prints anything, also run every later `git switch` and `land` that night outside the sandbox: in the sandbox they leave those files half-switched.
 - Save command output you need to read later in your scratchpad directory, by its absolute path, never in `/tmp/claude-*`: the doer's sandbox shares that folder and writes files with the same names. A command outside the sandbox sees a different `$TMPDIR`, so never pass a `$TMPDIR` path between a sandboxed and an unsandboxed command.
@@ -105,10 +105,12 @@ Any other ending gets an answer and the doer carries on, through `t3_thread_send
 
 ## 3. Checks: you, in the main checkout on the doer's branch
 
-`git -C /Users/tom/coding/t13zcode branch --show-current` must print `<branch>`. Each line is one Bash call; `<scratchpad>` is your scratchpad directory's absolute path. The first and third run outside the sandbox. Run the first and third with Bash `run_in_background: true`, call `t3_background_wait` with the task id and end your turn; read the file when you are woken.
+**The full suite runs once a night, the first time you reach this step, and never again that night.** It takes 15–20 minutes here, and it is the only full suite the merge gets (the fork's CI workflow is disabled), so read every failure in it. Not after a fix, not after a review round, not before landing: every later check is the [recheck](#recheck-after-a-fix), which runs only the tests a change touches. A test that fails in the full run is from then on run alone, never through the full suite.
+
+`git -C /Users/tom/coding/t13zcode branch --show-current` must print `<branch>`. Each line is one Bash call; `<scratchpad>` is your scratchpad directory's absolute path. The first and third run outside the sandbox. Run the first and third with Bash `run_in_background: true`, call `t3_background_wait` with the task id and end your turn; read the file when you are woken. Run the first and third at the same time.
 
 ```sh
-cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check:changed > <scratchpad>/check.txt 2>&1
+cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check:changed --timeout 6000 > <scratchpad>/check.txt 2>&1
 node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
 cd /Users/tom/coding/t13zcode/apps/web && printf '%s\n' <every path under "Browser tests to run"> | TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" xargs ../../node_modules/.bin/vp test run > <scratchpad>/browser.txt 2>&1
 ```
@@ -136,13 +138,13 @@ Switch only while no doer or reviewer is working, and always switch back. The do
 
 - **Passes alone** (it timed out or raced inside the full run): not the merge's. Name it in the final message, under checks.
 - **Fails alone, and fails on `main` too**: not the merge's either. On the branch, add a row for each such test to `scripts/fork/known-test-failures.md` (file, test, "Also fails on `main` here, <date>"), commit it with the hooks before the next review round, and carry on. Name each added row in the final message, under checks.
-- **Fails alone and passes on `main`**: the merge broke it. Send the exact test names and errors to the doer to fix the fork's way. This is not a review round. When the doer reports back, run step 3 again. If the same test still fails after two fixes, look at it yourself, fix it on the branch, commit with the hooks, and run step 3 again.
+- **Fails alone and passes on `main`**: the merge broke it. Send the exact test names and errors to the doer to fix the fork's way. This is not a review round. When the doer reports back, run the recheck. If the same test still fails after two fixes, look at it yourself, fix it on the branch, commit with the hooks, and run the recheck.
 
 In the report:
 
 - A **new workflow file** goes live on GitHub as soon as the merge reaches `main`. The doer must have added it to fork/FORK.md's "Inherited workflows" list as disabled. You disable it on GitHub in step 5, right after the push.
 - **New hosts**, **new dependencies**, **new packages** and **new provider drivers** must each match a decision in the doer's report. One that matches none goes to the doer, the same way as table gaps.
-- **Gaps in fork/upstream-files.md** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run step 3 again, at least the report.
+- **Gaps in fork/upstream-files.md** and **moved line references** go to the doer to fix before the review. This is not a review round. When the doer reports back, run the recheck.
 
 The report is a first pass, not a net. The doer and the reviewer read the diff themselves. It misses:
 
@@ -150,6 +152,24 @@ The report is a first pass, not a net. The doer and the reviewer read the diff t
 - hosts in config files;
 - anything inside a new dependency;
 - surfaces with no route, setting, palette item, RPC method or tool.
+
+### Recheck after a fix
+
+Every check after the full run is this, and only this. `<checked>` is the branch's commit at your last check (the full run or the last recheck):
+
+```sh
+git -C /Users/tom/coding/t13zcode diff --name-only <checked> <branch>
+node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
+cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check <the changed paths>
+```
+
+Then run, alone and per package folder, in the same form as a failing test file above:
+
+- each test that failed and should now pass;
+- each test file the fix changed;
+- the test files next to each changed source file (same folder and name, such as `foo.test.ts` beside `foo.ts`). A browser test file (`*.browser.test.tsx`) runs from `apps/web` like the third command above.
+
+A test that fails here is sorted the same way as above, and only that test is rerun after the next fix. Nothing else gets rerun.
 
 ## 4. Review: a new reviewer each round, at most 3 rounds
 
@@ -165,12 +185,12 @@ If the first line is **`PASS <sha>`**, keep that full sha and go to step 5.
 If it says **`FAIL`**:
 
 1. `t3_thread_send` its findings to the doer's thread.
-2. When the doer reports back, run step 3 again.
+2. When the doer reports back, run the recheck (not the full suite).
 3. Start the next round with a new reviewer.
 
 After a `FAIL` in round 3, do steps 1 and 2 once more, then go to step 5 without another review, landing the branch's tip after the fixes (`git -C /Users/tom/coding/t13zcode rev-parse <branch>`) in place of the PASS sha. List round 3's findings in the final message and say that their fixes were not reviewed. A PASS without a full sha counts as a `FAIL` with no findings: start the next round.
 
-A PASS covers only the commit it names. If the doer commits after a PASS, run step 3 and a new review round. Past round 3, land after step 3 and say so.
+A PASS covers only the commit it names. If the doer commits after a PASS, run the recheck and a new review round. Past round 3, land after the recheck and say so.
 
 ## 5. Land: in the main checkout
 
@@ -181,7 +201,7 @@ git -C /Users/tom/coding/t13zcode switch main
 node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS> --commit <commit> --tag <tag> --json
 ```
 
-`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. On exit 20, fix what its reason names and run `land` again: a branch that moved since the review needs step 3 and a review round (or, past round 3, step 3 alone), on the branch again; a missing trailer goes to the doer, as in step 2. If it refuses the same way twice, stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` steps in order, in these forms:
+`land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. On exit 20, fix what its reason names and run `land` again: a branch that moved since the review needs the recheck and a review round (or, past round 3, the recheck alone), on the branch again; a missing trailer goes to the doer, as in step 2. If it refuses the same way twice, stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` steps in order, in these forms:
 
 1. `vp i`, if listed, outside the sandbox: `./node_modules/.bin/vp i`. If it fails, run it once more. If it fails again, carry on and quote the error in the final message: the install from step 2 already matches the branch.
 2. `git -C /Users/tom/coding/t13zcode push origin main`, with `allowed_domains: ["github.com"]`. If it fails for a reason other than the sandbox, run it once more. If it fails again, run none after it, and say so plainly: local `main` is ahead of `origin`, and the next night's preflight pushes it before it does anything else.
@@ -284,7 +304,7 @@ Upstream-Nightly: <tag>
 
    Then run `git log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD`. It must print exactly `<tag>`. If it does not, git did not read the line as a trailer: fix the message with `NODE_ENV=production git commit --amend` before going on. If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
 3. `vp run check`, and fix what broke. It covers format, lint and type errors; upstream removed the `typecheck` scripts.
-4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests named in the fork/upstream-files.md entries of the files involved, and the tests of packages where upstream changed files the fork also touches. Fix failures the fork's way: read forkPolicy or forkIdentity, and add or update the file's fork/upstream-files.md entry. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
+4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests named in the fork/upstream-files.md entries of the files involved, and the test files next to each file you resolved or whose hook you repaired (same folder and name, such as `foo.test.ts` beside `foo.ts`). Pass them to `vp test run` by file; never run a whole package's tests or the full suite. Fix failures the fork's way: read forkPolicy or forkIdentity, and add or update the file's fork/upstream-files.md entry. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
 5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. The report is an aid, a first pass. It misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. So also read upstream's diff itself, leaving out tests, catalogs, the lockfile, docs and vendored references:
    git diff --no-renames <base> <commit> -- . ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/i18n/translations/**' ':(exclude)pnpm-lock.yaml' ':(exclude,glob)**/*.md' ':(exclude)docs' ':(exclude).repos'
    Then:
@@ -297,7 +317,7 @@ Upstream-Nightly: <tag>
      - A new kind of thing no switch covers gets a new switch, off (see below). That covers a host the app contacts on its own, a provider or source-control host that would show, a cloud, remote, telemetry, voice, device or issue-tracker surface, and a new dependency that is an SDK for a cloud, telemetry, voice or tracker service unless an existing switch keeps it unreachable.
      - A new workflow file gets an entry in fork/FORK.md's "Inherited workflows" list, as disabled. The Orchestrator disables it on GitHub.
 6. Update fork/FORK.md and fork/upstream-files.md wherever they have become wrong. Check the fork/FORK.md sections about the features upstream's diff touched; there is no need to reread the rest.
-7. Run `vp run check:changed` once and report what failed. In your sandbox it reports false failures: "unused patches", bootService.test.ts, electron-launcher.test.mjs, the DesktopCliShim AppImage tests, tunnel.test.ts timeouts, DesktopLinuxUrlHandler.test.ts, and real file-watch tests timing out. Browser tests cannot run in your sandbox; the Orchestrator runs them.
+7. Do not run `vp run check:changed` or any full test suite: the Orchestrator runs it once, outside your sandbox, along with the browser tests. When the Orchestrator later sends you failing tests or review findings, fix them and run only the tests that failed and the test files next to the files you changed.
 8. Make small separate commits after the merge commit, with conventional titles. Each body ends with the model. Leave no uncommitted files.
 
 Final message, in this order:
