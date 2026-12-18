@@ -567,6 +567,15 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   if (mergedSettings !== existingSettings) {
     yield* writeFileStringAtomically({ filePath: settingsPath, contents: mergedSettings }).pipe(
       Effect.provideService(HostProcess.Platform, platform),
+      // A Windows rename can lose to a concurrent launch that already wrote the same settings.
+      Effect.catch((error) =>
+        fs.readFileString(settingsPath).pipe(
+          Effect.orElseSucceed(() => undefined),
+          Effect.flatMap((current) =>
+            current === mergedSettings ? Effect.void : Effect.fail(error),
+          ),
+        ),
+      ),
       Effect.mapError(() =>
         authSupportError("The Antigravity profile settings could not be written."),
       ),

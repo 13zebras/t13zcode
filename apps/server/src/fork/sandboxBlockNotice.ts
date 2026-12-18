@@ -11,20 +11,19 @@ const GIT_COMMAND_PATTERN =
   /(?:^|[;&|(\n]\s*)(?:(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s;&|]+)\s+)*)(?:env\s+)?(?:[^\s;&|]*\/)?git\b/;
 
 const NODE_EXPLICIT_BLOCK_PATTERNS: ReadonlyArray<RegExp> = [
-  /\b(?:operation not permitted|permission denied):\s*(?:[^\s\n]*\/)?node\b/i,
+  // zsh names the blocked binary: `zsh:1: operation not permitted: pnpm`.
+  /\b(?:operation not permitted|permission denied):\s*(?:[^\s\n]*\/)?(?:node|pnpm|npm|npx|vitest|oxlint|oxfmt|vp|tsx|tsc)(?:\.exe)?(?=\s|$)/im,
   /\b(?:[^\s\n]*\/)?node:\s*(?:operation not permitted|permission denied)\b/i,
   /\bexec:\s*node:\s*(?:not found|permission denied|operation not permitted)\b/i,
   /\benv:\s*node:\s*(?:permission denied|operation not permitted)\b/i,
   /mise\/installs\/node\/[^\n]*operation not permitted/i,
 ];
 
-// macOS zsh names the blocked command after the message: `zsh:1: operation not permitted: pnpm`.
-const SHELL_OPERATION_NOT_PERMITTED =
-  /\b(?:zsh|bash|sh):[^\n]*operation not permitted(?::\s*\S+)?\s*$/im;
+const SHELL_OPERATION_NOT_PERMITTED = /\b(?:zsh|bash|sh):[^\n]*operation not permitted\s*$/im;
 
 const GIT_EXPLICIT_BLOCK_PATTERNS: ReadonlyArray<RegExp> = [
   /fatal:\s*not a git repository:\s*\(null\)/i,
-  /\b(?:operation not permitted|permission denied):\s*(?:[^\s\n]*\/)?git\b/i,
+  /\b(?:operation not permitted|permission denied):\s*(?:[^\s\n]*\/)?git(?:\.exe)?(?=\s|$)/im,
   /\b(?:[^\s\n]*\/)?git:\s*(?:operation not permitted|permission denied)\b/i,
 ];
 
