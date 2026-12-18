@@ -957,6 +957,12 @@ it.effect(
       );
       expect(declaredFailure(missing)).toMatchObject({ code: "task_not_found" });
       expect(analytics.code).toBe("task_not_found");
+      const neverListed = yield* callWait(["never-listed"]).pipe(
+        Effect.provideService(ToolFailures.ToolCallFailure, analytics),
+      );
+      // The agent reads the same failure either way; only analytics tells the two apart.
+      expect(declaredFailure(neverListed)).toEqual(declaredFailure(missing));
+      expect(analytics.code).toBe("task_not_found_never_listed");
       const finished = yield* callWait(["finished"]);
       expect(finished.isError).not.toBe(true);
       expect(finished.structuredContent).toEqual({
@@ -982,6 +988,9 @@ it.effect(
                       new ThreadManagement.ThreadManagementBackgroundWaitError({
                         threadId,
                         reason: "unmatched",
+                        ...(taskIds.includes("never-listed")
+                          ? { unmatchedKind: "never_listed" as const }
+                          : {}),
                       }),
                     ),
           }),

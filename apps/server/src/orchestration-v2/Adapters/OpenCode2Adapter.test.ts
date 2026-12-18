@@ -1156,14 +1156,14 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           (e) => !seen.has(e) && e.providerThread.pendingBackgroundTasks?.length === 0,
         );
         assert.isFalse(yield* session.hasPendingBackgroundWorkForThread!(pt));
-        assert.deepEqual(
-          yield* session.awaitBackgroundTasks!({
-            providerThread: pt,
-            taskIds: [shellID],
-            awaited: true,
-          }),
-          { matched: [] },
-        );
+        const lateWait = (taskIds: ReadonlyArray<string>) =>
+          session.awaitBackgroundTasks!({ providerThread: pt, taskIds, awaited: true });
+        // A wait after the shell ended is told it finished; a made-up id is not.
+        assert.deepEqual(yield* lateWait([shellID]), { matched: [], unmatchedKind: "finished" });
+        assert.deepEqual(yield* lateWait(["sh_unknown"]), {
+          matched: [],
+          unmatchedKind: "never_listed",
+        });
         const commandItems = commandItemsOf();
         const finalCommand = commandItems.at(-1);
         // Polling and reconnect add no running command snapshots; only settlement writes another row.

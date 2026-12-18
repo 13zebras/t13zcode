@@ -1077,6 +1077,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             needsUserAction: boolean;
           }
         >();
+        // Ended shells by id and pid, to their provider thread, so a late wait is not a made-up id.
+        const endedShells = new Map<string, OrchestrationV2ProviderThread["id"]>();
+        const ENDED_SHELLS_MAX = 128;
         // Runs a Stop ended; a shell they started that is reported only afterwards is stopped too.
         const stoppedRuns = new Set<ProviderAdapter.ProviderAdapterTurnInput["runId"]>();
         let latestRunId: ProviderAdapter.ProviderAdapterTurnInput["runId"] | undefined;
@@ -1187,6 +1190,15 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           const started = backgroundShells.get(shell.id);
           if (started === undefined) return;
           backgroundShells.delete(shell.id);
+          const endedIds = started.pid === undefined ? [shell.id] : [shell.id, String(started.pid)];
+          for (const id of endedIds) {
+            endedShells.delete(id);
+            endedShells.set(id, started.providerThreadId);
+          }
+          for (const oldest of endedShells.keys()) {
+            if (endedShells.size <= ENDED_SHELLS_MAX) break;
+            endedShells.delete(oldest);
+          }
           yield* publishBackgroundShells(providerThreadId);
           // Nobody waits to hear about a shell the agent or a Stop killed.
           if (shell.stopped) return;
@@ -3577,8 +3589,16 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
               shell.needsUserAction = awaited && needsUserAction === true;
               return true;
             });
-            if (matched.length > 0) yield* publishBackgroundShells(providerThread.id);
-            return { matched };
+            if (matched.length > 0) {
+              yield* publishBackgroundShells(providerThread.id);
+              return { matched };
+            }
+            const unmatchedKind = ProviderAdapter.unmatchedBackgroundWaitKind(
+              taskIds,
+              (taskId) => endedShells.get(taskId) === providerThread.id,
+              endedShells.size < ENDED_SHELLS_MAX,
+            );
+            return unmatchedKind === undefined ? { matched } : { matched, unmatchedKind };
           }),
           stopTask: ({ providerThread, taskId }) =>
             Effect.sync(() => {

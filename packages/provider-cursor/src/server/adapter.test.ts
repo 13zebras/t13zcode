@@ -1408,6 +1408,18 @@ describe("CursorAdapter", () => {
           tasks: ["7 awaited"],
           sessionScoped: true,
         });
+        const lateWait = (taskIds: ReadonlyArray<string>) =>
+          harness.session.awaitBackgroundTasks!({ providerThread, taskIds, awaited: true });
+        // A wait that arrives after its shell exited is told so, by id or pid.
+        assert.deepStrictEqual(yield* lateWait(["8", "80"]), {
+          matched: [],
+          unmatchedKind: "finished",
+        });
+        assert.deepStrictEqual(yield* lateWait(["missing"]), {
+          matched: [],
+          unmatchedKind: "never_listed",
+        });
+        assert.deepStrictEqual(yield* lateWait(["8", "missing"]), { matched: [] });
 
         // Rolling back stops what discarded runs left running and drops queued wakes.
         yield* thread.rollback(undefined, []);
