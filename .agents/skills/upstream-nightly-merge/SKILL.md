@@ -20,7 +20,7 @@ The owner's second rule: **hidden code gets no testing time.** Hidden code is a 
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
 - Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. Never touch `~/.claude`, `~/.codex` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
-- Write each command exactly as this skill does. The owner's settings allow these forms by their text: `git -C /Users/tom/coding/t13zcode …`, `node scripts/fork/merge-upstream.ts …` and `./node_modules/.bin/vp i` run from the main checkout, and the build and `gh` commands with their full paths. A `cd`, a `&&` chain, a redirect to a file or a `$(...)` changes the text and keeps the call sandboxed, so auto mode may refuse it outside the sandbox. Your working directory is the main checkout (step 0 checks this), so these need no `cd`; a `cd` elsewhere does not carry to the next call anyway.
+- Write each command exactly as this skill does. The owner's settings allow these forms by their text: `git -C /Users/tom/coding/t13zcode …`, `node scripts/fork/merge-upstream.ts …` and `./node_modules/.bin/vp i` run from the main checkout, and the build and `gh` commands with their full paths. A `cd`, a `&&` chain, a redirect to a file or a `$(...)` changes the text and keeps the call sandboxed, so auto mode may refuse it outside the sandbox. Your working directory is the main checkout (step 0 checks this), so these need no `cd`; a `cd` elsewhere does not carry to the next call anyway. Delete a branch with plain `git branch -d <branch>`, alone in its Bash call and without `-C`: only that form runs outside the sandbox, which blocks the `.git/config` cleanup.
 - Network: run these in the sandbox, with Bash `allowed_domains: ["github.com"]`: `merge-upstream.ts preflight` and `land`, and `git -C /Users/tom/coding/t13zcode push origin main`.
 - Outside the sandbox you may run these: step 2's `git merge`, `vp i`, `vp run check:changed`, the web browser tests, the Playwright browser install, a test file run alone and `vp run check <paths>` (step 3), and in step 5 `gh workflow disable`, `gh run list`, `gh run cancel` and `nightlyBuild.ts`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When another command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", a refused host), run the same command again outside the sandbox. Run nothing outside the sandbox that this skill does not name.
@@ -53,7 +53,7 @@ node scripts/fork/merge-upstream.ts preflight --json
 - Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
 - Any other exit: the script itself failed. Stop, quoting its stderr.
 
-Before anything else, `preflight` pushes `main` when it is only ahead of `origin/main` (a push that failed, or commits made by hand), and stops when `main` is behind. Whatever the exit, if the result has `pushed`, say in the final message that preflight pushed that many commits on `main`. If `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches. Delete each one whose state is only "already in main" with `git -C /Users/tom/coding/t13zcode branch -d <branch>`, and say so; leave every other one for the owner.
+Before anything else, `preflight` pushes `main` when it is only ahead of `origin/main` (a push that failed, or commits made by hand), and stops when `main` is behind. Whatever the exit, if the result has `pushed`, say in the final message that preflight pushed that many commits on `main`. If `unfinishedBranches` lists anything, report each entry's branch, worktree and state in the final message. Never reuse those branches. Delete each one whose state is only "already in main" with `git branch -d <branch>`, and say so; leave every other one for the owner.
 
 ## 2. Merge: you start it, the doer finishes it
 
@@ -217,7 +217,7 @@ node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS>
    - A failure in the code, such as a build or type error: fix it on `main`, commit with the hooks, push as in item 2, and run the build again.
    - If it still fails, run none after it: the night is **merged, not built**, not a stop, since main is pushed. Quote the last lines. The owner can run the same command again (after `git -C /Users/tom/coding/t13zcode checkout -- .` if a killed build left version edits), or start the backup on GitHub: `gh workflow run fork-nightly.yml --repo 13zebras/t13zcode --ref main -f force=true`.
 
-5. `git -C /Users/tom/coding/t13zcode branch -d <branch>`. `land` may print other cleanup lines, such as `removeWorktrees.ts`, from an older layout; skip them.
+5. `git branch -d <branch>`. `land` may print other cleanup lines, such as `removeWorktrees.ts`, from an older layout; skip them.
 
 5 only cleans up. If it fails, quote the error in the final message: the night is still merged and built.
 
