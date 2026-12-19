@@ -13,7 +13,7 @@ import {
   type FleetEnvironmentInput,
   fleetEnvironmentNodeId,
   fleetStacks,
-} from "./environmentsMap.logic";
+} from "@t3tools/client-runtime/environments-map";
 
 // Add environment on a link-only node is upstream's, off behind forkPolicy.remoteEnvironments.
 vi.mock("@t3tools/shared/fork/policy", async (load) =>

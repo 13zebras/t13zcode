@@ -251,7 +251,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/mcp/OrchestratorMcpService.ts`: Agents' provider lists leave out the providers the fork hides (`withoutForkHiddenProviders`); `delegateTask` resolves optional `worktreePath` through `resolveDelegatedWorktreeStrategy` (`fork/delegatedWorktree.ts`) (13Z-878, 13Z-971)
 - `apps/server/src/mcp/toolkits/toolSearch/tools.ts`: The `tool_search` description goes through `forkAgentText` (13Z-878)
 - `apps/server/src/workflows/Workflows.ts`: The workflows-off message names the fork's switch while `workflows` is off (13Z-878)
-- `packages/provider-core/src/server/orchestrationInstructions.ts`: Sections go through `forkOrchestrationSections` (adds the worktree bullet), deferred-proxy text through `forkAgentText`, and every block calls the app t13z Code (13Z-878, 13Z-904)
+- `packages/provider-core/src/server/orchestrationInstructions.ts`: Sections go through `forkOrchestrationSections` (adds the worktree bullet), deferred-proxy text through `forkAgentText`, and every block calls the app t13z Code; the matcher that strips a replayed runtime block accepts either name, so it still matches the fork's own (13Z-878, 13Z-904)
 - `packages/provider-core/src/server/runtimeInstructions.ts`: PR linking instructions go through `forkAgentText`; runtime and feedback text call the app t13z Code and add the fork-name note (13Z-878)
 - `apps/server/src/provider/agentContextBudget.json`: Measured agent context with the fork's name, its note, the worktree bullet and `delegate_task` `worktreePath` (13Z-878, 13Z-904, 13Z-971)
 - `apps/web/src/components/chat/ChatHeader.tsx`: Larger, framed project icon (`.fork-project-icon-frame` in `fork/fork.css`)
