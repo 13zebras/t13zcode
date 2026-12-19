@@ -1,6 +1,8 @@
 # T3 Code
 
 > **This checkout is t13z Code**, the owner's personal fork of the official (upstream) T3 Code (see [fork/FORK.md](fork/FORK.md)). Use two names and only two: call this app `t13z Code` (lowercase t and z), and say `Upstream T3 Code` when you mean the T3 Code app this one forks or its source. The rest of this file is upstream's and says "T3 Code" throughout; read it as describing this fork's code. The "Extra checkouts" rule below does not apply in t13z Code: worktrees come from t13z Code, through `t3_worktree_handoff`, `delegate_task` with `isolation:"worktree"` or a worktree thread, never from `git worktree add`.
+>
+> **Deleting a branch:** run `git branch -d <branch>` as its own command, from the repository root. Never chain it after `cd` or write it as `git -C <path> branch -d`: the owner's settings run only the plain form outside the sandbox, and the sandbox blocks the `.git/config` cleanup.
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 

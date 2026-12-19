@@ -256,7 +256,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/provider/agentContextBudget.json`: Measured agent context with the fork's name, its note, the worktree bullet and `delegate_task` `worktreePath` (13Z-878, 13Z-904, 13Z-971)
 - `apps/web/src/components/chat/ChatHeader.tsx`: Larger, framed project icon (`.fork-project-icon-frame` in `fork/fork.css`)
 - `apps/web/src/components/ui/standalone-page.tsx`: The logo is the text "t13z Code"
-- `AGENTS.md`: Opening note: call the app `t13z Code` and the original `Upstream T3 Code`; worktrees come from t13z Code, not `git worktree add` (13Z-904)
+- `AGENTS.md`: Opening note: call the app `t13z Code` and the original `Upstream T3 Code`; worktrees come from t13z Code, not `git worktree add` (13Z-904); delete branches with a plain `git branch -d`
 - `apps/server/src/provider/AgentContextBudget.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
 - `apps/server/src/mcp/toolkits/workflow/handlers.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
 - `packages/provider-core/src/server/runtimeInstructions.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-878)
