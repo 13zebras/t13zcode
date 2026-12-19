@@ -127,7 +127,7 @@ describe("Antigravity usage limits", () => {
           {
             id: "gemini-5h",
             kind: "session",
-            label: "Session",
+            label: "Gemini 5 hour",
             usedPercent: 100,
             resetsAt: "2026-12-02T20:37:12.000Z",
             windowDurationMins: 300,
@@ -135,7 +135,7 @@ describe("Antigravity usage limits", () => {
           {
             id: "gemini-weekly",
             kind: "weekly",
-            label: "Weekly",
+            label: "Gemini weekly",
             usedPercent: expect.closeTo(56.72, 2),
             resetsAt: "2026-12-08T06:54:52.000Z",
             windowDurationMins: 10080,
@@ -143,7 +143,7 @@ describe("Antigravity usage limits", () => {
           {
             id: "3p-5h",
             kind: "session",
-            label: "Claude and GPT session",
+            label: "Claude/GPT 5 hour",
             usedPercent: 0,
             windowDurationMins: 300,
           },
@@ -303,10 +303,10 @@ describe("Antigravity usage limits", () => {
         });
         const limits = yield* usage.probe;
         expect(limits.windows.map((window) => [window.id, window.label])).toEqual([
-          ["gemini-5h", "Session"],
-          ["gemini-weekly", "Weekly"],
-          ["3p-5h", "Claude and GPT session"],
-          ["3p-weekly", "Claude and GPT weekly"],
+          ["gemini-5h", "Gemini 5 hour"],
+          ["gemini-weekly", "Gemini weekly"],
+          ["3p-5h", "Claude/GPT 5 hour"],
+          ["3p-weekly", "Claude/GPT weekly"],
         ]);
       }).pipe(Effect.scoped),
     );

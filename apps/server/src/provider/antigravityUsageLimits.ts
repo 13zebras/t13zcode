@@ -31,6 +31,7 @@ import {
   resolveAntigravityCaBundle,
 } from "./antigravityAuthSupport.ts";
 import type { AntigravityInstallationError } from "./AntigravityInstallation.ts";
+import { antigravityUsageLabel } from "../fork/antigravityUsage.ts";
 
 /** The first release with `agy usage`. */
 const ANTIGRAVITY_USAGE_MIN_VERSION = "1.5.22";
@@ -77,7 +78,7 @@ const WINDOWS: Record<
 };
 
 /** Maps `agy usage --json` output; groups such as Gemini and Claude/GPT are metered apart. */
-export function antigravityUsageOutputToLimits(
+function antigravityUsageOutputToLimits(
   stdout: string,
   checkedAt: string,
 ): ServerProviderUsageLimits {
@@ -112,10 +113,11 @@ export function antigravityUsageOutputToLimits(
       windows.push({
         id: bucket.id,
         kind: window?.kind ?? "other",
-        label:
+        label: antigravityUsageLabel(
           window && family.toLowerCase() === "gemini"
             ? window.label
             : `${family} ${window?.kind ?? (bucket.name?.trim() || "quota")}`,
+        ),
         usedPercent: clampPercent((1 - fraction) * 100),
         ...(resetsAt ? { resetsAt } : {}),
         ...(window ? { windowDurationMins: window.mins } : {}),

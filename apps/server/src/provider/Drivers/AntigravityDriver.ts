@@ -92,7 +92,7 @@ import {
   makeAntigravityProvider,
 } from "../AntigravityProvider.ts";
 import { prepareAntigravitySessionCliDir } from "../../fork/antigravitySandbox.ts";
-import { makeAntigravityUsageProbe } from "../../fork/antigravityUsage.ts";
+import { makeAntigravityUsageProbe } from "../antigravityUsageLimits.ts";
 import { managedWorktreesDirectories } from "../../worktreesDirectory.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
