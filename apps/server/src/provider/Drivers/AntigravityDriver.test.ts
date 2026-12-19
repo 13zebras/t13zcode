@@ -616,8 +616,11 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
               ),
             ),
           ).not.toHaveProperty("permissions");
-          const lastLaunchArgs = h.launches.at(-1)?.args ?? [];
-          expect(lastLaunchArgs.slice(0, 5)).toEqual([
+          // The fork's optional `--cli_dir_name tmp/cli-*` pair is left out of the comparison.
+          const launchArgs = (h.launches.at(-1)?.args ?? []).filter(
+            (arg) => arg !== "--cli_dir_name" && !arg.startsWith("tmp/cli-"),
+          );
+          expect(launchArgs).toEqual([
             "acp",
             "--gemini-dir",
             h.profileDirectory,
@@ -626,11 +629,6 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             "--log-file",
             expect.stringMatching(/[/\\]antigravity-acp[/\\]log[/\\]acp-server-t3-[^/\\]+\.log$/),
           ]);
-          if (lastLaunchArgs.length > 5) {
-            expect(lastLaunchArgs[5]).toBe("--cli_dir_name");
-            expect(lastLaunchArgs[6]).toMatch(/^tmp\/cli-/);
-            expect(lastLaunchArgs).toHaveLength(7);
-          }
           expect(
             (yield* h.readRequests)
               .slice(requestsBefore)
