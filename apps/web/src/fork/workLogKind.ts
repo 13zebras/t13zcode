@@ -1,4 +1,4 @@
-import type { WorkEntryIconName } from "../components/chat/TimelineToolActivityIcon";
+import type { WorkEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 
 /** The colour kinds of work-log rows (fork/FORK.md, "Stream colours"); fork.css maps each to a variable. */
 export const FORK_WORK_KINDS = [

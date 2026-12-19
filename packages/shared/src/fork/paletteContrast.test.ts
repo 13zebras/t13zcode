@@ -1,4 +1,4 @@
-import { forkPaletteEntries } from "@t3tools/shared/fork/palette";
+import { forkPaletteEntries } from "./palette.ts";
 import {
   BUILT_IN_THEMES,
   getThemeColorsForAppearance,
@@ -6,7 +6,7 @@ import {
   T3_CODE_LIGHT_THEME_COLORS,
   type ThemeAppearance,
   type ThemeColors,
-} from "@t3tools/shared/themePalettes";
+} from "../themePalettes.ts";
 import { clampRgb, parse, wcagContrast } from "culori";
 import { describe, expect, it } from "vite-plus/test";
 

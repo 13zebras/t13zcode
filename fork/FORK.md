@@ -178,7 +178,7 @@ Where you type. The composer's inline code and list markers take `--fork-compose
 
 Under each reply. The row with copy, fork and reply is always shown instead of only on hover, and its time reads `1:42am 03 December 2026` (`13:42 …` on a 24-hour clock; `fork/messageTimestamp.ts`), in English whatever the UI language, with no tooltip. Its colour is `--fork-message-time`, hung on `data-fork-message-time`, and defaults to the muted text colour it had.
 
-`fork/paletteContrast.test.ts` measures the palette against every built-in theme, dark values on dark themes and light values on light: text colours on the theme background at 4.5:1, box backgrounds against the theme's message text at 4.5:1, accents on their own box at 4.5:1 (3:1 for the prompt edge). A default built from another variable (`var()` or `color-mix()`) follows that variable and is not measured on its own. The owner kept these values although they fall short, so the test names them as exceptions:
+`packages/shared/src/fork/paletteContrast.test.ts` measures the palette against every built-in theme, dark values on dark themes and light values on light: text colours on the theme background at 4.5:1, box backgrounds against the theme's message text at 4.5:1, accents on their own box at 4.5:1 (3:1 for the prompt edge). A default built from another variable (`var()` or `color-mix()`) follows that variable and is not measured on its own. The owner kept these values although they fall short, so the test names them as exceptions:
 
 - Grove (dark). Colour: `--fork-work-search`. Against: background. Ratio: 4.45:1.
 - Grove (dark). Colour: `--fork-status-failed`. Against: background. Ratio: 4.25:1.

@@ -1,10 +1,9 @@
-import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   toolGroupSummaryIconName,
   workEntryIconName,
-} from "../components/chat/TimelineWorkEntryRow.logic";
+} from "@t3tools/client-runtime/work-log/entry-icon";
 import type { TimelineWorkEntry } from "../components/chat/timelineRowContext";
 import { forkTodoStatus, forkWorkKind, forkWorkStatus } from "./workLogKind";
 
@@ -69,10 +68,10 @@ describe("forkWorkKind", () => {
       label: "Ran command",
       command: "vp run typecheck",
     } as TimelineWorkEntry;
-    expect(workEntryIconName(read, mSource)).toBe("eye");
-    expect(workEntryIconName(run, mSource)).toBe("terminal");
-    expect(forkWorkKind(workEntryIconName(read, mSource), read.itemType)).toBe("read");
-    expect(forkWorkKind(workEntryIconName(run, mSource), run.itemType)).toBe("run");
+    expect(workEntryIconName(read)).toBe("eye");
+    expect(workEntryIconName(run)).toBe("terminal");
+    expect(forkWorkKind(workEntryIconName(read), read.itemType)).toBe("read");
+    expect(forkWorkKind(workEntryIconName(run), run.itemType)).toBe("run");
   });
 
   it("gives grouped rows the kind of their summary icon", () => {
