@@ -719,6 +719,8 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
+      /** Fork: when the prompt this reply answers was sent, shown beside the reply's time. */
+      turnStartedAt?: string | undefined;
     }
   | {
       kind: "assistant-meta";
@@ -726,6 +728,7 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       message: ChatMessage;
+      turnStartedAt?: string | undefined;
       showAssistantCopyButton: boolean;
       assistantCopyStreaming: boolean;
     }
@@ -1694,6 +1697,7 @@ function attachTrailingToolGroupsToAssistant(
       ...(row.projectedItem === undefined ? {} : { projectedItem: row.projectedItem }),
       createdAt: rows[lastTrailingWorkIndex]?.createdAt ?? row.message.updatedAt,
       message: row.message,
+      turnStartedAt: row.turnStartedAt,
       showAssistantCopyButton: row.showAssistantCopyButton,
       assistantCopyStreaming: row.assistantCopyStreaming,
     });
@@ -2390,6 +2394,7 @@ export function deriveMessagesTimelineRows(
     );
   };
 
+  let lastPromptAt: string | undefined;
   for (let index = 0; index < timelineEntries.length; index += 1) {
     const timelineEntry = timelineEntries[index];
     if (!timelineEntry) {
@@ -2822,6 +2827,15 @@ export function deriveMessagesTimelineRows(
       terminalAssistantMessageIds.has(timelineEntry.message.id) &&
       !assistantResponseStillInProgress;
 
+    // A steer joins a running turn, so the turn keeps its first prompt's time.
+    if (
+      timelineEntry.message.role === "user" &&
+      timelineEntry.message.inputIntent !== "steer" &&
+      timelineEntry.message.inputIntent !== "promoted_queued_to_steer"
+    ) {
+      lastPromptAt = timelineEntry.message.createdAt;
+    }
+
     nextRows.push({
       kind: "message",
       id: timelineEntry.id,
@@ -2845,6 +2859,7 @@ export function deriveMessagesTimelineRows(
         timelineEntry.message.role === "user"
           ? revertTurnCountByUserMessageId.get(timelineEntry.message.id)
           : undefined,
+      turnStartedAt: showAssistantMeta ? lastPromptAt : undefined,
     });
   }
 
@@ -3353,6 +3368,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bm.createdAt &&
         a.projectedItem === bm.projectedItem &&
         a.message === bm.message &&
+        a.turnStartedAt === bm.turnStartedAt &&
         a.showAssistantCopyButton === bm.showAssistantCopyButton &&
         a.assistantCopyStreaming === bm.assistantCopyStreaming
       );
@@ -3484,7 +3500,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.forkFoldPhase === bm.forkFoldPhase &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer
+        a.continuesSteer === bm.continuesSteer &&
+        a.turnStartedAt === bm.turnStartedAt
       );
     }
   }

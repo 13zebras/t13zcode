@@ -92,6 +92,7 @@ import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
+import { formatForkMessageTimestamp } from "../../fork/messageTimestamp";
 import { WorkflowOpeningBlock } from "./WorkflowOpeningBlock";
 import { useTallEnoughToFold } from "./useTallEnoughToFold";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
@@ -1377,6 +1378,12 @@ function UserTimelineRow({
         ) : null}
       </div>
       <UserMessageProjectedStatus row={row} />
+      <p className="pe-1 text-muted-foreground text-xs tabular-nums" data-fork-message-time>
+        <T>
+          Started at{" "}
+          <Var>{formatForkMessageTimestamp(row.message.createdAt, ctx.timestampFormat)}</Var>
+        </T>
+      </p>
       {note ? (
         <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
           {footerActions}

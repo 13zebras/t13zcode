@@ -135,6 +135,12 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
         light: "var(--color-muted-foreground)",
       },
       {
+        name: "--fork-turn-start-time",
+        description: '"Started at" beside the time under a reply',
+        dark: "hsl(110 100% 40%)",
+        light: "hsl(110 100% 25%)",
+      },
+      {
         name: "--fork-answer-edge",
         description: "Edge beside the final answer",
         dark: "var(--fork-reply-heading)",

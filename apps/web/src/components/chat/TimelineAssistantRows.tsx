@@ -12,7 +12,7 @@ import {
   agentDelegateWorktrees,
   agentWorkingDirectories,
 } from "@t3tools/client-runtime/workspace-basename-lookup";
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
@@ -126,6 +126,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             className="mt-1.5"
             projectedItem={row.projectedItem}
             message={row.message}
+            turnStartedAt={row.turnStartedAt}
             showCopyButton={row.showAssistantCopyButton}
             copyStreaming={row.assistantCopyStreaming}
             alwaysVisible
@@ -253,6 +254,7 @@ export function AssistantMetaTimelineRow({
         className="mt-0.5"
         projectedItem={row.projectedItem}
         message={row.message}
+        turnStartedAt={row.turnStartedAt}
         showCopyButton={row.showAssistantCopyButton}
         copyStreaming={row.assistantCopyStreaming}
         alwaysVisible
@@ -265,6 +267,7 @@ function AssistantMessageMeta({
   className,
   projectedItem,
   message,
+  turnStartedAt,
   showCopyButton,
   copyStreaming,
   alwaysVisible = false,
@@ -272,6 +275,7 @@ function AssistantMessageMeta({
   className?: string;
   projectedItem?: Extract<TimelineRow, { kind: "message" }>["projectedItem"];
   message: ChatMessage;
+  turnStartedAt?: string | undefined;
   showCopyButton: boolean;
   copyStreaming: boolean;
   alwaysVisible?: boolean;
@@ -308,6 +312,13 @@ function AssistantMessageMeta({
       {!message.streaming && (
         <p className="text-muted-foreground text-xs tabular-nums" data-fork-message-time>
           {formatForkMessageTimestamp(message.updatedAt, ctx.timestampFormat)}
+        </p>
+      )}
+      {!message.streaming && turnStartedAt !== undefined && (
+        <p className="ms-6 text-muted-foreground text-xs tabular-nums" data-fork-turn-start-time>
+          <T>
+            Started at <Var>{formatForkMessageTimestamp(turnStartedAt, ctx.timestampFormat)}</Var>
+          </T>
         </p>
       )}
     </div>

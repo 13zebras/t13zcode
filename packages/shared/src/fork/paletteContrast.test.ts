@@ -34,6 +34,7 @@ const CHECKS: ReadonlyArray<
   ["--fork-reply-code", "canvas", TEXT],
   ["--fork-reply-link", "canvas", TEXT],
   ["--fork-path", "canvas", TEXT],
+  ["--fork-turn-start-time", "canvas", TEXT],
   ["--fork-user-bg", "message", TEXT],
   ["--fork-user-accent", "--fork-user-bg", EDGE],
   ["--fork-automation-bg", "message", TEXT],
