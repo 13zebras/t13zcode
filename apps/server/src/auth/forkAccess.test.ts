@@ -77,13 +77,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork access", (i
         .createPairingLink({ subject: "one-time-token" })
         .pipe(Effect.exit);
       const approvalCode = yield* auth
-        .issuePairingCredential({ access: "auto" }, undefined, loopback)
+        .issuePairingCredential({ access: "auto" }, undefined, undefined, loopback)
         .pipe(Effect.exit);
       const peerLink = yield* auth
-        .issuePairingCredential({ access: "auto", purpose: "peer-link" }, undefined, loopback)
+        .issuePairingCredential(
+          { access: "auto", purpose: "peer-link" },
+          undefined,
+          undefined,
+          loopback,
+        )
         .pipe(Effect.exit);
       const local = yield* auth
-        .issuePairingCredential(undefined, undefined, loopback)
+        .issuePairingCredential(undefined, undefined, undefined, loopback)
         .pipe(Effect.exit);
 
       assert.equal(created(lan), forkPolicy.networkAccess);
