@@ -2377,6 +2377,103 @@ describe("subagent worktree ownership", () => {
   );
 });
 
+describe("worktrees shared by an orchestrator's subagents", () => {
+  it.effect.each([
+    ["all inactive", "removed", "Inactive for 10 days"],
+    ["all settled", "removed", "Settled for 9 days"],
+    ["all settled, shown in another order later", "removed", "Settled for 9 days"],
+    ["one unsettled", "kept", "Not settled"],
+    ["one unsettled, owner archived", "kept", "Not settled"],
+    ["one unsettled, branch merged", "kept", "Not settled"],
+    ["all settled, branch merged", "removed", "Merged into main"],
+    ["one running", "kept", "Thread is running or has pending work"],
+    ["different roots", "kept", "Shared by 3 threads"],
+    ["a sibling deleted", "kept", "Not settled"],
+  ] as const)("%s: %s", ([scenario, outcome, reason]) =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(NOW_MS);
+      const inactive = scenario === "all inactive" || scenario === "different roots";
+      const merged = scenario.endsWith("branch merged") || scenario.endsWith("owner archived");
+      const fixture = yield* cleanupFixture({
+        ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+        worktreeAfterDays: inactive ? 8 : null,
+        worktreeSettledAfterDays: inactive ? null : merged ? 30 : 8,
+        worktreeOnMerge: merged,
+        worktreeUnchanged: merged,
+        worktreeOnDelete: true,
+      });
+      if (scenario.endsWith("branch merged")) {
+        const { command, config, fs, repo, worktree } = fixture;
+        yield* fs.writeFileString(`${worktree}/tracked.txt`, "subagent work\n");
+        yield* command(worktree, ["commit", "-am", "subagent work"]);
+        yield* command(repo, ["merge", "feature"]);
+        const path = yield* Path.Path;
+        yield* fs.writeFileString(
+          path.join(path.dirname(config.stateDir), "merge-branches.json"),
+          JSON.stringify({ [repo]: "main" }),
+        );
+      }
+      const root = shell({ status: "running" });
+      const sibling = (id: string, settledDaysAgo: number) =>
+        shell({
+          id: ThreadId.make(id),
+          branch: "feature",
+          worktreePath: fixture.worktree,
+          status: "completed",
+          latestRunCompletedAt: at(-10 * DAY_MS),
+          settledAt: at(-settledDaysAgo * DAY_MS),
+          lineage: {
+            parentThreadId: root.id,
+            rootThreadId: root.id,
+            relationshipToParent: "subagent",
+          },
+        });
+      const doer = {
+        ...sibling("doer", 10),
+        archivedAt: scenario.endsWith("owner archived") ? at(-DAY_MS) : null,
+      };
+      const reviewer = {
+        ...sibling("reviewer", 9),
+        ...(scenario.startsWith("one unsettled") || scenario === "a sibling deleted"
+          ? { settledAt: null }
+          : {}),
+        ...(scenario === "one running" ? { status: "running" as const } : {}),
+        ...(scenario === "different roots"
+          ? {
+              lineage: {
+                parentThreadId: ThreadId.make("other"),
+                rootThreadId: ThreadId.make("other"),
+                relationshipToParent: "subagent" as const,
+              },
+            }
+          : {}),
+      };
+      const helper = {
+        ...sibling("helper", 10),
+        lineage: { ...doer.lineage, parentThreadId: reviewer.id },
+      };
+      if (scenario === "a sibling deleted") {
+        fixture.setDeletedThreads([{ ...doer, deletedAt: at(-DAY_MS) }]);
+        fixture.setThreads([root, reviewer, helper]);
+      } else {
+        fixture.setThreads([root, reviewer, doer, helper]);
+      }
+      if (scenario.endsWith("another order later"))
+        fixture.setTaskFolders({
+          find: () =>
+            Effect.sync(() => {
+              fixture.setThreads([helper, doer, reviewer, root]);
+              return null;
+            }),
+          remove: () => Effect.succeed({ removed: [], kept: [] }),
+        });
+      const report = yield* fixture.service.runNow;
+      expect(report.entries[0]).toMatchObject({ outcome, reason });
+      expect(yield* fixture.fs.exists(fixture.worktree)).toBe(outcome === "kept");
+    }).pipe(Effect.provide(cleanupTestLayer)),
+  );
+});
+
 describe("deleted thread worktrees", () => {
   const parent = (worktreePath: string) =>
     shell({ branch: "feature", worktreePath, deletedAt: at(-DAY_MS) });

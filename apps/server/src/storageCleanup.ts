@@ -251,33 +251,54 @@ function storageCleanupActivityAt(thread: OrchestrationV2ThreadShell): number {
   );
 }
 
-/** Only a complete subagent or side chat chain within this worktree shares ownership. */
-function worktreeOwner<T extends Pick<OrchestrationV2ThreadShell, "id" | "lineage">>(
-  threads: ReadonlyArray<T>,
-) {
-  if (threads.length === 1) return threads[0];
+type WorktreeMember = Pick<OrchestrationV2ThreadShell, "id" | "lineage">;
+
+/**
+ * The threads every other thread in this worktree descends from through subagents or side chats.
+ * Several own it together only when all are subagents of one root, as when an orchestrator in
+ * another folder gives a doer and its reviewers one worktree. Empty when nobody owns it.
+ */
+function worktreeOwners<T extends WorktreeMember>(threads: ReadonlyArray<T>): ReadonlyArray<T> {
+  if (threads.length === 1) return threads;
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
-  const tops = threads.filter((thread) => !byId.has(thread.lineage.parentThreadId!));
-  if (tops.length !== 1) return undefined;
-  const owner = tops[0]!;
+  // Sorted, so a recheck that reads the threads in another order finds the same first owner.
+  const tops = threads
+    .filter((thread) => !byId.has(thread.lineage.parentThreadId!))
+    .toSorted((a, b) => (a.id < b.id ? -1 : 1));
+  const rootThreadId = tops[0]?.lineage.rootThreadId;
+  if (
+    tops.length !== 1 &&
+    !tops.every(
+      ({ lineage }) =>
+        lineage.relationshipToParent === "subagent" && lineage.rootThreadId === rootThreadId,
+    )
+  )
+    return [];
+  const topIds = new Set(tops.map((thread) => thread.id));
   for (const thread of threads) {
     let current = thread;
     const seen = new Set<string>();
-    while (current.id !== owner.id) {
+    while (!topIds.has(current.id)) {
       if (
         seen.has(current.id) ||
         (current.lineage.relationshipToParent !== "subagent" &&
           current.lineage.sideChat !== true) ||
-        current.lineage.rootThreadId !== owner.lineage.rootThreadId
+        current.lineage.rootThreadId !== rootThreadId
       )
-        return undefined;
+        return [];
       seen.add(current.id);
       const parent = byId.get(current.lineage.parentThreadId!);
-      if (parent === undefined) return undefined;
+      if (parent === undefined) return [];
       current = parent;
     }
   }
-  return owner;
+  return tops;
+}
+
+/** Deleting one of several owners must not remove the worktree the others still use. */
+function worktreeSoleOwner<T extends WorktreeMember>(threads: ReadonlyArray<T>) {
+  const owners = worktreeOwners(threads);
+  return owners.length === 1 ? owners[0] : undefined;
 }
 
 function worktreeSettlementChain(
@@ -308,6 +329,29 @@ function worktreeSettlementChain(
     current = parent;
   }
   return chain;
+}
+
+/** A worktree is settled once every owner is, as of the last one; ancestors are those settled through. */
+function worktreeSettlement(
+  owners: ReadonlyArray<OrchestrationV2ThreadShell>,
+  ...context: [
+    byId: ReadonlyMap<ThreadId, OrchestrationV2ThreadShell>,
+    now: number,
+    settings: LimitRecoverySettings,
+  ]
+) {
+  const chains = owners.map((owner) => worktreeSettlementChain(owner, ...context));
+  let settledThread: OrchestrationV2ThreadShell | undefined;
+  for (const chain of chains) {
+    const settled = chain.at(-1);
+    if (settled === undefined) return { settledThread: undefined, ancestors: [] };
+    if (
+      settledThread === undefined ||
+      DateTime.toEpochMillis(settled.settledAt!) > DateTime.toEpochMillis(settledThread.settledAt!)
+    )
+      settledThread = settled;
+  }
+  return { settledThread, ancestors: [...new Set(chains.flatMap((chain) => chain.slice(1)))] };
 }
 
 /** Squash/rebase merges require the merged PR to name this exact head commit. */
@@ -1745,9 +1789,9 @@ const make = Effect.gen(function* () {
             ?.find(
               (deleted) =>
                 resolveWorktreeCleanup(serverSettings, deleted.projectId).worktreeOnDelete &&
-                worktreeOwner([deleted, ...group]) === deleted,
+                worktreeSoleOwner([deleted, ...group]) === deleted,
             ) ??
-          worktreeOwner(group) ??
+          worktreeOwners(group)[0] ??
           group[0]!,
       ),
       ...deletedThreads.filter((_thread, index) => !groups.has(deletedKeys[index]!)),
@@ -1768,10 +1812,16 @@ const make = Effect.gen(function* () {
         pathKey(path.dirname(worktreeKey)) === pathKey(scratchRoot);
       const activityAt = Math.max(...group.map(storageCleanupActivityAt));
       const deleted = "workspaceRoot" in thread;
-      const settlementChain = deleted
-        ? []
-        : worktreeSettlementChain(thread, threadsById, now, serverSettings);
-      const settledThread = settlementChain.at(-1);
+      const owners = deleted ? [] : worktreeOwners(group);
+      const { settledThread, ancestors: settlementAncestors } = worktreeSettlement(
+        owners,
+        threadsById,
+        now,
+        serverSettings,
+      );
+      // One of several owners can merge its work while the orchestrator still needs the others.
+      const mergeApplies =
+        settings.worktreeOnMerge && (owners.length <= 1 || settledThread !== undefined);
       const members = deleted ? [thread, ...group] : group;
       const project = deleted
         ? { workspaceRoot: thread.workspaceRoot }
@@ -1820,7 +1870,7 @@ const make = Effect.gen(function* () {
         if (!exists) return;
         if (deleted && !settings.worktreeOnDelete) return keep("no rules apply");
         const elsewhere = yield* threadsElsewhereInFolder(liveKeys);
-        if (elsewhere > 0 || (members.length > 1 && worktreeOwner(members) === undefined))
+        if (elsewhere > 0 || (members.length > 1 && worktreeOwners(members).length === 0))
           return keep(`shared by ${members.length + elsewhere} threads`);
         if (project === undefined) return keep("project is unavailable");
         if (!group.every((member) => storageCleanupThreadIdle(member, now, serverSettings)))
@@ -1832,7 +1882,7 @@ const make = Effect.gen(function* () {
         if (members.some((member) => pendingSettleScripts.has(member.id)))
           return keep(waitForStop("settle script is queued"));
         if (
-          [...group, ...settlementChain.slice(1)].some(
+          [...group, ...settlementAncestors].some(
             (member) =>
               member.settledAt !== null &&
               now - Math.max(DateTime.toEpochMillis(member.updatedAt), activityAt) <
@@ -1855,7 +1905,9 @@ const make = Effect.gen(function* () {
           settledFor >= settings.worktreeSettledAfterDays * DAY_MS;
         // A worktree is unchanged before its first commit, so only finished threads qualify.
         const unchangedApplies =
-          settings.worktreeUnchanged && (settledThread !== undefined || thread.archivedAt !== null);
+          settings.worktreeUnchanged &&
+          (settledThread !== undefined ||
+            (owners.length > 0 && owners.every((owner) => owner.archivedAt !== null)));
         let eligible = deleted || old || settled;
         let removalReason = deleted
           ? "thread was deleted"
@@ -1884,7 +1936,7 @@ const make = Effect.gen(function* () {
               : "no rules apply",
           );
         // Only Git-based rules can make a not-yet-due worktree eligible, so skip Git otherwise.
-        if (!eligible && !unchangedApplies && !settings.worktreeOnMerge) return keep(notDueReason);
+        if (!eligible && !unchangedApplies && !mergeApplies) return keep(notDueReason);
         // Re-read this path's threads and sessions so new activity cancels removal. Screening before
         // the lease reuses the sweep's snapshot; the check under the lease reads everything again.
         const blockedSinceCheck = Effect.fnUntraced(function* (fresh: boolean) {
@@ -1938,7 +1990,10 @@ const make = Effect.gen(function* () {
             const latestKeys = yield* Effect.forEach(latestGroup, (shell) =>
               shell.worktreePath === null ? Effect.succeed(null) : canonical(shell.worktreePath),
             );
-            const latestOwner = worktreeOwner(deleted ? [thread, ...latestGroup] : latestGroup);
+            const latestOwners = deleted ? [] : worktreeOwners(latestGroup);
+            const latestOwner = deleted
+              ? worktreeSoleOwner([thread, ...latestGroup])
+              : latestOwners[0];
             if (
               latestGroup.length !== group.length ||
               latestOwner?.id !== thread.id ||
@@ -1958,14 +2013,14 @@ const make = Effect.gen(function* () {
               })
             )
               return waitForStop("thread activity or shared worktree changed since check");
-            if (settlementChain.length > 1) {
+            if (settlementAncestors.length > 0) {
               const ancestors = yield* Effect.forEach(
-                settlementChain.slice(1),
+                settlementAncestors,
                 (ancestor) => projections.getThreadShell(ancestor.id),
                 { concurrency: 8 },
               );
-              const latestSettlement = worktreeSettlementChain(
-                latestGroup.find((shell) => shell.id === thread.id)!,
+              const { settledThread: latestSettlement } = worktreeSettlement(
+                latestOwners,
                 new Map(
                   [...latestGroup, ...ancestors.filter((ancestor) => ancestor !== null)].map(
                     (ancestor) => [ancestor.id, ancestor],
@@ -1973,7 +2028,7 @@ const make = Effect.gen(function* () {
                 ),
                 now,
                 serverSettings,
-              ).at(-1);
+              );
               if (
                 latestSettlement?.id !== settledThread?.id ||
                 !Equal.equals(latestSettlement?.settledAt, settledThread?.settledAt) ||
@@ -2152,7 +2207,7 @@ const make = Effect.gen(function* () {
         const changed = yield* branchChanged(worktreePath, thread.branch);
         if (changed === "unborn") return keep("branch ref is missing");
         // Only the merge rule can show that a detached commit on no branch survives removal.
-        const detached = changed === "detached" && !eligible && settings.worktreeOnMerge;
+        const detached = changed === "detached" && !eligible && mergeApplies;
         const keepChanged = Effect.gen(function* () {
           // A deleted owner cannot follow, so its remaining subagents stay on its branch.
           if (!deleted) yield* followBranch(worktreePath);
@@ -2165,7 +2220,7 @@ const make = Effect.gen(function* () {
         const forkMergeBranch = forkMergeBranches.get(path.resolve(project.workspaceRoot));
         if (
           !eligible &&
-          settings.worktreeOnMerge &&
+          mergeApplies &&
           thread.branch !== null &&
           forkMergeBranch !== undefined &&
           (yield* ForkMergeBranches.mergedIntoBranch({
@@ -2298,12 +2353,7 @@ const make = Effect.gen(function* () {
               integrated: false,
             });
             if (eligible) removalReason = "pull request was merged";
-          } else if (
-            !eligible &&
-            remote !== null &&
-            settings.worktreeOnMerge &&
-            thread.branch !== null
-          ) {
+          } else if (!eligible && remote !== null && mergeApplies && thread.branch !== null) {
             const pullRequest = yield* gitManager.branchPullRequest(
               { cwd: worktreePath, branch: thread.branch },
               { refresh: true, retryFailure: trigger === "manual", includeHeadRepository: true },
