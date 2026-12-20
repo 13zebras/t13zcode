@@ -69,6 +69,7 @@ describe("withForkFeatureSettings", () => {
       simlockDeviceHostsEnabled: true,
       workflowsEnabled: false,
       reviewGuidesEnabled: false,
+      agentFeedback: { mode: "on-request" },
       other: "kept",
     };
     expect(withForkFeatureSettings(stored)).toEqual({
@@ -79,6 +80,7 @@ describe("withForkFeatureSettings", () => {
       simlockDeviceHostsEnabled: forkPolicy.devices,
       workflowsEnabled: false,
       reviewGuidesEnabled: false,
+      agentFeedback: { mode: forkPolicy.productAnalytics ? "on-request" : "off" },
       other: "kept",
     });
   });
@@ -92,6 +94,7 @@ describe("withForkFeatureSettings", () => {
       simlockDeviceHostsEnabled: false,
       workflowsEnabled: false,
       reviewGuidesEnabled: false,
+      agentFeedback: { mode: "off" },
     };
     expect(withForkFeatureSettings(off)).toBe(off);
   });
@@ -149,6 +152,7 @@ describe("fork product areas", () => {
       simlockDeviceHostsEnabled: false,
       workflowsEnabled: true,
       reviewGuidesEnabled: true,
+      agentFeedback: { mode: "off" },
     };
     expect(withForkFeatureSettings(stored)).toMatchObject({
       workflowsEnabled: forkPolicy.workflows,

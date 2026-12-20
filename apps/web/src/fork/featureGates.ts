@@ -21,6 +21,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
     ],
   ],
   [forkPolicy.mobileApp, ["mobile-app"]],
+  [forkPolicy.productAnalytics, ["agent-feedback"]],
   [forkPolicy.tailscaleServe, ["tailscale-https"]],
   [forkPolicy.guestLinks, ["guest-links"]],
   [forkPolicy.remoteEnvironments, ["linked-environments"]],

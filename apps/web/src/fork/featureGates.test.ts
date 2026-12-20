@@ -31,6 +31,7 @@ describe("fork feature gates", () => {
     expect(forkShowsSetting("update-track")).toBe(forkPolicy.updateTrackSwitch);
     expect(forkShowsSetting("mobile-app")).toBe(forkPolicy.mobileApp);
     expect(forkShowsSetting("mcp-url")).toBe(forkPolicy.mcpForOtherApps);
+    expect(forkShowsSetting("agent-feedback")).toBe(forkPolicy.productAnalytics);
     expect(forkShowsSetting("theme")).toBe(true);
     expect(forkShowsSetting(undefined)).toBe(true);
   });

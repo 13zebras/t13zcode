@@ -9,6 +9,7 @@ interface FeatureSettings {
   readonly simlockDeviceHostsEnabled: boolean;
   readonly workflowsEnabled: boolean;
   readonly reviewGuidesEnabled: boolean;
+  readonly agentFeedback: { readonly mode: string };
 }
 
 /**
@@ -24,6 +25,11 @@ export function withForkFeatureSettings<T extends FeatureSettings>(settings: T):
     simlockDeviceHostsEnabled: forkPolicy.devices && settings.simlockDeviceHostsEnabled,
     workflowsEnabled: forkPolicy.workflows && settings.workflowsEnabled,
     reviewGuidesEnabled: forkPolicy.pullRequestPages && settings.reviewGuidesEnabled,
+    // With analytics off a report is sent nowhere, so agents are not asked to file one.
+    agentFeedback:
+      forkPolicy.productAnalytics || settings.agentFeedback.mode === "off"
+        ? settings.agentFeedback
+        : { ...settings.agentFeedback, mode: "off" as const },
   };
   return Object.entries(clamped).every(
     ([key, value]) => settings[key as keyof FeatureSettings] === value,

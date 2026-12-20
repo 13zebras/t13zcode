@@ -13,6 +13,7 @@ vi.mock("@t3tools/shared/fork/policy", async (load) =>
     "pullRequestPages",
     "remoteEnvironments",
     "workflows",
+    "productAnalytics",
   ),
 );
 
@@ -38,6 +39,7 @@ const REMOVED = [
   "t3_thread_handoff",
   "t3_thread_import",
   "t3_workflow",
+  "t3_feedback",
 ];
 
 const KEPT = [

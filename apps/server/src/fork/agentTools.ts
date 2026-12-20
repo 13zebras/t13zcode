@@ -37,6 +37,7 @@ const SWITCHED_AGENT_TOOLS: ReadonlyArray<
     ],
   ],
   ["workflows", ["t3_workflow"]],
+  ["productAnalytics", ["t3_feedback"]],
 ];
 
 const removedAgentTools: ReadonlySet<string> = new Set(
