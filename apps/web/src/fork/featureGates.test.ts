@@ -93,6 +93,10 @@ describe("fork feature gates", () => {
     // Both entry points, the reply's button and "Read from here", go through the gate.
     expect(readAloudButtonSource).toContain("forkReadsAloud(settings.provider)");
     expect(messagesTimelineSource).toContain("forkReadsAloud(readAloudSettings.provider)");
+    // The offsets the rows speak from follow the same gate.
+    expect(messagesTimelineSource).toContain(
+      "readAloudEnabled: forkReadsAloud(readAloudSettings.provider)",
+    );
   });
 
   it("keeps the browser preview, which shares the right panel with devices", () => {
