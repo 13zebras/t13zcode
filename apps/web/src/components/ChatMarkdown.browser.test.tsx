@@ -14,6 +14,7 @@ import { filesystemEnvironment } from "../state/filesystem";
 import { hostRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
+import { ExternalMediaAllowedContext } from "../fork/ExternalMediaGate";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
 
@@ -978,8 +979,14 @@ describe("ChatMarkdown media previews", () => {
     const stopLoadError = (event: Event) => event.stopPropagation();
     document.addEventListener("error", stopLoadError, true);
     onTestFinished(() => document.removeEventListener("error", stopLoadError, true));
-    await using screen = await renderText(
-      "![](https://example.com/My%20Song.mp3?v=1)\n\n![](https://example.com/bad%E0%A4%A.mp3)",
+    // Remote audio is held behind ExternalMediaGate by default; open the gate for this decoding test.
+    await using screen = await render(
+      <ExternalMediaAllowedContext value>
+        <ChatMarkdown
+          cwd="/tmp/project"
+          text="![](https://example.com/My%20Song.mp3?v=1)\n\n![](https://example.com/bad%E0%A4%A.mp3)"
+        />
+      </ExternalMediaAllowedContext>,
     );
 
     await vi.waitFor(() => {

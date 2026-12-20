@@ -288,7 +288,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/settings/AcpRegistryIcon.tsx`: ACP agent icons use the bundled icon instead of the registry CDN, behind `forkPolicy.externalIcons` (13Z-870)
 - `packages/shared/src/favicon.test.ts`: Mocks `forkPolicy.externalIcons` on so upstream's tests still cover external icons switched on (13Z-870)
 - `apps/web/src/components/settings/AddProviderInstanceDialog.environment.browser.test.tsx`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-877)
-- `apps/web/src/components/ChatMarkdown.browser.test.tsx`: Test reads identity or policy instead of upstream literals (13Z-870)
+- `apps/web/src/components/ChatMarkdown.browser.test.tsx`: Test reads identity or policy instead of upstream literals; remote audio filename test wraps `ChatMarkdown` in `ExternalMediaAllowedContext` so it renders past `ExternalMediaGate` (13Z-870)
 - `apps/web/src/components/settings/TypographySettings.tsx`: Region font rows from `fork/RegionFontRows.tsx` (given the row component and Interface typeface as props); Separate fonts description names the regions (13Z-882, 13Z-883)
 - `apps/web/src/appInit.tsx`: Applies region fonts via `createRegionFontApplier` (`fork/regionFontVariables.ts`) and the stream colours gate via `applyStreamColorsGate` (`fork/streamColors.ts`); starts `startForkColorFile` (`fork/colorFile.ts`); `followNotificationSoundVolume` (`fork/notificationSound.ts`) (13Z-883, 13Z-891, 13Z-912)
 - `packages/contracts/src/rpc.ts`: Adds the colour file stream `ForkSubscribeColorFileRpc` from `fork/colorFile.ts` to `WsRpcGroup`, and re-exports that file (13Z-891)
