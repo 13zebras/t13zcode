@@ -7,6 +7,7 @@
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
 
@@ -955,6 +956,63 @@ export function land(repo: string, { branch, tip, commit, tag }: Reviewed): Land
   };
 }
 
+function realTmpDir(env: NodeJS.ProcessEnv = process.env): string {
+  const raw = env.TMPDIR || NodeOS.tmpdir();
+  try {
+    return NodeFS.realpathSync(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function vpEnv(repo: string, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const bin = NodePath.join(repo, "node_modules", ".bin");
+  const currentPath = env.PATH ?? "";
+  return {
+    ...env,
+    TMPDIR: realTmpDir(env),
+    PATH: currentPath ? `${bin}${NodePath.delimiter}${currentPath}` : bin,
+  };
+}
+
+function runTool(
+  command: string,
+  args: ReadonlyArray<string>,
+  options: { readonly cwd: string; readonly env: NodeJS.ProcessEnv; readonly log?: string },
+): number {
+  if (options.log) {
+    NodeFS.mkdirSync(NodePath.dirname(options.log), { recursive: true });
+    const fd = NodeFS.openSync(options.log, "w");
+    try {
+      const result = NodeChildProcess.spawnSync(command, [...args], {
+        cwd: options.cwd,
+        env: options.env,
+        stdio: ["ignore", fd, fd],
+      });
+      if (result.error) throw result.error;
+      return result.status ?? 1;
+    } finally {
+      NodeFS.closeSync(fd);
+    }
+  }
+  const result = NodeChildProcess.spawnSync(command, [...args], {
+    cwd: options.cwd,
+    env: options.env,
+    stdio: "inherit",
+  });
+  if (result.error) throw result.error;
+  return result.status ?? 1;
+}
+
+function resolvePackageDir(repo: string, pkg: string): string {
+  const realRepo = NodeFS.realpathSync(repo);
+  const target = NodePath.resolve(realRepo, pkg);
+  if (target !== realRepo && !target.startsWith(`${realRepo}${NodePath.sep}`)) {
+    throw new Error(`--pkg must stay inside the repository: ${pkg}`);
+  }
+  return target;
+}
+
 function main(argv: ReadonlyArray<string>): number {
   const { values, positionals } = NodeUtil.parseArgs({
     args: [...argv],
@@ -973,6 +1031,9 @@ function main(argv: ReadonlyArray<string>): number {
       tip: { type: "string" },
       commit: { type: "string" },
       tag: { type: "string" },
+      log: { type: "string" },
+      pkg: { type: "string" },
+      "message-file": { type: "string" },
     },
   });
   const repo = gitIn(values.repo ?? process.cwd())
@@ -1051,8 +1112,67 @@ function main(argv: ReadonlyArray<string>): number {
       });
       return result.status === "landed" ? EXIT.ok : EXIT.stop;
     }
+    case "check-changed": {
+      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
+      return runTool(vp, ["run", "check:changed", "--timeout", "6000"], {
+        cwd: repo,
+        env: vpEnv(repo),
+        ...(values.log ? { log: values.log } : {}),
+      });
+    }
+    case "browser-tests": {
+      const files = positionals.slice(1);
+      if (files.length === 0)
+        throw new Error("browser-tests needs one or more test file paths relative to apps/web");
+      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
+      return runTool(vp, ["test", "run", ...files], {
+        cwd: NodePath.join(repo, "apps", "web"),
+        env: vpEnv(repo),
+        ...(values.log ? { log: values.log } : {}),
+      });
+    }
+    case "test-file": {
+      const files = positionals.slice(1);
+      if (files.length === 0) throw new Error("test-file needs one or more test file paths");
+      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
+      return runTool(vp, ["test", "run", ...files], {
+        cwd: resolvePackageDir(repo, values.pkg ?? "."),
+        env: vpEnv(repo),
+        ...(values.log ? { log: values.log } : {}),
+      });
+    }
+    case "vp-check": {
+      const paths = positionals.slice(1);
+      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
+      return runTool(vp, ["run", "check", ...paths], {
+        cwd: repo,
+        env: vpEnv(repo),
+        ...(values.log ? { log: values.log } : {}),
+      });
+    }
+    case "playwright-install": {
+      const playwright = NodePath.join(repo, "apps", "web", "node_modules", ".bin", "playwright");
+      return runTool(playwright, ["install", "chromium"], {
+        cwd: NodePath.join(repo, "apps", "web"),
+        env: vpEnv(repo),
+        ...(values.log ? { log: values.log } : {}),
+      });
+    }
+    case "commit": {
+      const messageFile = values["message-file"];
+      if (!messageFile) throw new Error("commit needs --message-file");
+      const env = { ...vpEnv(repo), NODE_ENV: "production" };
+      const files = positionals.slice(1);
+      if (files.length > 0) {
+        const staged = runTool("git", ["-C", repo, "add", "--", ...files], { cwd: repo, env });
+        if (staged !== 0) return staged;
+      }
+      return runTool("git", ["-C", repo, "commit", "-F", messageFile], { cwd: repo, env });
+    }
     default:
-      throw new Error("Usage: merge-upstream.ts preflight|catalogs|report|land [--json]");
+      throw new Error(
+        "Usage: merge-upstream.ts preflight|catalogs|report|land|check-changed|browser-tests|test-file|vp-check|playwright-install|commit [--json]",
+      );
   }
 }
 

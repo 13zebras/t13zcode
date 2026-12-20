@@ -361,10 +361,8 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
     const realCommonGitDir = yield* realPathOrResolved(fs, path, topology.commonGitDir);
     const realGitDir = yield* realPathOrResolved(fs, path, topology.gitDir);
 
-    // Worktrees (and subdirectory cwds) keep their git metadata outside the session workspace.
-    if (topology.isWorktree || !isCoveredByWorkspace(realCommonGitDir)) {
-      yield* addPathVariants(writePaths, topology.commonGitDir);
-    }
+    // Seatbelt blocks writes inside `.git` even in the main checkout unless allowed explicitly.
+    yield* addPathVariants(writePaths, topology.commonGitDir);
     if (
       !isWithinDirectory(path, realGitDir, realCommonGitDir) &&
       !isCoveredByWorkspace(realGitDir)

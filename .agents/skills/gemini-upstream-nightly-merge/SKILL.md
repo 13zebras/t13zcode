@@ -20,13 +20,13 @@ The owner's second rule: **hidden code gets no testing time.** Hidden code is a 
 - Never start the desktop app, an Electron binary, a dev server, Metro or any window. The owner forbade test launches after one put a keychain dialog on their screen.
 - Never write to `~/.t3`, `~/.t13z` or `~/Library/Application Support/t3code*` / `t13zcode*`, and never start a server against them. Never touch `~/.claude`, `~/.codex`, `~/.gemini` or any config file in the owner's home folder.
 - Never kill a process you did not start. Never set `VITE_HTTP_URL` or `VITE_WS_URL`.
-- Write each command cleanly and consistently. Your working directory is the main checkout (step 0 checks this), so standalone commands need no `cd`; a `cd` elsewhere does not carry to the next call anyway. Delete a branch with plain `git branch -d <branch>`, alone in its command and without `-C`: only that form is allowlisted outside the sandbox.
-- **Antigravity sandbox differences:** Antigravity's `run_command` tool has no `allowed_domains` parameter, and its standard sandbox blocks network access, loopback TCP (`127.0.0.1`), `~/Library/Preferences/astro`, and writes under `.git/` (`.git/FETCH_HEAD`, `.git/index.lock`, `.git/objects` temp directories). Run these **outside the sandbox** (`BypassSandbox: true`):
+- Write each command exactly in the clean single-command form shown below — **no `cd &&`, no `$(...)`, no `$VAR`, no pipes, no redirects, and no `ENV=val` prefixes**. Antigravity's `permissions.allow` matches commands by prefix, and shell chaining or substitutions disable prefix matching and trigger manual approval prompts. Delete a branch with plain `git branch -d <branch>`, alone in its command and without `-C`.
+- **Antigravity sandbox differences:** Antigravity's `run_command` tool has no `allowed_domains` parameter, and its standard sandbox blocks network access, loopback TCP (`127.0.0.1`), `~/Library/Preferences/astro`, and writes under `.git/` unless explicitly allowed. Run these **outside the sandbox** (`BypassSandbox: true`):
   - Step 1: `node scripts/fork/merge-upstream.ts preflight --json`
-  - Step 2: `git switch`, `git merge`, `git add`, `NODE_ENV=production git commit` (when the doer's sandbox blocks `.git/index.lock`), and `./node_modules/.bin/vp i`
-  - Step 3: `vp run check:changed`, the web browser tests, the Playwright browser install, loopback-HTTP server tests blocked in the doer's sandbox (`pair.fork.test.ts`, `McpHttpServer.fork.test.ts`, `http.test.ts`), a test file run alone, `vp run check <paths>`, `git switch`, and committing `scripts/fork/known-test-failures.md` or the doer's fix edits
-  - Step 4: `git show --remerge-diff <merge commit>` if you inspect it yourself (the reviewer uses `git show --cc` as its sandbox fallback)
-  - Step 5: `git switch main`, `node scripts/fork/merge-upstream.ts land …`, `./node_modules/.bin/vp i`, `git -C /Users/tom/coding/t13zcode push origin main`, `gh workflow disable`, `gh run list`, `gh run cancel`, `nightlyBuild.ts`, and `git branch -d <branch>`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
+  - Step 2: `git -C /Users/tom/coding/t13zcode switch -c <branch>`, `git -C /Users/tom/coding/t13zcode merge --no-ff --no-commit <commit>`, `./node_modules/.bin/vp i`, and `node scripts/fork/merge-upstream.ts commit --message-file <path> -- <files...>`
+  - Step 3: `node scripts/fork/merge-upstream.ts check-changed --log <path>`, `node scripts/fork/merge-upstream.ts browser-tests --log <path> -- <files...>`, `node scripts/fork/merge-upstream.ts playwright-install`, `node scripts/fork/merge-upstream.ts test-file --pkg <pkg> -- <files...>`, `node scripts/fork/merge-upstream.ts vp-check -- <paths...>`, `git -C /Users/tom/coding/t13zcode switch …`, and `node scripts/fork/merge-upstream.ts commit …`
+  - Step 4: `git -C /Users/tom/coding/t13zcode show --remerge-diff <merge commit>` if you inspect it yourself (the reviewer uses `git show --cc` as its sandbox fallback)
+  - Step 5: `git -C /Users/tom/coding/t13zcode switch main`, `node scripts/fork/merge-upstream.ts land …`, `./node_modules/.bin/vp i`, `git -C /Users/tom/coding/t13zcode push origin main`, `gh workflow disable`, `gh run list`, `gh run cancel`, `node /Users/tom/coding/t13zcode/scripts/fork/nightlyBuild.ts --repo /Users/tom/coding/t13zcode`, and `git branch -d <branch>`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When another command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", "Could not resolve host", `EPERM`), run the same command again outside the sandbox (`BypassSandbox: true`). Run nothing outside the sandbox that this skill does not name.
 - Save command output and commit message files you need to read later in your scratchpad directory (`<appDataDir>/brain/<conversation-id>/scratch/`), by absolute path, never in `/tmp/claude-*`: a command outside the sandbox sees a different `$TMPDIR`, so never pass a `$TMPDIR` path between a sandboxed and an unsandboxed command.
 - `vp` is not on `PATH`: it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`. `export` does not carry to the next command call, so each command below is one line that sets what it needs.
@@ -93,7 +93,13 @@ Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you (or
   ./node_modules/.bin/vp i
   ```
 
-  If the doer reported that `.git/index.lock` blocked `git add` in its sandbox (normal for Antigravity's standard sandbox), stage its resolved/updated files outside the sandbox and make the merge commit yourself right after `vp i`, using `NODE_ENV=production git -C /Users/tom/coding/t13zcode commit -F <scratchpad>/merge-commit-msg.txt` with the exact title (`merge(fork): upstream nightly <tag>`), the doer's conflict resolution lines, and the two trailer lines (`Model: <doer model name> (<doer model>)` and `Upstream-Nightly: <tag>`). Verify `git -C /Users/tom/coding/t13zcode log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD` prints `<tag>`.
+  If the doer reported that `.git/index.lock` blocked `git add` in its sandbox (normal when `.git` is read-only inside the sandbox), write the commit message to `<scratchpad>/merge-commit-msg.txt` and commit outside the sandbox right after `vp i` using:
+
+  ```sh
+  node scripts/fork/merge-upstream.ts commit --message-file <scratchpad>/merge-commit-msg.txt -- <resolved files>
+  ```
+
+  Include the exact title (`merge(fork): upstream nightly <tag>`), the doer's conflict resolution lines, and the two trailer lines (`Model: <doer model name> (<doer model>)` and `Upstream-Nightly: <tag>`). Verify `git -C /Users/tom/coding/t13zcode log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD` prints `<tag>`.
 
   Then `t3_thread_send` to the doer's thread:
   - If you already made the merge commit: "Install done. I staged your resolved files and made the merge commit `<sha>` outside the sandbox with hooks and the `Upstream-Nightly: <tag>` trailer. Continue with phase 2 starting at step 3."
@@ -101,7 +107,7 @@ Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you (or
     Keep the returned `taskId`.
 
 - **Phase 2 report**:
-  - If the doer left verified follow-up edits on disk with commit messages/file lists because `.git/index.lock` was blocked in its sandbox, stage and commit each listed commit yourself outside the sandbox with `NODE_ENV=production git -C /Users/tom/coding/t13zcode commit -F <scratchpad>/<msg>.txt` (never `--no-verify`).
+  - If the doer left verified follow-up edits on disk with commit messages/file lists because `.git/index.lock` was blocked in its sandbox, write each commit message to `<scratchpad>/<msg>.txt` and commit outside the sandbox (never `--no-verify`) with `node scripts/fork/merge-upstream.ts commit --message-file <scratchpad>/<msg>.txt -- <files...>`.
   - Note the merge commit and verify the trailer:
 
     ```sh
@@ -122,19 +128,19 @@ Any other ending gets an answer and the doer carries on, through `t3_thread_send
 `git -C /Users/tom/coding/t13zcode branch --show-current` must print `<branch>`. Each line is one command call; `<scratchpad>` is your scratchpad directory's absolute path. The first and third run outside the sandbox (`BypassSandbox: true`, `WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 1800`). Call `t3_background_wait` with their task ids and end your turn; read the files when you are woken (and clear `t3_background_wait` with `waiting: false` once both finish). Run the first and third at the same time.
 
 ```sh
-cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check:changed --timeout 6000 > <scratchpad>/check.txt 2>&1
+node scripts/fork/merge-upstream.ts check-changed --log <scratchpad>/check.txt
 node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
-cd /Users/tom/coding/t13zcode/apps/web && printf '%s\n' <every path under "Browser tests to run"> | TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" xargs ../../node_modules/.bin/vp test run > <scratchpad>/browser.txt 2>&1
+node scripts/fork/merge-upstream.ts browser-tests --log <scratchpad>/browser.txt -- <every path under "Browser tests to run">
 ```
 
-`TMPDIR` must be its real path, or three UsageService tests fail on macOS. The report prints browser test paths relative to `apps/web`, which is where the third line runs; skip that line when the report lists none. zsh does not split a variable into words, so pass the paths through `printf` and `xargs` as shown, typed into the command, not read from a file.
+`merge-upstream.ts` sets real `TMPDIR` (needed so three UsageService tests pass on macOS) and prepends `node_modules/.bin` to `PATH` automatically, avoiding shell chains and redirects that break Antigravity's prefix allowlist. The report prints browser test paths relative to `apps/web`; skip the third line when the report lists none.
 
-Also verify outside the sandbox any non-hidden loopback-HTTP server test that the doer reported as blocked by `connect EPERM 127.0.0.1` in its sandbox (such as `apps/server/src/cli/pair.fork.test.ts`, `apps/server/src/mcp/McpHttpServer.fork.test.ts`, `apps/server/src/auth/http.test.ts`) if `check:changed` did not already run it.
+Also verify outside the sandbox any non-hidden loopback-HTTP server test that the doer reported as blocked by `connect EPERM 127.0.0.1` in its sandbox (such as `apps/server/src/cli/pair.fork.test.ts`, `apps/server/src/mcp/McpHttpServer.fork.test.ts`, `apps/server/src/auth/http.test.ts`) if `check:changed` did not already run it, using `node scripts/fork/merge-upstream.ts test-file --pkg apps/server -- <files...>`.
 
 When upstream moves to a newer Playwright, the browser tests fail before any test runs, with `Executable doesn't exist at .../ms-playwright/...` and "Please run the following command to download new browsers". Install the browser that the branch's Playwright needs, outside the sandbox, then run the third line again:
 
 ```sh
-cd /Users/tom/coding/t13zcode/apps/web && ./node_modules/.bin/playwright install chromium
+node scripts/fork/merge-upstream.ts playwright-install
 ```
 
 If the install fails, run it once more. If it fails again, the browser tests did not run: say so plainly in the final message, under checks, quoting the error, and carry on. Never skip the browser tests for any other reason.
@@ -142,13 +148,13 @@ If the install fails, run it once more. If it fails again, the browser tests did
 Compare every failing test with `scripts/fork/known-test-failures.md` and leave the ones it lists. A failing test in hidden code (see the owner's second rule above) gets a `Hidden` row on the branch, committed with the hooks (outside the sandbox), and nothing more: do not run it alone or on `main`. Sort each other failing file by running it alone, outside the sandbox, first on the branch, then on `main`:
 
 ```sh
-cd /Users/tom/coding/t13zcode/<package folder> && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" ../../node_modules/.bin/vp test run <test file, relative to the package folder>
+node scripts/fork/merge-upstream.ts test-file --pkg <package folder> -- <test file, relative to the package folder>
 git -C /Users/tom/coding/t13zcode switch main
-cd /Users/tom/coding/t13zcode/<package folder> && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" ../../node_modules/.bin/vp test run <test file, relative to the package folder>
+node scripts/fork/merge-upstream.ts test-file --pkg <package folder> -- <test file, relative to the package folder>
 git -C /Users/tom/coding/t13zcode switch <branch>
 ```
 
-Switch only while no doer or reviewer is working, and always switch back (outside the sandbox). The checkout must have no uncommitted files before switching; commit any doer edits first. `node_modules` stays the branch's during the run on `main`: when the lockfile changed and a failure looks like a dependency's, say so. The package folder is the one that holds the file, such as `apps/server` for `|t3| src/serverSettings.test.ts`. For a `|root|` file, run from the checkout's root with `./node_modules/.bin/vp` and `PATH="$PWD/node_modules/.bin:$PATH"`.
+Switch only while no doer or reviewer is working, and always switch back (outside the sandbox). The checkout must have no uncommitted files before switching; commit any doer edits first. `node_modules` stays the branch's during the run on `main`: when the lockfile changed and a failure looks like a dependency's, say so. The package folder is the one that holds the file, such as `apps/server` for `|t3| src/serverSettings.test.ts`, or `.` for a `|root|` file.
 
 - **Passes alone** (it timed out or raced inside the full run): not the merge's. Name it in the final message, under checks.
 - **Fails alone, and fails on `main` too** (or is a brand-new upstream test that fails only due to macOS OS constraints such as case-insensitive filesystem or `PATH_MAX` `ENAMETOOLONG`): not the merge's either. On the branch, add a row for each such test to `scripts/fork/known-test-failures.md` (file, test, reason + date), commit it with the hooks outside the sandbox before the next review round, and carry on. Name each added row in the final message, under checks.
@@ -174,14 +180,14 @@ Every check after the full run is this, and only this. `<checked>` is the branch
 ```sh
 git -C /Users/tom/coding/t13zcode diff --name-only <checked> <branch>
 node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
-cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check <the changed paths>
+node scripts/fork/merge-upstream.ts vp-check -- <the changed paths>
 ```
 
-Then run, alone and per package folder, outside the sandbox, in the same form as a failing test file above:
+Then run, alone and per package folder, outside the sandbox, using `node scripts/fork/merge-upstream.ts test-file --pkg <package folder> -- <test files...>`:
 
 - each test that failed and should now pass;
 - each test file the fix changed;
-- the test files next to each changed source file (same folder and name, such as `foo.test.ts` beside `foo.ts`). A browser test file (`*.browser.test.tsx`) runs from `apps/web` like the third command above.
+- the test files next to each changed source file (same folder and name, such as `foo.test.ts` beside `foo.ts`). A browser test file (`*.browser.test.tsx`) uses `--pkg apps/web`.
 
 A test that fails here is sorted the same way as above, and only that test is rerun after the next fix. Nothing else gets rerun.
 

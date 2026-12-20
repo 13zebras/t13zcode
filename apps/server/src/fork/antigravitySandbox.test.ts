@@ -141,7 +141,7 @@ describe("resolveAntigravitySandboxAllowRules", () => {
   );
 
   it.effect(
-    "allows reading sibling worktrees and project worktrees folder from a main checkout",
+    "allows .git writes and reading sibling worktrees and project worktrees folder from a main checkout",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -165,7 +165,7 @@ describe("resolveAntigravitySandboxAllowRules", () => {
           worktreesDirectories: [worktreesBase],
         });
 
-        expect(rules).not.toContain(`write_file(${commonGit})`);
+        expect(rules).toContain(`write_file(${commonGit})`);
         expect(rules).toContain(`read_file(${wt1})`);
         expect(rules).toContain(`read_file(${path.join(worktreesBase, "my-app")})`);
       }).pipe(Effect.provide(testLayer)),
