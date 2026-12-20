@@ -317,7 +317,8 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/test/fakeEnvironment.ts`: `installFakeEnvironment` takes `holdConfig` and exports `releaseConfig`, which the fork's kept `WorkflowsPage.browser.test.tsx` uses to hold the server config (13Z-874)
 - `apps/web/src/components/chat/FileToolResult.tsx`: `data-fork-work-path` on the shared file path span that file search results and file reads draw (13Z-886)
 - `apps/server/src/vcs/GitVcsDriverCore.ts`: `removeWorktree` goes through `removeWorktreeCompletely` (`fork/worktreeRemoval.ts`) with the default worktrees folder; `createWorktree` copies listed ignored files via `fork/worktreeInclude.ts` (13Z-890, 13Z-904, 13Z-905)
-- `apps/server/src/storageCleanup.ts`: Cleanup goes through `removeWorktreeCompletely` with the managed worktree folders; exports `ORPHAN_WORKTREE_GRACE_MS` for the removal script (13Z-890); a worktree also counts as merged into the branch `~/.t13z/merge-branches.json` names for its project ("Merge branches")
+- `apps/server/src/storageCleanup.ts`: Cleanup goes through `removeWorktreeCompletely` with the managed worktree folders; exports `ORPHAN_WORKTREE_GRACE_MS` for the removal script (13Z-890); a worktree also counts as merged into the branch `~/.t13z/merge-branches.json` names for its project ("Merge branches"); subagents of one root thread own a shared worktree together
+- `apps/server/src/storageCleanup.test.ts`: Covers worktrees shared by one root thread's subagents
 - `apps/server/tsconfig.json`: Type-checks `scripts/fork/removeWorktrees*.ts`, which import server code (13Z-890)
 - `scripts/tsconfig.json`: Leaves `fork/removeWorktrees*.ts` to the server project: a composite project cannot check files outside it (13Z-890)
 - `apps/server/src/serverRuntimeStartup.ts`: The automatic pull loop asks `mayRunAutomaticPull` (`fork/automaticPull.ts`), which needs a client lease while `forkPolicy.automaticPullWithoutWindow` is off (13Z-892)
@@ -359,6 +360,7 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!fork/*' ':!*
 - `packages/provider-muse/src/server/adapter.test.ts`: The browser heading in assertions goes through `forkAppName` (13Z-878, 2026-12-09)
 - `apps/server/src/vcs/GitVcsDriver.ts`: `restoreCheckpoint` recreates the workspace folder before upstream's case-insensitive second `ls-files --deleted` pass, since a restore that empties a nested folder removes it and git then exits 128 (13Z-878, 2026-12-09)
 - `apps/desktop/src/preview/PickPreload.ts`: Adopts `forkAnnotationStyles`, marks the editor, style panel and dimensions for it, and reads `FORK_ANNOTATION_COMMENT_MAX_HEIGHT` from `fork/annotationEditor.ts` (2026-12-11)
+- `apps/desktop/src/preview/AnnotationStyles.generated.ts`: Generated and regenerated for the fork: has the `.contents` rule Tailwind reads from `PickPreload.ts`, which upstream's committed copy lacks; after a conflict run `apps/desktop/scripts/build-preview-annotation-css.mjs` again
 - `vite.config.ts`: Upstream's `no-mock-soup-in-tests` lint rule also skips the files in `fork/mock-soup-allowlist.json`, the fork's tests that use `vi.mock` or `Layer.mock` (2026-12-12)
 - `pnpm-workspace.yaml`: `permissions` denies agent skills for `blume` and `e2e`, so an install writes nothing into `.agents/skills` (2026-12-12)
 - `packages/contracts/src/orchestratorMcp.ts`: Adds optional `worktreePath` to `OrchestratorMcpDelegateTaskInput` so delegated children (such as reviewers) can start inside an existing project git worktree (13Z-971)
