@@ -8810,6 +8810,11 @@
   "973cd66b28c72d40": "Volumen de las notificaciones",
   "a0198df3dd2dfbfc": "Silenciar sonidos de notificación",
   "cdc59ddd665b337c": "Activar sonidos de notificación",
+  "392ed1b96197b6f3": "Inicio del hilo",
+  "b983e1de0e17bcf7": "Último prompt",
+  "101c12fba6561efc": "En curso desde",
+  "ce14e313700a827f": "Fin del hilo",
+  "3df14e181093b02d": "Horas del hilo",
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
@@ -10994,7 +10999,7 @@
   "afe99176d9110617": "Bifurcar desde esta respuesta",
   "11fc20f20336b19a": "Responder a esta respuesta",
   "f6958f38dc87c712": "Bifurcar desde esta respuesta",
-  "788370344a8a7d82": ["Started at ", { "i": 1, "v": "v" }],
+  "788370344a8a7d82": ["Iniciado a las ", { "i": 1, "v": "v" }],
   "72f8e14b1246d224": "Responder a esta respuesta",
   "b4d65967585aebbc": ["Ir al mensaje: ", ["text"]],
   "2e428efbedf8ca48": "Turno anterior",
@@ -11038,6 +11043,7 @@
       "v": "v"
     }
   ],
+  "8a5eb109898194b4": ["Iniciado a las", " ", { "i": 1, "v": "v" }],
   "31c5a7eb89641aba": "Editar desde aquí",
   "918cd5477d0c0e9b": "Mostrar el mensaje completo",
   "b11d48e47593e6a3": ["Entrada de la herramienta\n", ["input"]],

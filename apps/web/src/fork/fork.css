@@ -485,6 +485,7 @@
   --fork-usage-bar-opencode: initial;
   --fork-usage-bar-pi: initial;
   --fork-usage-bar-opacity: 35%;
+  --fork-usage-left: hsl(208 100% 38%);
 
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 14%;
@@ -561,6 +562,7 @@
   --fork-usage-bar-opencode: initial;
   --fork-usage-bar-pi: initial;
   --fork-usage-bar-opacity: 35%;
+  --fork-usage-left: hsl(190 100% 60%);
 
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 18%;
@@ -1067,6 +1069,11 @@
 /* "Started at" beside the time under a reply (TimelineAssistantRows.tsx). */
 :root[data-fork-colors] :where([data-fork-turn-start-time]) {
   color: var(--fork-turn-start-time);
+}
+
+/* The percentage of a usage limit with plenty left (ThreadDetailsUsage.tsx). */
+:root[data-fork-colors] :where([data-fork-usage-left]) {
+  color: var(--fork-usage-left);
 }
 
 /* The sidebar footer's speaker button and the fill of its volume slider (fork/SoundControls.tsx).

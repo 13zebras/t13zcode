@@ -88,6 +88,9 @@ vi.mock(import("~/state/entities"), async (importOriginal) => {
           worktreePath: state.folder,
           branch: null,
           runtime: null,
+          createdAt: "2026-12-20T10:00:00.000Z",
+          latestUserMessageAt: "2026-12-20T11:00:00.000Z",
+          latestRun: { completedAt: "2026-12-20T12:00:00.000Z" },
           pullRequests: state.pullRequests,
           issues: state.issues,
         };

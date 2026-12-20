@@ -16,7 +16,7 @@ import {
   remainingPercent,
   usageLimitDisplayPercent,
 } from "@t3tools/shared/usageLimits";
-import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
+import { formatDuration, formatResetsIn, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { groupBy } from "effect/Array";
 import * as Schema from "effect/Schema";
@@ -247,7 +247,11 @@ export function ThreadDetailsUsage({
                     )}
                   >
                     {summary.map(({ key, reading: { window, displayed, tone } }) => (
-                      <span key={key} className={limitValueColor(tone)}>
+                      <span
+                        key={key}
+                        className={limitValueColor(tone)}
+                        data-fork-usage-left={tone === "success" || undefined}
+                      >
                         {!weekly && <span className="sr-only">{window.label} </span>}
                         {displayed}%
                       </span>
@@ -485,7 +489,8 @@ function LimitRow({
     ? [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])]
     : [];
   const tick = timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed);
-  const resetsAt = "members" in window ? next?.member.window.resetsAt : window.resetsAt;
+  const resetWindow = "members" in window ? next?.member.window : window;
+  const resetsAt = resetWindow?.resetsAt;
   const resetAt = resetsAt ? Date.parse(resetsAt) : Number.NaN;
   const reset =
     resetsAt && resetAt > now
@@ -494,6 +499,7 @@ function LimitRow({
           time: formatUpcomingTimestamp(resetsAt, timestampFormat, now, undefined, m),
         }
       : null;
+  const refillIn = reset && resetWindow ? formatResetsIn(resetWindow, now, m, "refill") : null;
   const timing = [
     pace && timeLeft !== null
       ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
@@ -515,7 +521,12 @@ function LimitRow({
       ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
       : gt`${{ label: window.label }}: ${{ left }}% left`;
   const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
-  const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
+  // Half a row has no room for the reset time.
+  const wide =
+    refillIn !== null ||
+    member !== undefined ||
+    window.label.length > 9 ||
+    window.label.includes("·");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -566,12 +577,19 @@ function LimitRow({
             <span className="truncate text-muted-foreground">{name}</span>
           ) : null}
         </span>
+        {refillIn ? (
+          <span className="ms-auto shrink-0 rounded-sm bg-background/85 px-1.5 py-0.5 whitespace-nowrap tabular-nums">
+            {refillIn}
+          </span>
+        ) : null}
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
+            // Wide enough for "100%", so the reset times line up.
+            "inline-flex min-w-9 shrink-0 items-center justify-end gap-0.5 font-medium tabular-nums",
             limitValueColor(tone),
-            tone && "light:brightness-85",
+            tone && tone !== "success" && "light:brightness-85",
           )}
+          data-fork-usage-left={tone === "success" || undefined}
         >
           {ahead ? <TrendingUpIcon className="size-3" aria-hidden /> : null}
           {displayed}%

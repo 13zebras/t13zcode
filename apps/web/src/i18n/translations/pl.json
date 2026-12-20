@@ -9746,6 +9746,11 @@
   "973cd66b28c72d40": "Głośność powiadomień",
   "a0198df3dd2dfbfc": "Wycisz dźwięki powiadomień",
   "cdc59ddd665b337c": "Wyłącz wyciszenie dźwięków powiadomień",
+  "392ed1b96197b6f3": "Początek wątku",
+  "b983e1de0e17bcf7": "Ostatni prompt",
+  "101c12fba6561efc": "Działa od",
+  "ce14e313700a827f": "Koniec wątku",
+  "3df14e181093b02d": "Czasy wątku",
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
@@ -12022,7 +12027,7 @@
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
   "11fc20f20336b19a": "Odpowiedz na tę odpowiedź",
   "f6958f38dc87c712": "Forkuj z tej odpowiedzi",
-  "788370344a8a7d82": ["Started at ", { "i": 1, "v": "v" }],
+  "788370344a8a7d82": ["Rozpoczęto o ", { "i": 1, "v": "v" }],
   "72f8e14b1246d224": "Odpowiedz na tę odpowiedź",
   "b4d65967585aebbc": ["Przejdź do wiadomości: ", ["text"]],
   "2e428efbedf8ca48": "Poprzednia tura",
@@ -12066,6 +12071,7 @@
       "v": "v"
     }
   ],
+  "8a5eb109898194b4": ["Rozpoczęto o", " ", { "i": 1, "v": "v" }],
   "31c5a7eb89641aba": "Edytuj od tego miejsca",
   "918cd5477d0c0e9b": "Pokaż pełną wiadomość",
   "b11d48e47593e6a3": ["Wejście narzędzia\n", ["input"]],

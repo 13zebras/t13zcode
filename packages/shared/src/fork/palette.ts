@@ -358,6 +358,12 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
         dark: "35%",
         light: "35%",
       },
+      {
+        name: "--fork-usage-left",
+        description: "Percentage in thread details while plenty is left",
+        dark: "hsl(190 100% 60%)",
+        light: "hsl(208 100% 38%)",
+      },
     ],
   },
   {

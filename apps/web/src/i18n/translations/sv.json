@@ -8759,6 +8759,11 @@
   "973cd66b28c72d40": "Aviseringsvolym",
   "a0198df3dd2dfbfc": "Stäng av aviseringsljud",
   "cdc59ddd665b337c": "Slå på aviseringsljud",
+  "392ed1b96197b6f3": "Trådstart",
+  "b983e1de0e17bcf7": "Senaste prompt",
+  "101c12fba6561efc": "Körs sedan",
+  "ce14e313700a827f": "Trådslut",
+  "3df14e181093b02d": "Trådtider",
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
@@ -10963,7 +10968,7 @@
   "afe99176d9110617": "Forka från det här svaret",
   "11fc20f20336b19a": "Svara på det här svaret",
   "f6958f38dc87c712": "Forka från det här svaret",
-  "788370344a8a7d82": ["Started at ", { "i": 1, "v": "v" }],
+  "788370344a8a7d82": ["Startade ", { "i": 1, "v": "v" }],
   "72f8e14b1246d224": "Svara på det här svaret",
   "b4d65967585aebbc": ["Hoppa till meddelande: ", ["text"]],
   "2e428efbedf8ca48": "Föregående omgång",
@@ -11007,6 +11012,7 @@
       "v": "v"
     }
   ],
+  "8a5eb109898194b4": ["Startade", " ", { "i": 1, "v": "v" }],
   "31c5a7eb89641aba": "Redigera härifrån",
   "918cd5477d0c0e9b": "Visa hela meddelandet",
   "b11d48e47593e6a3": ["Verktygsindata\n", ["input"]],

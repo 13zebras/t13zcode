@@ -8860,6 +8860,11 @@
   "973cd66b28c72d40": "Volume des notifications",
   "a0198df3dd2dfbfc": "Couper les sons de notification",
   "cdc59ddd665b337c": "Réactiver les sons de notification",
+  "392ed1b96197b6f3": "Début du fil",
+  "b983e1de0e17bcf7": "Dernier prompt",
+  "101c12fba6561efc": "En cours depuis",
+  "ce14e313700a827f": "Fin du fil",
+  "3df14e181093b02d": "Horaires du fil",
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
@@ -11075,7 +11080,7 @@
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "11fc20f20336b19a": "Répondre à cette réponse",
   "f6958f38dc87c712": "Créer un fork depuis cette réponse",
-  "788370344a8a7d82": ["Started at ", { "i": 1, "v": "v" }],
+  "788370344a8a7d82": ["Démarré à ", { "i": 1, "v": "v" }],
   "72f8e14b1246d224": "Répondre à cette réponse",
   "b4d65967585aebbc": ["Aller au message : ", ["text"]],
   "2e428efbedf8ca48": "Tour précédent",
@@ -11119,6 +11124,7 @@
       "v": "v"
     }
   ],
+  "8a5eb109898194b4": ["Démarré à", " ", { "i": 1, "v": "v" }],
   "31c5a7eb89641aba": "Modifier à partir d’ici",
   "918cd5477d0c0e9b": "Afficher le message complet",
   "b11d48e47593e6a3": ["Entrée de l’outil\n", ["input"]],

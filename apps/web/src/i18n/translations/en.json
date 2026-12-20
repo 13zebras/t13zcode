@@ -8660,6 +8660,11 @@
   "973cd66b28c72d40": "Notification volume",
   "a0198df3dd2dfbfc": "Mute notification sounds",
   "cdc59ddd665b337c": "Unmute notification sounds",
+  "392ed1b96197b6f3": "Thread start",
+  "b983e1de0e17bcf7": "Last prompt",
+  "101c12fba6561efc": "Running since",
+  "ce14e313700a827f": "Thread end",
+  "3df14e181093b02d": "Thread times",
   "97f01211f6dddde6": "Choose what the second line of a sidebar thread shows. The machine name also shows by itself while more than one machine is added.",
   "df7384d58930bbad": "Reset thread row details to default",
   "16a21e310182e422": ["Thread row details: ", ["enabled"], " of ", ["total"], " on"],
@@ -10881,6 +10886,7 @@
       "v": "v"
     }
   ],
+  "8a5eb109898194b4": ["Started at", " ", { "i": 1, "v": "v" }],
   "31c5a7eb89641aba": "Edit from here",
   "918cd5477d0c0e9b": "Show full message",
   "b11d48e47593e6a3": ["Tool input\n", ["input"]],
