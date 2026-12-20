@@ -47,7 +47,11 @@ import * as Settings from "../serverSettings.ts";
 import * as Analytics from "../telemetry/AnalyticsService.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { listFeedbackReports } from "./FeedbackList.ts";
-import { FEEDBACK_AWAITING_APPROVAL_NOTE, FeedbackInput } from "./FeedbackReport.ts";
+import {
+  FEEDBACK_AWAITING_APPROVAL_NOTE,
+  FEEDBACK_OFF_MESSAGE,
+  FeedbackInput,
+} from "./FeedbackReport.ts";
 import * as Feedback from "./FeedbackService.ts";
 import * as Store from "./FeedbackStore.ts";
 
@@ -587,7 +591,7 @@ it.effect("stores nothing and fails when agent feedback is off", () =>
       const feedback = yield* Feedback.FeedbackService;
       const error = yield* Effect.flip(feedback.submit(input, fromThread));
       expect(error._tag).toBe("FeedbackOffError");
-      expect(error.message).toContain("Settings > Maintenance");
+      expect(error.message).toBe(FEEDBACK_OFF_MESSAGE);
       expect((yield* Effect.flip(listFeedbackReports))._tag).toBe("FeedbackOffError");
       expect(yield* Ref.get(events)).toEqual([]);
     }),

@@ -1,6 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { forkFeedbackText } from "@t3tools/shared/fork/features";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import * as Cause from "effect/Cause";
@@ -237,8 +238,9 @@ function makeSubcommandEntries(
     },
     {
       name: "feedback",
-      description:
+      description: forkFeedbackText(
         "Send feedback about T3 Code to the T3 team. Set Agent feedback to Automatic in Settings > Maintenance to send from the CLI. To review a report first, ask your agent in a thread.",
+      ),
       load: () => import("./cli/feedback.ts").then((m) => m.feedbackCommand),
     },
     {

@@ -27,6 +27,8 @@ import {
 } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import { FEEDBACK_OFF_MESSAGE } from "../feedback/FeedbackReport.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -84,6 +86,22 @@ it.effect("turns the capabilities of switched-off features off", () =>
       ),
     ),
   ),
+);
+
+it.effect("reads agent feedback off the disk as off while analytics is off", () =>
+  Effect.gen(function* () {
+    const { settingsPath } = yield* ServerConfig.ServerConfig;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    yield* fileSystem.makeDirectory(path.dirname(settingsPath), { recursive: true });
+    yield* fileSystem.writeFileString(settingsPath, '{"agentFeedback":{"mode":"auto"}}');
+
+    const { agentFeedback } = yield* ServerSettings.readServerSettingsFromDisk;
+
+    assert.equal(agentFeedback.mode, forkPolicy.productAnalytics ? "auto" : "off");
+    // And what it then says points at no setting the fork hides.
+    assert.equal(FEEDBACK_OFF_MESSAGE.includes("Settings"), forkPolicy.productAnalytics);
+  }).pipe(Effect.provide(ManagedPolicy.layer.pipe(Layer.provideMerge(layerSecrets)))),
 );
 
 it.effect("looks up no npm release while the update track is fixed", () =>

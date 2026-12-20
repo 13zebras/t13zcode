@@ -52,6 +52,10 @@ const CLOUD_KEY = /^(?:VITE_|EXPO_PUBLIC_)?(?:T3CODE_)?(?:CLERK|RELAY)_/u;
 /** What a server or desktop refusal says about a feature the fork turns off. */
 export const forkFeatureOffMessage = (feature: string) =>
   `${forkIdentity.appName} has ${feature} turned off.`;
+/** `upstream` while a feedback report can be sent, else that the fork has feedback off. */
+export const forkFeedbackText = (upstream: string) =>
+  forkPolicy.productAnalytics ? upstream : forkFeatureOffMessage("agent feedback");
+
 /**
  * Client RPC methods the server refuses per switch. Pull request pages refuse only methods the
  * hidden page, panels and review guides call; fork/FORK.md lists the methods kept for other features.
