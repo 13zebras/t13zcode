@@ -578,7 +578,7 @@ function LimitRow({
           ) : null}
         </span>
         {refillIn ? (
-          <span className="ms-auto shrink-0 rounded-sm bg-background/50 px-1.5 py-0.5 text-2xs whitespace-nowrap tabular-nums">
+          <span className="ms-auto shrink-0 rounded-sm bg-background/50 px-1.5 py-0.5 text-3xs whitespace-nowrap tabular-nums">
             {refillIn}
           </span>
         ) : null}
