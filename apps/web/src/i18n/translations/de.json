@@ -24064,5 +24064,24 @@
     ]
   ],
   "945d51eefb352167": "Ein Gast hat diesem Thread eine Nachricht geschickt. Sieh sie dir an, bevor du den Thread zurückstellst.",
-  "1e7db752035af50b": "Dieser Thread startet noch eine Runde. Versuch es erneut, sobald er läuft."
+  "1e7db752035af50b": "Dieser Thread startet noch eine Runde. Versuch es erneut, sobald er läuft.",
+  "6fd75149abffb7b2": "Muster-Symbole",
+  "d448049d4ebeb887": "Gib ein Muster ein.",
+  "5991bbb12f63ed70": "Ein Anführungszeichen ist nicht geschlossen.",
+  "c04cdcd3be71e273": [
+    "„",
+    ["letter"],
+    "“ ist kein Symbol. Setze Wörter in Anführungszeichen, etwa 'at'."
+  ],
+  "5a49cd1839f55f41": "Gib eine Farbe ein, etwa #e0123a oder hsl(350 100% 40%).",
+  "f047a04550a721e5": "Zeitstempel",
+  "1c63fbda4a07db75": "Zeitstempel im Thread",
+  "f06b0bd895aef020": "Die Uhrzeit unter Antworten und Prompts sowie „Gestartet um“.",
+  "9b47be5743e6a098": "Zeitstempel in den Thread-Details",
+  "ee253fa190db883f": "Thread-Start, Letzter Prompt und Läuft seit im Bereich Thread-Details.",
+  "3344f3d6bc0b91ed": "Farbe der Zeitstempel",
+  "a4d2c7f6017f6752": "Die Uhrzeit unter Antworten und Prompts. Hex oder HSL.",
+  "53d632d99eeca19a": "Farbe von „Gestartet um“",
+  "3ae061423fe0e4d4": "„Gestartet um“ neben der Uhrzeit unter einer Antwort. Hex oder HSL.",
+  "bf09eddc7df24d76": "Für den 3. Februar 2026 um 21:05:07. Jedes andere Zeichen wird so übernommen, wie es eingegeben ist."
 }

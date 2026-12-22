@@ -72,6 +72,8 @@ export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/settings/access",
   "/settings/about",
   "/settings/open-source-licenses",
+  // The t13z page always edits the primary server.
+  "/settings/t13z",
 ]);
 
 interface SettingsScopeMenuProps {

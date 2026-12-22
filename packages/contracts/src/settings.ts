@@ -32,6 +32,8 @@ import { forkClientSettingsDefaults, ForkClientSettingsFields } from "./fork/cli
 import { FORK_MAX_FONT_SIZE } from "./fork/regionFonts.ts";
 export * from "./fork/regionFonts.ts";
 export * from "./fork/notificationSound.ts";
+export { DEFAULT_T13Z_TIMESTAMP_PATTERN } from "./fork/t13zSettings.ts";
+import { T13zServerSettingsFields, T13zServerSettingsPatchFields } from "./fork/t13zSettings.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
 import { containsSecretReference, SettingsSecretValue } from "./settingsSecretValue.ts";
 import {
@@ -1781,6 +1783,7 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  ...T13zServerSettingsFields,
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2281,6 +2284,7 @@ const ModelSelectionPatch = Schema.Struct({
 });
 
 export const ServerSettingsPatch = Schema.Struct({
+  ...T13zServerSettingsPatchFields,
   rememberCodexMcpToolApproval: Schema.optionalKey(CodexMcpToolApproval),
   revokeCodexMcpToolApprovals: Schema.optionalKey(Schema.Array(CodexMcpToolApproval)),
   setModelFavorites: Schema.optionalKey(

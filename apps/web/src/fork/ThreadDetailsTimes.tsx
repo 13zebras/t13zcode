@@ -8,16 +8,15 @@ import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS,
 } from "../components/chat/threadDetailsPanelStyles";
-import { usePrimarySettings } from "../hooks/useSettings";
 import { cn } from "../lib/utils";
 import { useQuietThreadShell } from "../state/entities";
-import { formatForkMessageTimestamp } from "./messageTimestamp";
+import { formatForkMessageTimestamp, useForkDetailsTimestampPattern } from "./messageTimestamp";
 
 /** When the thread started, when its last prompt was sent, and when its last turn finished. */
 export function ThreadDetailsTimes({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const shell = useQuietThreadShell(threadRef);
-  const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
+  const pattern = useForkDetailsTimestampPattern();
   if (shell === null) return null;
   const { latestRun, runtime } = shell;
   const running = threadRuntimeIsActive(runtime);
@@ -53,7 +52,7 @@ export function ThreadDetailsTimes({ threadRef }: { readonly threadRef: ScopedTh
               <Icon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
               <span className="min-w-0 truncate">{label}</span>
               <span className="ms-auto shrink-0 tabular-nums">
-                {formatForkMessageTimestamp(at, timestampFormat, "short")}
+                {formatForkMessageTimestamp(at, pattern)}
               </span>
             </div>
           ) : null,

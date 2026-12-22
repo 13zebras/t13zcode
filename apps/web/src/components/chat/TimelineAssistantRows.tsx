@@ -28,7 +28,10 @@ import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
-import { formatForkMessageTimestamp } from "../../fork/messageTimestamp";
+import {
+  formatForkMessageTimestamp,
+  useForkThreadTimestampPattern,
+} from "../../fork/messageTimestamp";
 import { readEnvironmentThreadsWithFamily, readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
@@ -281,6 +284,7 @@ function AssistantMessageMeta({
   alwaysVisible?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
+  const timestampPattern = useForkThreadTimestampPattern();
 
   return (
     <div
@@ -315,13 +319,13 @@ function AssistantMessageMeta({
       )}
       {!message.streaming && (
         <p className="text-muted-foreground text-xs tabular-nums" data-fork-message-time>
-          {formatForkMessageTimestamp(message.updatedAt, ctx.timestampFormat)}
+          {formatForkMessageTimestamp(message.updatedAt, timestampPattern)}
         </p>
       )}
       {!message.streaming && turnStartedAt !== undefined && (
         <p className="ms-6 text-muted-foreground text-xs tabular-nums" data-fork-turn-start-time>
           <T>
-            Started at <Var>{formatForkMessageTimestamp(turnStartedAt, ctx.timestampFormat)}</Var>
+            Started at <Var>{formatForkMessageTimestamp(turnStartedAt, timestampPattern)}</Var>
           </T>
         </p>
       )}

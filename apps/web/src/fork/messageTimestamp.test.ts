@@ -1,44 +1,20 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { DEFAULT_T13Z_TIMESTAMP_PATTERN } from "@t3tools/contracts/settings";
+import { describe, expect, it } from "vite-plus/test";
 
 import { formatForkMessageTimestamp } from "./messageTimestamp";
 
-const at = (y: number, mo: number, d: number, h: number, mi: number) =>
-  new Date(y, mo, d, h, mi).toISOString();
+const at = new Date(2026, 11, 21, 22, 20, 30).toISOString();
 
 describe("formatForkMessageTimestamp", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("writes the owner's 12-hour form", () => {
-    expect(formatForkMessageTimestamp(at(2026, 11, 3, 1, 42), "12-hour")).toBe(
-      "1:42am 03 December 2026",
+  it("writes the pattern, the default when the pattern is invalid", () => {
+    expect(formatForkMessageTimestamp(at, DEFAULT_T13Z_TIMESTAMP_PATTERN)).toBe(
+      "22:20:30 2026-12-21",
     );
-    expect(formatForkMessageTimestamp(at(2026, 11, 3, 0, 5), "12-hour")).toBe(
-      "12:05am 03 December 2026",
-    );
-    expect(formatForkMessageTimestamp(at(2026, 11, 13, 12, 0), "12-hour")).toBe(
-      "12:00pm 13 December 2026",
-    );
-  });
-
-  it("uses a 24-hour clock when asked", () => {
-    expect(formatForkMessageTimestamp(at(2026, 0, 9, 13, 7), "24-hour")).toBe(
-      "13:07 09 January 2026",
-    );
-  });
-
-  it("shortens the month and drops the current year when asked", () => {
-    vi.setSystemTime(new Date(2026, 11, 20));
-    expect(formatForkMessageTimestamp(at(2026, 11, 3, 1, 42), "12-hour", "short")).toBe(
-      "1:42am 03 Dec",
-    );
-    expect(formatForkMessageTimestamp(at(2020, 11, 3, 1, 42), "12-hour", "short")).toBe(
-      "1:42am 03 Dec 2020",
-    );
+    expect(formatForkMessageTimestamp(at, "h:mm a dd MMM")).toBe("10:20 PM 21 Dec");
+    expect(formatForkMessageTimestamp(at, "HH at mm")).toBe("22:20:30 2026-12-21");
   });
 
   it("is empty for a bad date", () => {
-    expect(formatForkMessageTimestamp("not a date", "12-hour")).toBe("");
+    expect(formatForkMessageTimestamp("not a date", DEFAULT_T13Z_TIMESTAMP_PATTERN)).toBe("");
   });
 });

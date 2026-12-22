@@ -1,29 +1,35 @@
-import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { useAtomValue } from "@effect/atom-react";
+import { DEFAULT_T13Z_TIMESTAMP_PATTERN } from "@t3tools/contracts/settings";
+import { Atom } from "effect/reactivity";
 
-import { parseTimestampDate, resolveHour12 } from "../timestampFormat";
+import { primaryServerSettingsAtom } from "../state/server";
+import { parseTimestampDate } from "../timestampFormat";
+import { type DatePattern, formatDatePattern, parseDatePattern } from "./datePattern";
 
-const monthFormatters = {
-  long: new Intl.DateTimeFormat("en-GB", { month: "long" }),
-  short: new Intl.DateTimeFormat("en-GB", { month: "short" }),
-};
+const threadPatternAtom = Atom.make(
+  (get) => get(primaryServerSettingsAtom).t13zThreadTimestampPattern,
+).pipe(Atom.withLabel("fork:thread-timestamp-pattern"));
+const detailsPatternAtom = Atom.make(
+  (get) => get(primaryServerSettingsAtom).t13zDetailsTimestampPattern,
+).pipe(Atom.withLabel("fork:details-timestamp-pattern"));
 
-/** The owner's time and date under a reply: `1:42am 03 December 2026`, or `13:42 …` in 24-hour. `short` shortens the month and drops this year. */
-export function formatForkMessageTimestamp(
-  isoDate: string,
-  timestampFormat: TimestampFormat,
-  month: keyof typeof monthFormatters = "long",
-): string {
+/** The pattern for times in the thread (t13z settings page). */
+export const useForkThreadTimestampPattern = () => useAtomValue(threadPatternAtom);
+/** The pattern for the Thread details panel's times (t13z settings page). */
+export const useForkDetailsTimestampPattern = () => useAtomValue(detailsPatternAtom);
+
+const parsed = new Map<string, DatePattern>();
+const DEFAULT_PATTERN = parseDatePattern(DEFAULT_T13Z_TIMESTAMP_PATTERN) as DatePattern;
+
+/** The owner's time and date under a reply, in `pattern`; the default pattern when it is invalid. */
+export function formatForkMessageTimestamp(isoDate: string, pattern: string): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const time = resolveHour12(timestampFormat)
-    ? `${hours % 12 || 12}:${minutes}${hours < 12 ? "am" : "pm"}`
-    : `${String(hours).padStart(2, "0")}:${minutes}`;
-  const day = String(date.getDate()).padStart(2, "0");
-  const year = date.getFullYear();
-  const dayAndMonth = `${time} ${day} ${monthFormatters[month].format(date)}`;
-  return month === "short" && year === new Date().getFullYear()
-    ? dayAndMonth
-    : `${dayAndMonth} ${year}`;
+  let compiled = parsed.get(pattern);
+  if (!compiled) {
+    const result = parseDatePattern(pattern);
+    compiled = "error" in result ? DEFAULT_PATTERN : result;
+    parsed.set(pattern, compiled);
+  }
+  return formatDatePattern(compiled, date);
 }

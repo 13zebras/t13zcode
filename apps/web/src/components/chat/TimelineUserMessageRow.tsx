@@ -92,7 +92,10 @@ import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
-import { formatForkMessageTimestamp } from "../../fork/messageTimestamp";
+import {
+  formatForkMessageTimestamp,
+  useForkThreadTimestampPattern,
+} from "../../fork/messageTimestamp";
 import { WorkflowOpeningBlock } from "./WorkflowOpeningBlock";
 import { useTallEnoughToFold } from "./useTallEnoughToFold";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
@@ -648,6 +651,7 @@ function UserTimelineRow({
   note: ReactNode;
 }) {
   const ctx = use(TimelineRowCtx);
+  const timestampPattern = useForkThreadTimestampPattern();
   const gt = useGT();
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
@@ -1381,7 +1385,7 @@ function UserTimelineRow({
       <p className="pe-1 text-muted-foreground text-xs tabular-nums" data-fork-message-time>
         <T>
           Started at{" "}
-          <Var>{formatForkMessageTimestamp(row.message.createdAt, ctx.timestampFormat)}</Var>
+          <Var>{formatForkMessageTimestamp(row.message.createdAt, timestampPattern)}</Var>
         </T>
       </p>
       {note ? (

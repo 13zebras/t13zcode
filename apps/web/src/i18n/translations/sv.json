@@ -23826,5 +23826,24 @@
     ]
   ],
   "945d51eefb352167": "En gäst har skickat ett meddelande till tråden. Läs det innan du snoozar tråden.",
-  "1e7db752035af50b": "Tråden håller fortfarande på att starta en omgång. Försök igen när den körs."
+  "1e7db752035af50b": "Tråden håller fortfarande på att starta en omgång. Försök igen när den körs.",
+  "6fd75149abffb7b2": "Mönstersymboler",
+  "d448049d4ebeb887": "Ange ett mönster.",
+  "5991bbb12f63ed70": "Ett citattecken är inte stängt.",
+  "c04cdcd3be71e273": [
+    "”",
+    ["letter"],
+    "” är ingen symbol. Sätt ord inom citattecken, till exempel 'at'."
+  ],
+  "5a49cd1839f55f41": "Ange en färg, till exempel #e0123a eller hsl(350 100% 40%).",
+  "f047a04550a721e5": "Tidsstämplar",
+  "1c63fbda4a07db75": "Tidsstämplar i tråden",
+  "f06b0bd895aef020": "Tiden under svar och promptar, och ”Startade”.",
+  "9b47be5743e6a098": "Tidsstämplar i tråddetaljer",
+  "ee253fa190db883f": "Trådstart, Senaste prompt och Körs sedan i panelen Tråddetaljer.",
+  "3344f3d6bc0b91ed": "Färg på tidsstämplar",
+  "a4d2c7f6017f6752": "Tiden under svar och promptar. Hex eller HSL.",
+  "53d632d99eeca19a": "Färg på ”Startade”",
+  "3ae061423fe0e4d4": "”Startade” bredvid tiden under ett svar. Hex eller HSL.",
+  "bf09eddc7df24d76": "För 3 februari 2026 kl. 21:05:07. Alla andra tecken kopieras som de skrivs."
 }

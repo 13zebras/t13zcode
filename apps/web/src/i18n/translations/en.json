@@ -23685,5 +23685,20 @@
     ]
   ],
   "945d51eefb352167": "A guest sent this thread a message. Review it before snoozing the thread.",
-  "1e7db752035af50b": "This thread is still starting a turn. Try again once it's running."
+  "1e7db752035af50b": "This thread is still starting a turn. Try again once it's running.",
+  "6fd75149abffb7b2": "Pattern symbols",
+  "d448049d4ebeb887": "Enter a pattern.",
+  "5991bbb12f63ed70": "A quote is not closed.",
+  "c04cdcd3be71e273": ["\"", ["letter"], "\" is not a symbol. Put words in quotes, such as 'at'."],
+  "5a49cd1839f55f41": "Enter a colour, such as #e0123a or hsl(350 100% 40%).",
+  "f047a04550a721e5": "Timestamps",
+  "1c63fbda4a07db75": "Thread timestamps",
+  "f06b0bd895aef020": "The time under replies and prompts, and \"Started at\".",
+  "9b47be5743e6a098": "Thread details timestamps",
+  "ee253fa190db883f": "Thread start, Last prompt and Running since, in the Thread details panel.",
+  "3344f3d6bc0b91ed": "Timestamp colour",
+  "a4d2c7f6017f6752": "The time under replies and prompts. Hex or HSL.",
+  "53d632d99eeca19a": "\"Started at\" colour",
+  "3ae061423fe0e4d4": "\"Started at\" beside the time under a reply. Hex or HSL.",
+  "bf09eddc7df24d76": "For 3 February 2026 at 21:05:07. Any other character is copied as typed."
 }

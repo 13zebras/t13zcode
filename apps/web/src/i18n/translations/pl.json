@@ -25698,5 +25698,20 @@
     ]
   ],
   "945d51eefb352167": "Gość wysłał wiadomość do tego wątku. Przejrzyj ją, zanim uśpisz wątek.",
-  "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał."
+  "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał.",
+  "6fd75149abffb7b2": "Symbole wzorca",
+  "d448049d4ebeb887": "Wpisz wzorzec.",
+  "5991bbb12f63ed70": "Cudzysłów nie jest zamknięty.",
+  "c04cdcd3be71e273": ["„", ["letter"], "” nie jest symbolem. Ujmij słowa w cudzysłów, np. 'at'."],
+  "5a49cd1839f55f41": "Wpisz kolor, np. #e0123a lub hsl(350 100% 40%).",
+  "f047a04550a721e5": "Znaczniki czasu",
+  "1c63fbda4a07db75": "Znaczniki czasu w wątku",
+  "f06b0bd895aef020": "Godzina pod odpowiedziami i promptami oraz „Rozpoczęto o”.",
+  "9b47be5743e6a098": "Znaczniki czasu w szczegółach wątku",
+  "ee253fa190db883f": "Początek wątku, Ostatni prompt i Działa od w panelu Szczegóły wątku.",
+  "3344f3d6bc0b91ed": "Kolor znaczników czasu",
+  "a4d2c7f6017f6752": "Godzina pod odpowiedziami i promptami. Hex lub HSL.",
+  "53d632d99eeca19a": "Kolor „Rozpoczęto o”",
+  "3ae061423fe0e4d4": "„Rozpoczęto o” obok godziny pod odpowiedzią. Hex lub HSL.",
+  "bf09eddc7df24d76": "Dla 3 lutego 2026, 21:05:07. Każdy inny znak jest kopiowany tak, jak go wpisano."
 }

@@ -24101,5 +24101,24 @@
     ]
   ],
   "945d51eefb352167": "Un invité a envoyé un message à ce fil. Consultez-le avant de reporter le fil.",
-  "1e7db752035af50b": "Ce fil est encore en train de démarrer un tour. Réessayez une fois qu’il est en cours."
+  "1e7db752035af50b": "Ce fil est encore en train de démarrer un tour. Réessayez une fois qu’il est en cours.",
+  "6fd75149abffb7b2": "Symboles du motif",
+  "d448049d4ebeb887": "Saisissez un motif.",
+  "5991bbb12f63ed70": "Un guillemet n’est pas fermé.",
+  "c04cdcd3be71e273": [
+    "« ",
+    ["letter"],
+    " » n’est pas un symbole. Mettez les mots entre guillemets, comme 'at'."
+  ],
+  "5a49cd1839f55f41": "Saisissez une couleur, comme #e0123a ou hsl(350 100% 40%).",
+  "f047a04550a721e5": "Horodatages",
+  "1c63fbda4a07db75": "Horodatages du fil",
+  "f06b0bd895aef020": "L’heure sous les réponses et les prompts, et « Démarré à ».",
+  "9b47be5743e6a098": "Horodatages des détails du fil",
+  "ee253fa190db883f": "Début du fil, Dernier prompt et En cours depuis, dans le panneau Détails du fil.",
+  "3344f3d6bc0b91ed": "Couleur des horodatages",
+  "a4d2c7f6017f6752": "L’heure sous les réponses et les prompts. Hex ou HSL.",
+  "53d632d99eeca19a": "Couleur de « Démarré à »",
+  "3ae061423fe0e4d4": "« Démarré à » à côté de l’heure sous une réponse. Hex ou HSL.",
+  "bf09eddc7df24d76": "Pour le 3 février 2026 à 21:05:07. Tout autre caractère est copié tel quel."
 }
