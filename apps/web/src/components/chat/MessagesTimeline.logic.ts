@@ -2829,9 +2829,12 @@ export function deriveMessagesTimelineRows(
       terminalAssistantMessageIds.has(timelineEntry.message.id) &&
       !assistantResponseStillInProgress;
 
-    // A steer joins a running turn, so the turn keeps its first prompt's time.
+    // A steer joins a running turn, so the turn keeps its first prompt's time. Only prompts the
+    // user typed count, matching the shell's latestUserAuthoredMessageAt.
     if (
       timelineEntry.message.role === "user" &&
+      (timelineEntry.message.createdBy ?? "user") === "user" &&
+      timelineEntry.message.scheduledTaskId === undefined &&
       timelineEntry.message.inputIntent !== "steer" &&
       timelineEntry.message.inputIntent !== "promoted_queued_to_steer"
     ) {
