@@ -28,7 +28,6 @@ interface CapturedLog {
   readonly message: unknown;
   readonly annotations: Readonly<Record<string, unknown>>;
 }
-
 const sha256 = Effect.fn("test.sha256")(function* (value: string) {
   const digest = yield* Digest.Digest;
   return Hex.encode(
