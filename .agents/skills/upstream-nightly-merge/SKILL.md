@@ -107,10 +107,10 @@ Any other ending gets an answer and the doer carries on, through `t3_thread_send
 
 **The full suite runs once a night, the first time you reach this step, and never again that night.** It takes 15–20 minutes here, and it is the only full suite the merge gets (the fork's CI workflow is disabled), so read every failure in it. Not after a fix, not after a review round, not before landing: every later check is the [recheck](#recheck-after-a-fix), which runs only the tests a change touches. A test that fails in the full run is from then on run alone, never through the full suite.
 
-`git -C /Users/tom/coding/t13zcode branch --show-current` must print `<branch>`. Each line is one Bash call; `<scratchpad>` is your scratchpad directory's absolute path. The first and third run outside the sandbox. Run the first and third with Bash `run_in_background: true`, call `t3_background_wait` with the task id and end your turn; read the file when you are woken. Run the first and third at the same time.
+`git -C /Users/tom/coding/t13zcode branch --show-current` must print `<branch>`. Each line is one Bash call; `<scratchpad>` is your scratchpad directory's absolute path. The first and third run outside the sandbox. Run the first and third with Bash `run_in_background: true`, call `t3_background_wait` with the task id and end your turn; read the file when you are woken. Run `check:changed` and `report` first, and run the browser tests **after** `check:changed` finishes (never concurrently — two Vitest runs in the same checkout race on `node_modules/.vitest-cache` and Playwright workers).
 
 ```sh
-cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check:changed --timeout 6000 > <scratchpad>/check.txt 2>&1
+cd /Users/tom/coding/t13zcode && TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/vp run check:changed --timeout 900 > <scratchpad>/check.txt 2>&1
 node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main
 cd /Users/tom/coding/t13zcode/apps/web && printf '%s\n' <every path under "Browser tests to run"> | TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/../../node_modules/.bin:$PATH" xargs ../../node_modules/.bin/vp test run > <scratchpad>/browser.txt 2>&1
 ```
