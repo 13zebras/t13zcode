@@ -15,6 +15,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 
+import { forkIdentity } from "./fork/identity.ts";
 import * as HostProcess from "./HostProcess.ts";
 
 import {
@@ -474,7 +475,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("resolveRemotePol
       }
       assert.deepEqual(yield* resolve(yield* sign(next, draft), true), draft);
 
-      const t3Home = path.join(home, ".t3");
+      const t3Home = path.join(home, forkIdentity.stateDirName);
       for (const name of yield* fs.readDirectory(t3Home)) {
         yield* fs.writeFileString(path.join(t3Home, name), yield* sign(user));
       }
