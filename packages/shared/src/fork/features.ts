@@ -120,6 +120,11 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
     ["homeWidgets.subscribe", "homeWidgets.applyEdits", "homeWidgets.delete"],
   ],
   [
+    forkPolicy.productAnalytics,
+    "Product analytics is",
+    ["server.reportClientError", "server.setTelemetryTier"],
+  ],
+  [
     forkPolicy.workflows,
     "Workflows are",
     [

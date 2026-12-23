@@ -23,6 +23,7 @@ const CONNECT_LINK_SECRETS = new Set([
   "cloud-agent-activity-pending-removals",
   "cloud-hold-webhooks-while-offline",
   "cloud-mint-ed25519-public-key",
+  "cloud-mint-key-manifest",
   "cloud-endpoint-runtime-config",
   "cloud-endpoint-confirmed-origin",
   "cloud-link-revoked",

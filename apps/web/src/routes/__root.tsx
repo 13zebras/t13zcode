@@ -132,7 +132,9 @@ export const Route = createRootRoute({
   },
   component: RootRouteView,
   errorComponent: RootRouteErrorView,
-  onCatch: (error) => reportClientError("router.error", error),
+  onCatch: (error) => {
+    if (forkPolicy.productAnalytics) reportClientError("router.error", error);
+  },
   notFoundComponent: RootRouteNotFoundView,
   head: () => ({
     meta: [{ name: "title", content: APP_DISPLAY_NAME }],

@@ -69,6 +69,7 @@
   "apps/server/src/speech/SpeechModelStore.test.ts",
   "apps/server/src/speech/http.test.ts",
   "apps/server/src/telemetry/AnalyticsService.test.ts",
+  "apps/server/src/telemetry/HealthTelemetry.test.ts",
   "apps/server/src/telemetry/Identify.test.ts",
   "apps/server/src/textGeneration/CodexTextGeneration.test.ts",
   "apps/server/src/usage/UsageService.test.ts",

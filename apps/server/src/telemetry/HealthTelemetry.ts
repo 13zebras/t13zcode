@@ -2,6 +2,7 @@
 // summary of slow operations. None is sent per request: each one is a single event or a count.
 
 import { sendingTelemetryTier, type ServerSelfUpdateOutcome } from "@t3tools/contracts";
+import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -115,6 +116,12 @@ export class HealthTelemetry extends Context.Service<
 >()("t3/telemetry/HealthTelemetry") {}
 
 const make = Effect.gen(function* () {
+  // Fork: off before reading or writing telemetry-health.json or starting its timer.
+  if (!forkPolicy.productAnalytics) {
+    return HealthTelemetry.of({
+      updateSettled: Effect.fn("HealthTelemetry.updateSettled")(function* () {}),
+    });
+  }
   const analytics = yield* AnalyticsService.AnalyticsService;
   const config = yield* ServerConfig.ServerConfig;
   const fileSystem = yield* FileSystem.FileSystem;

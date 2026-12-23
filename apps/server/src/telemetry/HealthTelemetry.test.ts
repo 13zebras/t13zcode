@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import { vi } from "vite-plus/test";
 
 import { makeTestAnalytics } from "../../testkit/AnalyticsFixtures.ts";
 import * as ServerConfig from "../config.ts";
@@ -18,6 +19,12 @@ import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetry
 import * as AnalyticsService from "./AnalyticsService.ts";
 import * as HealthTelemetry from "./HealthTelemetry.ts";
 import { countToolNames, toolNameKey } from "./toolNames.ts";
+
+// Fork: these tests cover health telemetry switched on; apps/server/src/fork/privacy.test.ts covers it off.
+vi.mock(import("@t3tools/shared/fork/policy"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, forkPolicy: { ...original.forkPolicy, productAnalytics: true } };
+});
 
 type Recorded = readonly [event: string, properties: Readonly<Record<string, unknown>> | undefined];
 

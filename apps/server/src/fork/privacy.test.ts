@@ -19,6 +19,7 @@ import { resolveRelayClientTracingConfig } from "../cloud/publicConfig.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
+import * as HealthTelemetry from "../telemetry/HealthTelemetry.ts";
 import { getServerOwners } from "../telemetry/Identify.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_LINKED_USER_ID } from "../cloud/config.ts";
@@ -92,23 +93,74 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork privacy", (
         ),
       );
 
-      const { recorded, identityWritten } = yield* Effect.gen(function* () {
-        const analytics = yield* AnalyticsService.AnalyticsService;
-        const recorded = yield* analytics.record("fork.test", { index: 1 });
-        yield* analytics.recordOwners([{ source: "device", ownerId: "device-1" }], "client");
-        yield* TestClock.adjust("1 minute");
-        yield* analytics.flush;
-        const { anonymousIdPath } = yield* ServerConfig.ServerConfig;
-        const identityWritten = yield* (yield* FileSystem.FileSystem).exists(anonymousIdPath);
-        return { recorded, identityWritten };
-      }).pipe(Effect.provide(analyticsLayer));
+      const { recorded, errorRecorded, tierStatus, tierError, identityWritten } = yield* Effect.gen(
+        function* () {
+          const analytics = yield* AnalyticsService.AnalyticsService;
+          const recorded = yield* analytics.record("fork.test", { index: 1 });
+          const errorRecorded = yield* analytics.recordError({
+            runtime: "server",
+            source: "uncaught",
+            errorTag: "Error",
+          });
+          const tierStatus = yield* analytics.status;
+          const tierError = yield* Effect.flip(analytics.setTier({ tier: "full" }));
+          yield* analytics.recordOwners([{ source: "device", ownerId: "device-1" }], "client");
+          yield* TestClock.adjust("1 minute");
+          yield* analytics.flush;
+          const { anonymousIdPath } = yield* ServerConfig.ServerConfig;
+          const identityWritten = yield* (yield* FileSystem.FileSystem).exists(anonymousIdPath);
+          return { recorded, errorRecorded, tierStatus, tierError, identityWritten };
+        },
+      ).pipe(Effect.provide(analyticsLayer));
 
       assert.isFalse(recorded);
+      assert.isFalse(errorRecorded);
+      assert.equal(tierStatus.effectiveTier, "off");
+      assert.equal(tierStatus.lockedBy, "managed_policy");
+      assert.equal(tierError._tag, "TelemetryLockedError");
       assert.deepEqual(configReads, []);
       assert.isFalse(identityWritten);
       assert.equal(sleeps, 0);
       assert.deepEqual(requests, []);
     }),
+  );
+
+  it.effect("health telemetry writes no state file when product analytics is off", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const health = yield* HealthTelemetry.HealthTelemetry;
+      yield* health.updateSettled({
+        id: "update-1",
+        status: "committed",
+        fromVersion: "0.1.0",
+        targetVersion: "0.2.0",
+      });
+      assert.isFalse(yield* fs.exists(`${config.stateDir}/telemetry-health.json`));
+    }).pipe(
+      Effect.provide(
+        HealthTelemetry.layer.pipe(
+          Layer.provide(
+            AnalyticsService.layer.pipe(
+              Layer.provide(
+                Layer.mergeAll(
+                  Layer.succeed(HostProcess.Platform, "darwin"),
+                  Layer.succeed(HostProcess.Architecture, "arm64"),
+                  Layer.succeed(
+                    HttpClient.HttpClient,
+                    HttpClient.make(() => Effect.die("unused")),
+                  ),
+                  ManagedPolicy.layerTest(),
+                ),
+              ),
+            ),
+          ),
+          Layer.provideMerge(
+            ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-fork-health-off-" }),
+          ),
+        ),
+      ),
+    ),
   );
 
   it.effect("startup reads no linked T3 Connect account for analytics", () =>
