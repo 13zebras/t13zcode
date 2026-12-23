@@ -3,12 +3,15 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Scope from "effect/Scope";
 
 import type { AntigravityAuthConfig } from "../provider/antigravityAuthSupport.ts";
 
 const UNSAFE_PERMISSION_PATH = /[)\r\n\0]/;
 const GITDIR_LINE = /^gitdir:\s*(.+)$/m;
+const DARWIN_USER_TEMP_DIR_PATTERN = /^(\/(?:private\/)?var\/folders\/[^/]+\/[^/]+)\/T\/?$/;
 const MAX_ANCESTOR_STEPS = 64;
 
 const SENSITIVE_HOME_SEGMENTS: ReadonlyArray<ReadonlyArray<string>> = [
@@ -29,6 +32,8 @@ const HOME_TOOLCHAIN_ROOT_SEGMENTS: ReadonlyArray<ReadonlyArray<string>> = [
   [".local", "share", "pnpm"],
   [".local", "share", "fnm"],
   [".local", "share", "uv"],
+  [".local", "share", "vite-plus"],
+  [".vite-plus"],
   [".nvm"],
   [".volta"],
   [".fnm"],
@@ -48,6 +53,7 @@ const TOOLCHAIN_DIR_ENV_KEYS = [
   "FNM_DIR",
   "ASDF_DATA_DIR",
   "BUN_INSTALL",
+  "VP_HOME",
 ] as const;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -317,10 +323,103 @@ const resolveToolchainReadPaths = Effect.fn("antigravitySandbox.resolveToolchain
   },
 );
 
+export function resolveDarwinUserCacheDirFromEnv(
+  env: NodeJS.ProcessEnv | undefined,
+): string | undefined {
+  const explicit = env?.DARWIN_USER_CACHE_DIR?.trim();
+  if (explicit && explicit.startsWith("/")) return explicit;
+  const tmpDir = env?.TMPDIR?.trim();
+  if (!tmpDir) return undefined;
+  const match = DARWIN_USER_TEMP_DIR_PATTERN.exec(tmpDir);
+  return match?.[1] ? `${match[1]}/C` : undefined;
+}
+
+export const resolveDarwinUserCacheDir = Effect.fn("antigravitySandbox.resolveDarwinUserCacheDir")(
+  function* (input: {
+    readonly platform: NodeJS.Platform;
+    readonly darwinUserCacheDir?: string | undefined;
+    readonly env?: NodeJS.ProcessEnv | undefined;
+    readonly fallbackEnv?: NodeJS.ProcessEnv | undefined;
+  }): Effect.fn.Return<string | undefined> {
+    if (input.platform !== "darwin") return undefined;
+    const explicit = input.darwinUserCacheDir?.trim();
+    if (explicit && explicit.startsWith("/")) return explicit;
+    const fromEnv =
+      resolveDarwinUserCacheDirFromEnv(input.env) ??
+      resolveDarwinUserCacheDirFromEnv(input.fallbackEnv);
+    if (fromEnv !== undefined) return fromEnv;
+    const spawnerOption = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
+    if (Option.isNone(spawnerOption)) return undefined;
+    return yield* spawnerOption.value
+      .string(
+        ChildProcess.make("/usr/bin/getconf", ["DARWIN_USER_CACHE_DIR"], {
+          env: {},
+          extendEnv: false,
+        }),
+      )
+      .pipe(
+        Effect.map((output) => {
+          const trimmed = output.trim();
+          return trimmed.startsWith("/") ? trimmed : undefined;
+        }),
+        Effect.orElseSucceed(() => undefined),
+      );
+  },
+);
+
+const resolveDarwinClangCacheWritePaths = Effect.fn(
+  "antigravitySandbox.resolveDarwinClangCacheWritePaths",
+)(function* (input: {
+  readonly platform?: NodeJS.Platform | undefined;
+  readonly darwinUserCacheDir?: string | undefined;
+  readonly userHome?: string | undefined;
+  readonly env?: NodeJS.ProcessEnv | undefined;
+}): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
+  if (input.platform !== undefined && input.platform !== "darwin") return [];
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const rawCacheDir =
+    input.darwinUserCacheDir?.trim() || resolveDarwinUserCacheDirFromEnv(input.env);
+  if (!rawCacheDir || !isSafePermissionPath(rawCacheDir, path)) return [];
+
+  const resolvedCacheDir = path.resolve(rawCacheDir);
+  if (!(yield* isExistingDirectory(fs, resolvedCacheDir))) return [];
+  const realCacheDir = yield* realPathOrResolved(fs, path, resolvedCacheDir);
+
+  let sensitiveRoots: ReadonlyArray<string> = [];
+  if (input.userHome !== undefined) {
+    const resolvedHome = path.resolve(input.userHome);
+    const realHome = yield* realPathOrResolved(fs, path, resolvedHome);
+    const homeVariants = resolvedHome === realHome ? [realHome] : [realHome, resolvedHome];
+    sensitiveRoots = homeVariants.flatMap((home) =>
+      SENSITIVE_HOME_SEGMENTS.map((segments) => path.join(home, ...segments)),
+    );
+  }
+  const isSensitive = (candidate: string) =>
+    sensitiveRoots.some((blocked) => isWithinDirectory(path, candidate, blocked));
+  if (isSensitive(resolvedCacheDir) || isSensitive(realCacheDir)) return [];
+
+  const results = new Set<string>();
+  const cacheVariants =
+    resolvedCacheDir === realCacheDir ? [realCacheDir] : [realCacheDir, resolvedCacheDir];
+  for (const cacheRoot of cacheVariants) {
+    // Clang/Swift write module caches under `$DARWIN_USER_CACHE_DIR/clang` and may create it on first build.
+    const clangDir = path.join(cacheRoot, "clang");
+    const realClangDir = yield* realPathOrResolved(fs, path, clangDir);
+    if (isSensitive(clangDir) || isSensitive(realClangDir)) continue;
+    if (isSafePermissionPath(realClangDir, path)) results.add(realClangDir);
+    if (clangDir !== realClangDir && isSafePermissionPath(clangDir, path)) {
+      results.add(clangDir);
+    }
+  }
+  return [...results];
+});
+
 /**
  * Computes `permissions.allow` rules so `agy` in `auto` mode (Seatbelt / OS terminal sandbox)
  * can run git commands in worktrees, read the repository's main checkout and sibling worktrees,
- * and execute user-local toolchains (such as mise-managed Node and pnpm) on `PATH`.
+ * execute user-local toolchains (such as mise-managed Node and pnpm) on `PATH`, and write
+ * macOS Clang/Swift module caches under `$DARWIN_USER_CACHE_DIR/clang`.
  */
 export const resolveAntigravitySandboxAllowRules = Effect.fn(
   "antigravitySandbox.resolveAllowRules",
@@ -330,6 +429,8 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
   readonly worktreesDirectories?: ReadonlyArray<string>;
   readonly userHome?: string | undefined;
   readonly env?: NodeJS.ProcessEnv | undefined;
+  readonly platform?: NodeJS.Platform | undefined;
+  readonly darwinUserCacheDir?: string | undefined;
 }): Effect.fn.Return<ReadonlyArray<string>, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -433,6 +534,19 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
     }
   }
 
+  const darwinClangCacheWritePaths = yield* resolveDarwinClangCacheWritePaths({
+    platform: input.platform,
+    darwinUserCacheDir: input.darwinUserCacheDir,
+    userHome: input.userHome,
+    env: input.env,
+  });
+  for (const target of darwinClangCacheWritePaths) {
+    const realTarget = yield* realPathOrResolved(fs, path, target);
+    if (!isCoveredByWorkspace(realTarget)) {
+      writePaths.add(target);
+    }
+  }
+
   const rules: Array<string> = [];
   for (const target of [...writePaths].toSorted()) {
     rules.push(`write_file(${target})`);
@@ -460,6 +574,8 @@ export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.pre
     readonly worktreesDirectories?: ReadonlyArray<string>;
     readonly userHome?: string | undefined;
     readonly env?: NodeJS.ProcessEnv | undefined;
+    readonly fallbackEnv?: NodeJS.ProcessEnv | undefined;
+    readonly darwinUserCacheDir?: string | undefined;
   }): Effect.fn.Return<
     string | undefined,
     never,
@@ -468,8 +584,18 @@ export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.pre
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const random = yield* SecureRandom.SecureRandom;
+    const darwinUserCacheDir = yield* resolveDarwinUserCacheDir({
+      platform: input.platform,
+      ...(input.darwinUserCacheDir === undefined
+        ? {}
+        : { darwinUserCacheDir: input.darwinUserCacheDir }),
+      ...(input.env === undefined ? {} : { env: input.env }),
+      ...(input.fallbackEnv === undefined ? {} : { fallbackEnv: input.fallbackEnv }),
+    });
     const allowRules = yield* resolveAntigravitySandboxAllowRules({
       cwd: input.cwd,
+      platform: input.platform,
+      ...(darwinUserCacheDir === undefined ? {} : { darwinUserCacheDir }),
       ...(input.extraRoots === undefined ? {} : { extraRoots: input.extraRoots }),
       ...(input.worktreesDirectories === undefined
         ? {}

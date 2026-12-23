@@ -1,6 +1,5 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -8,7 +7,11 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Scope from "effect/Scope";
+import * as Sink from "effect/Sink";
+import * as Stream from "effect/Stream";
 
 import {
   type AntigravityAuthConfig,
@@ -19,6 +22,8 @@ import {
   mergeAntigravityProfileSettings,
   prepareAntigravitySessionCliDir,
   resolveAntigravitySandboxAllowRules,
+  resolveDarwinUserCacheDir,
+  resolveDarwinUserCacheDirFromEnv,
 } from "./antigravitySandbox.ts";
 
 const testLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
@@ -262,6 +267,8 @@ describe("resolveAntigravitySandboxAllowRules", () => {
         const miseShims = path.join(home, ".local", "share", "mise", "shims");
         const pnpmRoot = path.join(home, ".local", "share", "pnpm");
         const pnpmBin = path.join(pnpmRoot, "bin");
+        const vitePlusRoot = path.join(home, ".local", "share", "vite-plus");
+        const vitePlusBin = path.join(vitePlusRoot, "bin");
         const localBin = path.join(home, ".local", "bin");
         const sshDir = path.join(home, ".ssh");
         const profileBin = path.join(home, ".t13z", "userdata", "providers", "antigravity", "bin");
@@ -272,6 +279,7 @@ describe("resolveAntigravitySandboxAllowRules", () => {
           miseNodeBin,
           miseShims,
           pnpmBin,
+          vitePlusBin,
           localBin,
           sshDir,
           profileBin,
@@ -288,6 +296,7 @@ describe("resolveAntigravitySandboxAllowRules", () => {
               profileBin,
               miseNodeBin,
               pnpmBin,
+              vitePlusBin,
               localBin,
               sshDir,
               home,
@@ -301,6 +310,7 @@ describe("resolveAntigravitySandboxAllowRules", () => {
         expect(rules).toContain(`read_file(${miseInstalls})`);
         expect(rules).toContain(`read_file(${miseShims})`);
         expect(rules).toContain(`read_file(${pnpmRoot})`);
+        expect(rules).toContain(`read_file(${vitePlusRoot})`);
         expect(rules).toContain(`read_file(${localBin})`);
         expect(rules).toContain(`read_file(${voltaHome})`);
         expect(rules).not.toContain(`read_file(${sshDir})`);
@@ -308,6 +318,131 @@ describe("resolveAntigravitySandboxAllowRules", () => {
         expect(rules).not.toContain(`read_file(${home})`);
         expect(rules).not.toContain("read_file(/opt/homebrew/bin)");
       }).pipe(Effect.provide(testLayer)),
+  );
+
+  it("derives DARWIN_USER_CACHE_DIR from explicit env or macOS TMPDIR", () => {
+    expect(
+      resolveDarwinUserCacheDirFromEnv({
+        DARWIN_USER_CACHE_DIR: "/var/folders/qq/hash123/C/",
+        TMPDIR: "/tmp",
+      }),
+    ).toBe("/var/folders/qq/hash123/C/");
+    expect(
+      resolveDarwinUserCacheDirFromEnv({
+        TMPDIR: "/var/folders/qq/hash123/T/",
+      }),
+    ).toBe("/var/folders/qq/hash123/C");
+    expect(
+      resolveDarwinUserCacheDirFromEnv({
+        TMPDIR: "/private/var/folders/qq/hash123/T",
+      }),
+    ).toBe("/private/var/folders/qq/hash123/C");
+    expect(resolveDarwinUserCacheDirFromEnv({ TMPDIR: "/tmp" })).toBeUndefined();
+  });
+
+  it.effect("falls back to getconf DARWIN_USER_CACHE_DIR only on darwin when env lacks it", () =>
+    Effect.gen(function* () {
+      const commands: Array<ReadonlyArray<string>> = [];
+      const stdoutBytes = new TextEncoder().encode("/var/folders/qq/from-getconf/C/\n");
+      const mockSpawner = ChildProcessSpawner.make((command) => {
+        if (ChildProcess.isStandardCommand(command)) {
+          commands.push([command.command, ...command.args.map(String)]);
+        }
+        return Effect.succeed(
+          ChildProcessSpawner.makeHandle({
+            pid: ChildProcessSpawner.ProcessId(1),
+            exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+            exitStatus: Effect.succeed({
+              _tag: "Exited",
+              code: ChildProcessSpawner.ExitCode(0),
+            }),
+            isRunning: Effect.succeed(false),
+            kill: () => Effect.void,
+            unref: Effect.succeed(Effect.void),
+            stdin: Sink.drain,
+            stdout: Stream.make(stdoutBytes),
+            stderr: Stream.empty,
+            all: Stream.make(stdoutBytes),
+            getInputFd: () => Sink.drain,
+            getOutputFd: () => Stream.empty,
+          }),
+        );
+      });
+
+      const linuxResult = yield* resolveDarwinUserCacheDir({
+        platform: "linux",
+        env: { TMPDIR: "/tmp" },
+      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, mockSpawner));
+      expect(linuxResult).toBeUndefined();
+      expect(commands).toEqual([]);
+
+      const fromTmpDir = yield* resolveDarwinUserCacheDir({
+        platform: "darwin",
+        env: { TMPDIR: "/var/folders/qq/from-tmpdir/T/" },
+      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, mockSpawner));
+      expect(fromTmpDir).toBe("/var/folders/qq/from-tmpdir/C");
+      expect(commands).toEqual([]);
+
+      const fromGetconf = yield* resolveDarwinUserCacheDir({
+        platform: "darwin",
+        env: { TMPDIR: "/tmp" },
+      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, mockSpawner));
+      expect(fromGetconf).toBe("/var/folders/qq/from-getconf/C/");
+      expect(commands).toEqual([["/usr/bin/getconf", "DARWIN_USER_CACHE_DIR"]]);
+    }),
+  );
+
+  it.effect("allows writing macOS Clang/Swift module cache under DARWIN_USER_CACHE_DIR/clang", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.realPath(
+        yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-sandbox-clang-" }),
+      );
+      const workspace = path.join(root, "swift-app");
+      const home = path.join(root, "home");
+      const sshDir = path.join(home, ".ssh");
+      const realCacheDir = path.join(root, "private-var", "C");
+      const symlinkCacheDir = path.join(root, "var-link-C");
+      for (const dir of [workspace, sshDir, realCacheDir]) {
+        yield* fs.makeDirectory(dir, { recursive: true });
+      }
+      if (symlinksSupported) {
+        yield* fs.symlink(realCacheDir, symlinkCacheDir);
+      }
+
+      // `clang/` does not exist yet: both real and symlinked variants are still allowed.
+      const darwinRules = yield* resolveAntigravitySandboxAllowRules({
+        cwd: workspace,
+        platform: "darwin",
+        userHome: home,
+        env: {
+          DARWIN_USER_CACHE_DIR: symlinksSupported ? symlinkCacheDir : realCacheDir,
+        },
+      });
+      expect(darwinRules).toContain(`write_file(${path.join(realCacheDir, "clang")})`);
+      if (symlinksSupported) {
+        expect(darwinRules).toContain(`write_file(${path.join(symlinkCacheDir, "clang")})`);
+      }
+
+      // Non-darwin platforms never emit Darwin clang cache rules.
+      const linuxRules = yield* resolveAntigravitySandboxAllowRules({
+        cwd: workspace,
+        platform: "linux",
+        userHome: home,
+        env: { DARWIN_USER_CACHE_DIR: realCacheDir },
+      });
+      expect(linuxRules).toEqual([]);
+
+      // Sensitive home directories are rejected even if set as DARWIN_USER_CACHE_DIR.
+      const sensitiveRules = yield* resolveAntigravitySandboxAllowRules({
+        cwd: workspace,
+        platform: "darwin",
+        userHome: home,
+        env: { DARWIN_USER_CACHE_DIR: sshDir },
+      });
+      expect(sensitiveRules).toEqual([]);
+    }).pipe(Effect.provide(testLayer)),
   );
 });
 
@@ -379,12 +514,15 @@ describe("prepareAntigravityProfile and per-session CLI dir", () => {
         yield* fs.writeFileString(path.join(wt1, ".git"), `gitdir: ${wtMeta}\n`);
         yield* fs.writeFileString(path.join(wtMeta, "commondir"), "../..\n");
 
+        const darwinCacheDir = path.join(root, "darwin-cache");
+        yield* fs.makeDirectory(darwinCacheDir, { recursive: true });
         const sessionScope = yield* Scope.make();
         const cliDirName = yield* prepareAntigravitySessionCliDir({
           acpDirectory,
-          platform: yield* HostProcess.Platform,
+          platform: "darwin",
           auth: personalAuth,
           cwd: wt1,
+          darwinUserCacheDir: darwinCacheDir,
         }).pipe(Effect.provideService(Scope.Scope, sessionScope));
 
         expect(cliDirName).toBeDefined();
@@ -395,6 +533,9 @@ describe("prepareAntigravityProfile and per-session CLI dir", () => {
         expect(sessionSettings.permissions?.allow).toContain("read_file(/existing/rule)");
         expect(sessionSettings.permissions?.allow).toContain(`write_file(${commonGit})`);
         expect(sessionSettings.permissions?.allow).toContain(`read_file(${mainRepo})`);
+        expect(sessionSettings.permissions?.allow).toContain(
+          `write_file(${path.join(darwinCacheDir, "clang")})`,
+        );
 
         const spawn = buildAntigravityAcpSpawnInput({
           installation: { executablePath: "/usr/bin/agy" },

@@ -719,10 +719,12 @@ export const AntigravityDriver: ProviderDriver<
         worktreesDirectories,
         userHome,
         env: baseEnv,
+        fallbackEnv: processEnvironment,
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
         Effect.provideService(SecureRandom.SecureRandom, random),
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       );
       return {
         executable,
