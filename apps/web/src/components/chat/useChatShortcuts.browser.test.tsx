@@ -16,7 +16,6 @@ import { userEvent } from "vite-plus/test/browser";
 import {
   compileResolvedKeybindingsConfig,
   DEFAULT_RESOLVED_KEYBINDINGS,
-  isMacPlatform,
 } from "@t3tools/shared/keybindings";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { isElementOfAnyWindow, OwnerWindowContext } from "~/lib/ownerWindow";
@@ -42,9 +41,6 @@ const shortcutContext = {
 };
 
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
-
-// Mod is ⌘ on a Mac, where the fork runs these tests, and Ctrl elsewhere.
-const mod = isMacPlatform(navigator.platform) ? "Meta" : "Control";
 
 const ctrl = (key: string, command: KeybindingCommand, shiftKey = false) => ({
   command,
@@ -585,9 +581,7 @@ it("consumes bare Escape when dismissing a live citation before stopping the run
 function ChatWithFindBar(props: { branchOpens: string[]; steps: number[]; closed?: boolean }) {
   const stepRef = useChatShortcuts({
     enabled: true,
-    keybindings: compileResolvedKeybindingsConfig([
-      { key: "mod+shift+g", command: "composer.branch" },
-    ]),
+    keybindings: [ctrl("g", "composer.branch", true)],
     scriptKeybindings: [],
     getShortcutContext: () => shortcutContext,
     threadFindActive: !props.closed,
@@ -648,26 +642,26 @@ it("steps an open find before the branch picker even after focus leaves the inpu
     options,
   );
   await userEvent.click(screen.getByRole("searchbox", { name: "Find in thread" }));
-  await userEvent.keyboard(`{${mod}>}g{/${mod}}`);
-  await userEvent.keyboard(`{${mod}>}{Shift>}G{/Shift}{/${mod}}`);
+  await userEvent.keyboard("{Control>}g{/Control}");
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
   expect(steps).toEqual([1, -1]);
   expect(branchOpens).toEqual([]);
 
   await userEvent.click(screen.getByRole("button", { name: "Previous match" }));
   steps.length = 0;
-  await userEvent.keyboard(`{${mod}>}{Shift>}G{/Shift}{/${mod}}`);
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
   expect(steps).toEqual([-1]);
 
   const composer = screen.getByRole("textbox", { name: "Composer" });
   await userEvent.click(composer);
-  await userEvent.keyboard(`{${mod}>}g{/${mod}}`);
-  await userEvent.keyboard(`{${mod}>}{Shift>}G{/Shift}{/${mod}}`);
+  await userEvent.keyboard("{Control>}g{/Control}");
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
   expect(steps).toEqual([-1, 1, -1]);
   await expect.element(composer).toHaveFocus();
   expect(branchOpens).toEqual([]);
 
   await screen.rerender(<ChatWithFindBar closed branchOpens={branchOpens} steps={steps} />);
-  await userEvent.keyboard(`{${mod}>}{Shift>}G{/Shift}{/${mod}}`);
+  await userEvent.keyboard("{Control>}{Shift>}G{/Shift}{/Control}");
   expect(branchOpens).toEqual(["open"]);
 });
 
