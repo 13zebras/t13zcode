@@ -392,4 +392,3 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!fork/*' ':!*
 - `apps/web/src/routeTree.gen.ts`: Generated; includes the fork's `/settings/t13z` route (t13z settings page 2026-12-21)
 - `apps/server/src/policy/fixtures/current.json`: The four `t13z*` server settings, as the policy baseline test requires (t13z settings page 2026-12-21)
 - `packages/shared/src/usageLimits.ts`: Exports `providersWithLimits` for `packages/shared/src/fork/usageLimitsByAccount.ts` (nightly merge 20261224.6720)
-- `apps/server/src/cliCompileCache.test.ts`: Switched `effect/process` import to namespace subpath imports to satisfy `effecttsgo/prefer-namespace-import` (nightly merge 20261224.6720)
