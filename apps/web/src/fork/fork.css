@@ -708,7 +708,7 @@
 
 /* The scope's .chat-markdown and the code block class are outside :where() to beat index.css's
    `html[data-theme-id] :is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblock`, (0,3,1).
-   Syntax colours are left alone. */
+   Syntax colours are left alone; --code-background keeps wrapped bg-code headers on the fork bg. */
 :root[data-fork-colors]
   :where(
     :is(
@@ -721,6 +721,7 @@
   .chat-markdown-codeblock {
   border-color: var(--fork-code-border);
   background-color: var(--fork-code-bg);
+  --code-background: var(--fork-code-bg);
 }
 
 /* At (0,2,0) this beats the layered my-[0.65rem] and still loses to index.css's later

@@ -79,6 +79,12 @@ describe("stream colour defaults in fork.css", () => {
     );
   });
 
+  it("overrides --code-background on code blocks so wrapped bg-code headers match", () => {
+    const matching = rules.filter((rule) => rule.selector.endsWith(".chat-markdown-codeblock"));
+    expect(matching).toHaveLength(1);
+    expect(matching[0]!.body).toContain("--code-background: var(--fork-code-bg);");
+  });
+
   it("gate every other rule on the attribute and colour it only through variables", () => {
     const colourRules = rules.filter(
       (rule) => rule.selector !== LIGHT_SELECTOR && rule.selector !== DARK_SELECTOR,
@@ -213,9 +219,14 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     "--app-scrollbar-width:",
     // The hover rules mix in the foreground that text-foreground paints with.
     "--color-foreground: var(--contrast-foreground);",
+    "--color-code: var(--code-background);",
   ],
   "components/ChatMarkdown.tsx": ['"chat-markdown w-full min-w-0'],
-  "components/chat/MarkdownCodeBlock.tsx": ['className="chat-markdown-codeblock '],
+  "components/chat/MarkdownCodeBlock.tsx": [
+    'className="chat-markdown-codeblock ',
+    '"chat-markdown-codeblock-header ',
+    " bg-code ",
+  ],
   "components/chat/MarkdownFileLink.tsx": [
     'const MARKDOWN_FILE_LINK_CLASS_NAME = "chat-markdown-file-link";',
   ],
