@@ -1,4 +1,4 @@
-import type { ToolActivityIcon } from "@t3tools/contracts";
+import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 

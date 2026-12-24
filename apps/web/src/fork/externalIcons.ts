@@ -1,4 +1,4 @@
-import type { ToolActivityIcon } from "@t3tools/contracts";
+import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 
 /**

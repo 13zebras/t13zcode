@@ -1,4 +1,4 @@
-import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 
 /** The <html> attribute every colour rule in fork.css is gated on (fork/FORK.md, "Stream colours"). */

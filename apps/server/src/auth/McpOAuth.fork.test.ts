@@ -1,7 +1,7 @@
 import { afterEach, vi } from "vite-plus/test";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { MCP_PEER_LINK_SOFTWARE_ID } from "@t3tools/contracts";
+import { MCP_PEER_LINK_SOFTWARE_ID } from "@t3tools/contracts/auth";
 import { assert, it } from "@effect/vitest";
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";

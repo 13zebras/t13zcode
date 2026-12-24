@@ -1,4 +1,4 @@
-import type { ClientSettingsPatch } from "@t3tools/contracts";
+import type { ClientSettingsPatch } from "@t3tools/contracts/settings";
 import type { ReactNode } from "react";
 import { FORK_MAX_FONT_SIZE, MIN_REGION_FONT_SIZE } from "@t3tools/contracts/settings";
 import { useGT } from "gt-react";

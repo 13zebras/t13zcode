@@ -1,13 +1,13 @@
 import {
   type WorkflowCounts,
   type WorkflowHook,
-  WorkflowQuestion,
   type WorkflowRunReference,
   type WorkflowRunsAboutInput,
-  applyWorkflowRunsUpdate,
   type WorkflowRunsSnapshot,
   type WorkflowRunsUpdate,
-} from "@t3tools/contracts";
+  WorkflowQuestion,
+  applyWorkflowRunsUpdate,
+} from "@t3tools/contracts/workflow";
 import { forkFeatureOffMessage } from "@t3tools/shared/fork/features";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Context from "effect/Context";

@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { FolderGit2Icon, GitBranchIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 

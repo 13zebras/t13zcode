@@ -1,11 +1,11 @@
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
   type ProviderConsumeResetCreditOutcome,
   ProviderConsumeResetCreditInput,
-  ServerProvider,
   ServerProviderResetCredits,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
+import { ServerProvider } from "@t3tools/contracts/server";
 import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
 import { type LimitPace, type ResetCreditChoice } from "@t3tools/shared/fork/usageLimitsByAccount";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";

@@ -1,10 +1,5 @@
-import {
-  EnvironmentId,
-  IssueTrackerKind,
-  ProjectId,
-  ThreadId,
-  type ThreadIssueLink,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind, type ThreadIssueLink } from "@t3tools/contracts/issue";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { expect, it, vi } from "vite-plus/test";
 

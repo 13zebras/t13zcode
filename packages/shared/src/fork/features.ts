@@ -6,7 +6,6 @@ interface FeatureSettings {
   readonly enablePreviewTunnel: boolean;
   readonly enableDeviceSupport: boolean;
   readonly enableAgentDeviceAccess: boolean;
-  readonly simlockDeviceHostsEnabled: boolean;
   readonly workflowsEnabled: boolean;
   readonly reviewGuidesEnabled: boolean;
   readonly agentFeedback: { readonly mode: string };
@@ -22,7 +21,6 @@ export function withForkFeatureSettings<T extends FeatureSettings>(settings: T):
     enablePreviewTunnel: forkPolicy.previewTunnel && settings.enablePreviewTunnel,
     enableDeviceSupport: forkPolicy.devices && settings.enableDeviceSupport,
     enableAgentDeviceAccess: forkPolicy.devices && settings.enableAgentDeviceAccess,
-    simlockDeviceHostsEnabled: forkPolicy.devices && settings.simlockDeviceHostsEnabled,
     workflowsEnabled: forkPolicy.workflows && settings.workflowsEnabled,
     reviewGuidesEnabled: forkPolicy.pullRequestPages && settings.reviewGuidesEnabled,
     // With analytics off a report is sent nowhere, so agents are not asked to file one.

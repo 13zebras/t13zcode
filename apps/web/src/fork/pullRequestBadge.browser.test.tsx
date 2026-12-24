@@ -1,5 +1,6 @@
 import { resolveThreadPullRequestBadge } from "@t3tools/client-runtime/thread-pull-requests";
-import { EnvironmentId, type ThreadPullRequestLink } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { expect, it, vi } from "vite-plus/test";
 

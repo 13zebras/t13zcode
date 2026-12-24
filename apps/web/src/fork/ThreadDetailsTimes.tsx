@@ -1,5 +1,5 @@
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { ClockIcon, FlagIcon, MessageSquareIcon } from "lucide-react";
 

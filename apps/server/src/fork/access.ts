@@ -8,7 +8,7 @@
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
-import type { ManagedPolicyDocument } from "@t3tools/contracts";
+import type { ManagedPolicyDocument } from "@t3tools/contracts/managedPolicy";
 
 import { base64UrlDecodeUtf8 } from "../auth/utils.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";

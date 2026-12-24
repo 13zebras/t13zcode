@@ -1,7 +1,8 @@
 import { createEnvironmentRpcSubscriptionAtomFamily } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId, FORK_COLOR_FILE_WS_METHOD } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { FORK_COLOR_FILE_WS_METHOD } from "@t3tools/contracts/rpc";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";

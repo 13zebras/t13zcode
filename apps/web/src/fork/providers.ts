@@ -1,9 +1,9 @@
 import {
   isManagedDriverAllowed as isAllowedByManagedPolicy,
   type ManagedPolicySummary,
-  PROVIDER_DISPLAY_NAMES,
-  type ProviderDriverKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/managedPolicy";
+import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { forkKeepsProvider, forkKeepsSourceControlHost } from "@t3tools/shared/fork/features";
 import { forkIdentity } from "@t3tools/shared/fork/identity";

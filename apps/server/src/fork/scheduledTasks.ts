@@ -1,4 +1,4 @@
-import type { ScheduledTaskSchedule } from "@t3tools/contracts";
+import type { ScheduledTaskSchedule } from "@t3tools/contracts/scheduledTask";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import type * as DateTime from "effect/DateTime";
 

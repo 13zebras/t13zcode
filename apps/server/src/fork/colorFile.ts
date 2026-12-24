@@ -1,4 +1,5 @@
-import { type ForkColorFileContent, THEME_CSS_MAX_LENGTH } from "@t3tools/contracts";
+import type { ForkColorFileContent } from "@t3tools/contracts/rpc";
+import { THEME_CSS_MAX_LENGTH } from "@t3tools/contracts/server";
 import {
   COLOR_FILE_DEFAULTS_NAME,
   COLOR_FILE_NAME,

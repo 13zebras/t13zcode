@@ -1,8 +1,5 @@
-import {
-  isProviderAvailable,
-  type ProviderDriverKind,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
 import {
   AcpRegistryError,
   type AcpRegistryCatalog,

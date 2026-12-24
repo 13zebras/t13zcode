@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { WS_METHODS } from "@t3tools/contracts";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   forkFeatureOffMessage,
   forkRefusedRpcMethod,
@@ -66,7 +66,6 @@ describe("withForkFeatureSettings", () => {
       enablePreviewTunnel: true,
       enableDeviceSupport: true,
       enableAgentDeviceAccess: true,
-      simlockDeviceHostsEnabled: true,
       workflowsEnabled: false,
       reviewGuidesEnabled: false,
       agentFeedback: { mode: "on-request" },
@@ -77,7 +76,6 @@ describe("withForkFeatureSettings", () => {
       enablePreviewTunnel: forkPolicy.previewTunnel,
       enableDeviceSupport: forkPolicy.devices,
       enableAgentDeviceAccess: forkPolicy.devices,
-      simlockDeviceHostsEnabled: forkPolicy.devices,
       workflowsEnabled: false,
       reviewGuidesEnabled: false,
       agentFeedback: { mode: forkPolicy.productAnalytics ? "on-request" : "off" },
@@ -91,7 +89,6 @@ describe("withForkFeatureSettings", () => {
       enablePreviewTunnel: false,
       enableDeviceSupport: false,
       enableAgentDeviceAccess: false,
-      simlockDeviceHostsEnabled: false,
       workflowsEnabled: false,
       reviewGuidesEnabled: false,
       agentFeedback: { mode: "off" },
@@ -149,7 +146,6 @@ describe("fork product areas", () => {
       enablePreviewTunnel: false,
       enableDeviceSupport: false,
       enableAgentDeviceAccess: false,
-      simlockDeviceHostsEnabled: false,
       workflowsEnabled: true,
       reviewGuidesEnabled: true,
       agentFeedback: { mode: "off" },

@@ -2,15 +2,10 @@
 // checkout's status and holds a lease for it, so it stops when the last window closes.
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import {
-  AuthSessionId,
-  RpcClientId,
-  SourceControlProviderKind,
-  type ClientActivityReportInput,
-  type HostPowerSnapshot,
-  type VcsStatusLocalResult,
-  type VcsStatusRemoteResult,
-} from "@t3tools/contracts";
+import type { ClientActivityReportInput, HostPowerSnapshot } from "@t3tools/contracts/background";
+import { AuthSessionId, RpcClientId } from "@t3tools/contracts/baseSchemas";
+import type { VcsStatusLocalResult, VcsStatusRemoteResult } from "@t3tools/contracts/git";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

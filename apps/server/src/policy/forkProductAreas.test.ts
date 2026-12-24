@@ -5,9 +5,8 @@ import {
   AuthOrchestrationReadScope,
   AuthSourceControlWriteScope,
   EnvironmentAuthorizationError,
-  RpcScopeAuthorization,
-  WS_METHODS,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import { RpcScopeAuthorization, WS_METHODS } from "@t3tools/contracts/rpc";
 import { assert, it } from "@effect/vitest";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Effect from "effect/Effect";

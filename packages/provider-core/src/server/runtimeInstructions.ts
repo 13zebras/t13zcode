@@ -1,4 +1,4 @@
-import type { AgentFeedbackMode } from "@t3tools/contracts";
+import type { AgentFeedbackMode } from "@t3tools/contracts/settings";
 import {
   FORK_AGENT_APP_NAME,
   UPSTREAM_AGENT_APP_NAME,

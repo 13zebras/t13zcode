@@ -31,7 +31,6 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.mcpForOtherApps, ["mcp-url"]],
   [forkPolicy.updateTrackSwitch, ["update-track"]],
   [forkPolicy.voice, ["keybinding-composer.dictation"]],
-  [forkPolicy.devices, ["simlock-hosts"]],
   [forkPolicy.issues, ["issue-trackers"]],
   [
     forkPolicy.pullRequestPages,

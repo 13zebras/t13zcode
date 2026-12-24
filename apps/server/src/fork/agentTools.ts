@@ -1,8 +1,9 @@
 import { forkAppName } from "@t3tools/shared/fork/agentText";
 import { forkPolicy } from "@t3tools/shared/fork/policy";
 import * as Effect from "effect/Effect";
+import * as McpSchema from "effect/ai/McpSchema";
 // oxlint-disable-next-line t3code/no-raw-mcp-registration -- it only skips registrations McpHttpServer makes and adds none.
-import { McpSchema, McpServer } from "effect/ai";
+import * as McpServer from "effect/ai/McpServer";
 
 /**
  * Agent MCP tools of features a switch turns off. Scheduled tasks, every pull request and CI tool

@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { DEFAULT_T13Z_TIMESTAMP_PATTERN } from "@t3tools/contracts/settings";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { primaryServerSettingsAtom } from "../state/server";
 import { parseTimestampDate } from "../timestampFormat";
