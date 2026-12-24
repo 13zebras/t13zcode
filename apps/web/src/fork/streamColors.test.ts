@@ -159,7 +159,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     'data-fork-work-kind={forkWorkKind("brain")}',
     "data-fork-work-kind={forkWorkKind(props.iconName)}",
     "data-fork-work-fail-mark",
-    'active && "live-tool-shine"',
+    'active && "live-tool-shine relative"',
   ],
   "components/chat/TimelineRowParts.tsx": ['className="live-activity-focus pointer-events-none'],
   "components/chat/TimelinePendingApprovalRow.tsx": ['data-fork-box="request"'],
@@ -175,7 +175,7 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "--color-border:",
     "--color-foreground:",
     "@utility live-tool-shine",
-    "linear-gradient(var(--contrast-secondary-label), var(--contrast-secondary-label))",
+    "& > .live-activity-focus",
   ],
 };
 

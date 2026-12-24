@@ -983,19 +983,13 @@
     filter: none;
   }
 
-  /* The whole label, except buttons inside it (MCP sign-in) and the running shine below. */
+  /* The whole label, except buttons inside it (MCP sign-in) and the moving shimmer highlight. */
   &
     :where(
       [data-fork-work-label],
-      [data-fork-work-label] :not(button, button *, .live-tool-shine, .live-tool-shine *)
+      [data-fork-work-label] :not(button, button *, .live-activity-focus, .live-activity-focus *)
     ) {
     color: var(--fork-k);
-  }
-
-  /* live-tool-shine (index.css) paints the text transparent over a gradient whose base is
-     --contrast-secondary-label; tinting that base keeps the shine moving as upstream has it. */
-  & :where([data-fork-work-label] .live-tool-shine) {
-    --contrast-secondary-label: var(--fork-k);
   }
 
   & :where([data-fork-work-chevron] svg) {
