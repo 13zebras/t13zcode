@@ -39,7 +39,8 @@ export function ForkSoundControls() {
 
   return (
     <>
-      <SidebarMenuItem className="shrink-0">
+      {/* Shrinks only when the footer row runs out of room, matching SidebarUtilityItem. */}
+      <SidebarMenuItem className="min-w-0 *:max-w-full">
         <SharedTooltipTrigger
           render={
             <SidebarMenuButton
@@ -55,7 +56,7 @@ export function ForkSoundControls() {
           {soundOn ? <Volume2Icon /> : <VolumeXIcon />}
         </SharedTooltipTrigger>
       </SidebarMenuItem>
-      <SidebarMenuItem className="shrink-0">
+      <SidebarMenuItem className="min-w-0 *:max-w-full">
         <Popover
           onOpenChange={(open) => {
             setVolumeOpen(open);

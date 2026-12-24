@@ -6,6 +6,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { APP_BASE_NAME } from "~/branding";
+import { forkAllowsRoute } from "~/fork/featureGates";
 import { render, stubGlobal } from "../../../test/render";
 import { ConfirmDialogHost } from "../ConfirmDialogHost";
 import { Sidebar, SidebarProvider } from "../ui/sidebar";
@@ -235,9 +236,12 @@ describe("SidebarUpdatePill install", () => {
 });
 
 describe("SidebarChromeFooter at the narrowest sidebar", () => {
+  // Fork hides Pull requests while pullRequestPages is off and adds ForkSoundControls' two buttons.
+  const forkButtonDelta = (forkAllowsRoute("/pull-requests") ? 0 : -1) + 2;
+
   it.each([
-    ["one update button", "up-to-date", 5],
-    ["the manual update notice and Update everything", "manual", 6],
+    ["one update button", "up-to-date", 5 + forkButtonDelta],
+    ["the manual update notice and Update everything", "manual", 6 + forkButtonDelta],
   ] as const)("keeps every button inside with %s", async (_, status, count) => {
     await page.viewport(1280, 800);
     setup({ ...nightlyUpdate([]), status }, { hasUpdates: true });

@@ -46,7 +46,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/components/chat/McpAppFrame.browser.test.tsx`: Test reads identity or policy, not upstream literals (13Z-862)
 - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.browser.test.tsx`: Test reads identity or policy, not upstream literals; runs with every fork switch on (`withUpstreamPolicy`) (13Z-861, 13Z-875)
 - `apps/web/src/components/desktopUpdate.logic.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
-- `apps/web/src/components/sidebar/SidebarUpdatePill.browser.test.tsx`: Test reads identity or policy, not upstream literals (13Z-862)
+- `apps/web/src/components/sidebar/SidebarUpdatePill.browser.test.tsx`: Test reads identity or policy, not upstream literals, and adjusts the narrowest-footer button count for `forkAllowsRoute("/pull-requests")` plus `ForkSoundControls`'s two buttons (13Z-862, nightly merge 20261224.6720)
 - `packages/shared/src/promptLinks.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `packages/shared/src/providerAuthReturnUrl.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
 - `packages/shared/src/remote.test.ts`: Test reads identity or policy, not upstream literals (13Z-861)
