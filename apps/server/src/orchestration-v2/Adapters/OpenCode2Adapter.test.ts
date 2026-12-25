@@ -1306,6 +1306,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       const { harness, thread, session } = yield* openResumed([
         ...reqData("session.get", { sessionID: OTHER }, sessionInfo({ id: OTHER })),
         ...openRequests([], [], OTHER),
+        ...activeSeq(),
         ...promptSeq(),
         execStart(),
         ...ended.flatMap(fastExit),
@@ -4705,6 +4706,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       const { harness, thread, session } = yield* openResumed([
         ...reqData("session.get", { sessionID: OTHER }, sessionInfo({ id: OTHER })),
         ...openRequests([], [], OTHER),
+        ...activeSeq(),
         ...bgLaunch(CHILD),
         execOk(),
         ...bgWake("msg_report", "CHILD_OK"),
