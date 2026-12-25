@@ -48,6 +48,7 @@
   "apps/server/src/mcp/toolkits/workflow/handlers.test.ts",
   "apps/server/src/milestones/MilestoneEvents.test.ts",
   "apps/server/src/orchestration-v2/Adapters/AcpAdapter.test.ts",
+  "apps/server/src/orchestration-v2/Adapters/AcpRegistryAdapter.test.ts",
   "apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.test.ts",
   "apps/server/src/peer/PeerClientPairing.test.ts",
   "apps/server/src/peer/PeerForwarding.test.ts",

@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { vi } from "vite-plus/test";
 import { EnvironmentId, ProviderSessionId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -47,6 +48,11 @@ import type * as EffectAcpSchema from "effect-acp/compat";
 
 import * as DocumentText from "../../provider/DocumentText.ts";
 import { appendUserInputAttachmentPaths } from "../../provider/userInputAttachments.ts";
+
+// These tests read upstream's instruction text; the fork's renamed text has its own tests.
+vi.mock("@t3tools/shared/fork/agentText", async (importOriginal) =>
+  (await import("@t3tools/shared/fork/testing")).withUpstreamAgentText(await importOriginal()),
+);
 
 const decodeRegistrySettings = Schema.decodeUnknownEffect(AcpRegistryDriver.configSchema);
 const layerTest = Layer.mergeAll(
