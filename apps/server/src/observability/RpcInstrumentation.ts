@@ -1,5 +1,10 @@
 import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
-import { FORK_COLOR_FILE_WS_METHOD, WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
+import {
+  FORK_ARCHIVE_SETTLED_THREADS_WS_METHOD,
+  FORK_COLOR_FILE_WS_METHOD,
+  WS_METHODS,
+  WsRpcGroup,
+} from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -297,6 +302,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeServerConfig]: "server",
   [WS_METHODS.subscribeServerLifecycle]: "server",
   [WS_METHODS.subscribeAuthAccess]: "auth",
+  [FORK_ARCHIVE_SETTLED_THREADS_WS_METHOD]: "server",
   [FORK_COLOR_FILE_WS_METHOD]: "server",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 

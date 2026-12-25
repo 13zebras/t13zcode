@@ -1,4 +1,8 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS,
+  type ServerSettings,
+} from "@t3tools/contracts/settings";
 import { T, useGT } from "gt-react";
 import { CircleHelpIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -6,6 +10,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Popover, PopoverPopup, PopoverTrigger } from "../components/ui/popover";
+import { Switch } from "../components/ui/switch";
 import {
   SettingResetButton,
   SettingsPageContainer,
@@ -181,6 +186,135 @@ function Swatch({ color }: { readonly color: string }) {
   );
 }
 
+function parseAutoArchiveDays(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const days = Number(trimmed);
+  if (!Number.isSafeInteger(days) || days < 1 || days > 3650) return null;
+  return days;
+}
+
+function AutoArchiveSettledSection() {
+  const gt = useGT();
+  const saved = usePrimarySettings((settings) => settings.t13zAutoArchiveSettledAfterDays);
+  const available = usePrimarySettingsAvailable();
+  const updateSettings = useUpdatePrimarySettings();
+  const [pendingEnable, setPendingEnable] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const enabled = saved !== null;
+  const shown = enabled || pendingEnable;
+  const raw =
+    draft ?? (saved === null ? String(DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS) : String(saved));
+  const parsed = parseAutoArchiveDays(raw);
+  const canSave = parsed !== null && (pendingEnable || parsed !== saved);
+
+  const saveDays = () => {
+    if (parsed === null || (!pendingEnable && parsed === saved)) return;
+    updateSettings(
+      { t13zAutoArchiveSettledAfterDays: parsed },
+      {
+        onSaved: () => {
+          setDraft(null);
+          setPendingEnable(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <SettingsSection title={gt`Threads`}>
+      <SettingsRow
+        title={gt`Auto-archive settled threads`}
+        description={gt`Automatically archive settled threads after a number of days.`}
+        resetAction={
+          enabled ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset auto-archive settled threads to default`}
+              onClick={() => {
+                setDraft(null);
+                setPendingEnable(false);
+                updateSettings({ t13zAutoArchiveSettledAfterDays: null });
+              }}
+            />
+          ) : null
+        }
+        control={
+          <Switch
+            checked={shown}
+            disabled={!available}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                setPendingEnable(true);
+                setDraft(String(DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS));
+              } else {
+                setPendingEnable(false);
+                setDraft(null);
+                if (enabled) {
+                  updateSettings({ t13zAutoArchiveSettledAfterDays: null });
+                }
+              }
+            }}
+            aria-label={gt`Auto-archive settled threads`}
+          />
+        }
+      />
+      {shown ? (
+        <SettingsRow
+          title={gt`Days after settling`}
+          description={gt`Settled threads older than this are archived automatically.`}
+          status={
+            parsed === null ? (
+              <span className="text-destructive-foreground">
+                <T>Enter a whole number of days from 1 to 3650.</T>
+              </span>
+            ) : !enabled ? (
+              <T>Click Save to enable automatic archiving.</T>
+            ) : null
+          }
+          resetAction={
+            enabled && saved !== DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset days after settling to default`}
+                onClick={() => {
+                  setDraft(null);
+                  updateSettings({
+                    t13zAutoArchiveSettledAfterDays: DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS,
+                  });
+                }}
+              />
+            ) : null
+          }
+          control={
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                saveDays();
+              }}
+            >
+              <Input
+                aria-label={gt`Days after settling`}
+                className="w-24"
+                inputMode="numeric"
+                value={raw}
+                placeholder={String(DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS)}
+                disabled={!available}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              <span className="text-xs text-muted-foreground">
+                <T>days</T>
+              </span>
+              <Button type="submit" size="sm" disabled={!available || !canSave}>
+                <T>Save</T>
+              </Button>
+            </form>
+          }
+        />
+      ) : null}
+    </SettingsSection>
+  );
+}
+
 /** The owner's own settings (fork/FORK.md, "t13z settings"), changed while the app runs. */
 export function T13zSettings() {
   const gt = useGT();
@@ -193,6 +327,7 @@ export function T13zSettings() {
   const badColor = gt`Enter a colour, such as #e0123a or hsl(350 100% 40%).`;
   return (
     <SettingsPageContainer>
+      <AutoArchiveSettledSection />
       <SettingsSection title={gt`Timestamps`}>
         <T13zTextSetting
           settingKey="t13zThreadTimestampPattern"

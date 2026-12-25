@@ -83,6 +83,7 @@ import { ThreadRowDetailsLine, useThreadRowDetailsVisibility } from "~/fork/Thre
 import { resolveThreadRowDetails } from "~/fork/threadRowDetails";
 import { useUiStateStore } from "../../uiStateStore";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
+import { CheckboxMark } from "../ui/checkbox";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
 import { useEnvironmentQuery } from "../../state/query";
@@ -1076,6 +1077,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   const isSelected = useThreadSelectionStore((state) => state.selectedThreadKeys.has(threadKey));
+  const showCheckbox = useThreadSelectionStore(
+    (state) =>
+      state.selectionMode && (state.selectionScope === "all" || props.section === "settled"),
+  );
   const openPrLink = useOpenPrLink();
   const runningTerminalIds = useThreadRunningTerminalIds({
     environmentId: thread.environmentId,
@@ -1205,9 +1210,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     }
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
+    const selectionState = useThreadSelectionStore.getState();
+    if (
+      selectionState.selectionMode &&
+      (selectionState.selectionScope === "all" || props.section === "settled")
+    ) {
+      selectionState.toggleThread(threadKey, null);
+      return;
+    }
     onThreadActivate(threadRef);
   };
   const handleDoubleClick = (event: ReactMouseEvent) => {
+    const selectionState = useThreadSelectionStore.getState();
+    if (
+      selectionState.selectionMode &&
+      (selectionState.selectionScope === "all" || props.section === "settled")
+    ) {
+      return;
+    }
     if (
       !readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope) ||
       isRenaming ||
@@ -1945,9 +1965,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const controlsTakeRoom = outline && "group-any-hover/sidebar-row:static";
     // The label only steps aside for a control that takes its place.
     const hoverControlRenders =
-      variantAction === "unsnooze"
+      !showCheckbox &&
+      (variantAction === "unsnooze"
         ? props.snoozeSupported
-        : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton);
+        : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton));
     return (
       <li
         data-thread-item={threadKey}
@@ -2000,6 +2021,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               data-sidebar-parent={props.navigationParent}
               aria-label={accessibility.label}
               aria-current={accessibility.current}
+              aria-pressed={showCheckbox ? isSelected : undefined}
               data-testid={
                 outline
                   ? "sidebar-row-outline"
@@ -2029,6 +2051,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+            {showCheckbox ? <CheckboxMark checked={isSelected} /> : null}
             {inFolder || !shows("projectIcon") ? null : (
               <span
                 data-fork-project-icon
@@ -2247,6 +2270,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             data-sidebar-parent={props.navigationParent}
             aria-label={accessibility.label}
             aria-current={accessibility.current}
+            aria-pressed={showCheckbox ? isSelected : undefined}
             data-testid="sidebar-row-card"
             aria-busy={isRegeneratingTitle || undefined}
             className={rowSurfaceClassName}
@@ -2283,6 +2307,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 LINE_BADGE_ROOM_CLASS_NAME,
               )}
             >
+              {showCheckbox ? <CheckboxMark checked={isSelected} /> : null}
               {draftIndicator}
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
@@ -2321,7 +2346,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
                   ) : null}
                 </span>
-                {hasStatusSlotControls ? (
+                {hasStatusSlotControls && !showCheckbox ? (
                   <span
                     className={cn(
                       // Mouse clicks leave Settle focused; focus-within would pin controls over

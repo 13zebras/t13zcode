@@ -148,6 +148,7 @@ import * as PreviewBrowser from "./preview/PreviewBrowser.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+import * as ForkAutoArchiveSettled from "./fork/autoArchiveSettled.ts";
 import * as ForkColorFile from "./fork/colorFile.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -740,6 +741,10 @@ const layerThreadSettlementWorker = Layer.effectDiscard(
   ThreadSettlementService.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(layerPullRequestService), Layer.provide(ProjectionStoreV2.layer));
 
+const layerForkAutoArchiveSettledWorker = Layer.effectDiscard(
+  ForkAutoArchiveSettled.make.pipe(Effect.flatMap((service) => service.start())),
+).pipe(Layer.provide(ProjectionStoreV2.layer));
+
 const layerIdleCompactionWorker = Layer.effectDiscard(
   IdleCompactionService.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(ProjectionStoreV2.layer));
@@ -808,6 +813,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   HeldHooksWaker.layer,
   HostTimeZone.layer,
   layerThreadSettlementWorker,
+  layerForkAutoArchiveSettledWorker,
   layerIdleCompactionWorker,
   StorageCleanup.layer.pipe(
     Layer.provide(

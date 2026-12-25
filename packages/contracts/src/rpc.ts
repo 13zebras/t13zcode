@@ -63,6 +63,8 @@ import {
 } from "./baseSchemas.ts";
 import { SecretSourceCheckResult } from "./settingsSecretValue.ts";
 import { SecretReference } from "./secretReference.ts";
+import { ForkArchiveSettledThreadsRpc } from "./fork/archiveSettled.ts";
+export * from "./fork/archiveSettled.ts";
 import { ForkSubscribeColorFileRpc } from "./fork/colorFile.ts";
 export * from "./fork/colorFile.ts";
 import {
@@ -3058,6 +3060,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeServerLifecycleRpc,
   WsSubscribeAuthAccessRpc,
   WsSubscribeResourceTelemetryRpc,
+  ForkArchiveSettledThreadsRpc,
   ForkSubscribeColorFileRpc,
   WsOrchestrationV2DispatchCommandRpc,
   WsOrchestrationV2GetWorkflowScriptRpc,

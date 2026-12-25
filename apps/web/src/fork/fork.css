@@ -510,6 +510,10 @@ html [data-app-sidebar] {
   --fork-usage-bar-opacity: 35%;
   --fork-usage-left: hsl(208 100% 38%);
 
+  /* ---- Menus ---- */
+  --fork-menu-hover: color-mix(in srgb, var(--contrast-foreground) 8%, transparent);
+  --fork-menu-hover-destructive: color-mix(in srgb, var(--destructive) 12%, transparent);
+
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 14%;
   --fork-work-row-gap: 4px;
@@ -584,6 +588,10 @@ html [data-app-sidebar] {
   --fork-usage-bar-pi: initial;
   --fork-usage-bar-opacity: 35%;
   --fork-usage-left: hsl(190 100% 60%);
+
+  /* ---- Menus ---- */
+  --fork-menu-hover: color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
+  --fork-menu-hover-destructive: color-mix(in srgb, var(--destructive) 16%, transparent);
 
   /* ---- Not colours, but worth tuning ---- */
   --fork-work-chip: 18%;
@@ -1105,4 +1113,32 @@ html [data-app-sidebar] {
 
 :root[data-fork-colors] :where([data-fork-sound-fill="on"]) {
   background-color: var(--fork-sound-on);
+}
+
+/* Hovered/highlighted items in right-click context menus (contextMenuFallback.ts) and dropdown
+   menus (components/ui/menu.tsx). Right-click menus set inline background styles in JS, so
+   !important overrides them while keeping forced-colors high-contrast highlights intact. */
+:root[data-fork-colors] :where([data-context-menu] [role^="menuitem"]:not(:disabled):hover),
+:root[data-fork-colors] :where([data-context-menu] [role^="menuitem"]:not(:disabled):focus),
+:root[data-fork-colors]
+  :where([data-context-menu] [role^="menuitem"]:not(:disabled)[aria-expanded="true"]),
+:root[data-fork-colors] :where([data-slot="menu-item"][data-highlighted]),
+:root[data-fork-colors] :where([data-slot="menu-checkbox-item"][data-highlighted]),
+:root[data-fork-colors] :where([data-slot="menu-radio-item"][data-highlighted]),
+:root[data-fork-colors] :where([data-slot="menu-sub-trigger"][data-highlighted]),
+:root[data-fork-colors] :where([data-slot="menu-sub-trigger"][data-popup-open]) {
+  @media not (forced-colors: active) {
+    background: var(--fork-menu-hover) !important;
+  }
+}
+
+:root[data-fork-colors]
+  :where([data-context-menu] [role^="menuitem"].text-destructive-foreground:not(:disabled):hover),
+:root[data-fork-colors]
+  :where([data-context-menu] [role^="menuitem"].text-destructive-foreground:not(:disabled):focus),
+:root[data-fork-colors]
+  :where([data-slot="menu-item"][data-variant="destructive"][data-highlighted]) {
+  @media not (forced-colors: active) {
+    background: var(--fork-menu-hover-destructive) !important;
+  }
 }

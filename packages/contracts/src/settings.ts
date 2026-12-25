@@ -33,7 +33,10 @@ import { forkClientSettingsDefaults, ForkClientSettingsFields } from "./fork/cli
 import { FORK_MAX_FONT_SIZE } from "./fork/regionFonts.ts";
 export * from "./fork/regionFonts.ts";
 export * from "./fork/notificationSound.ts";
-export { DEFAULT_T13Z_TIMESTAMP_PATTERN } from "./fork/t13zSettings.ts";
+export {
+  DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS,
+  DEFAULT_T13Z_TIMESTAMP_PATTERN,
+} from "./fork/t13zSettings.ts";
 import { T13zServerSettingsFields, T13zServerSettingsPatchFields } from "./fork/t13zSettings.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
 import { containsSecretReference, SettingsSecretValue } from "./settingsSecretValue.ts";

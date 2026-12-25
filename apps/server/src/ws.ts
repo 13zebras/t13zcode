@@ -101,7 +101,9 @@ import {
   type RelayClientInstallProgressEvent,
 } from "@t3tools/contracts/relayClient";
 import {
+  FORK_ARCHIVE_SETTLED_THREADS_WS_METHOD,
   FORK_COLOR_FILE_WS_METHOD,
+  ForkArchiveSettledThreadsError,
   type RpcScopeAuthorization,
   WS_METHODS,
   WsRpcGroup,
@@ -292,6 +294,8 @@ import * as DeviceService from "./device/DeviceService.ts";
 import { withForkDeviceRefusals } from "./fork/devices.ts";
 import * as ForkProviders from "./fork/providers.ts";
 import { ForkColorFile } from "./fork/colorFile.ts";
+import { archiveSettledThreads } from "./fork/autoArchiveSettled.ts";
+import * as PendingSettleScripts from "./orchestration-v2/PendingSettleScripts.ts";
 import { remoteSshDeviceHosts } from "./device/localSshDeviceHost.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import { issueAssetUrl } from "./assets/AssetAccess.ts";
@@ -3557,6 +3561,10 @@ const layerWsRpc = (
           ForkProviders.isForkDevServer(yield* ServerConfig.ServerConfig),
         );
         const forkColorFile = yield* ForkColorFile;
+        const terminalManager = yield* TerminalManager.TerminalManager;
+        const pendingSettleScripts = Option.getOrUndefined(
+          yield* Effect.serviceOption(PendingSettleScripts.PendingSettleScripts),
+        );
         const acpRegistryRuntimeCoordinator =
           yield* AcpRegistryRuntimeCoordinator.AcpRegistryRuntimeCoordinator;
         const acpRegistrySessions = yield* AcpRegistrySessions.AcpRegistrySessions;
@@ -5160,6 +5168,45 @@ const layerWsRpc = (
                 );
               }),
             ),
+          [FORK_ARCHIVE_SETTLED_THREADS_WS_METHOD]: Effect.fn("WsRpc.forkArchiveSettledThreads")(
+            function* (input) {
+              const hiddenTags =
+                input.excludeHiddenTags === false
+                  ? null
+                  : (yield* serverSettings.getSettings).hiddenThreadTags;
+              return yield* archiveSettledThreads({
+                readThreads: threadManagement
+                  .getShellSnapshot({ location: "active" })
+                  .pipe(Effect.map((snapshot) => snapshot.threads)),
+                dispatchArchive: ({ commandId, threadId, settledArchiveGuard }) =>
+                  orchestrationEngine.dispatch({
+                    type: "thread.archive",
+                    commandId,
+                    threadId,
+                    settledArchiveGuard,
+                  }),
+                hasActiveSubprocess: (threadId) =>
+                  terminalManager.hasActiveSubprocess({ threadId }),
+                ...(pendingSettleScripts
+                  ? {
+                      hasPendingSettleScript: (threadId: ThreadId) =>
+                        pendingSettleScripts.has(threadId),
+                    }
+                  : {}),
+                uuidV4: () => random.uuidV4(),
+                olderThanDays: input.olderThanDays,
+                projectIds: input.projectIds,
+                hiddenTags,
+              });
+            },
+            Effect.mapError(
+              (cause) =>
+                new ForkArchiveSettledThreadsError({
+                  message: "Failed to archive settled threads",
+                  cause,
+                }),
+            ),
+          ),
           [FORK_COLOR_FILE_WS_METHOD]: (_input) => forkColorFile.changes,
         });
         const splitHandlers: Pick<typeof handlers, SplitWsRpc["_tag"]> = handlers;

@@ -183,6 +183,18 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "@utility live-tool-shine",
     "& > .live-activity-focus",
   ],
+  "contextMenuFallback.ts": [
+    'dataset.contextMenu = "true"',
+    'button.setAttribute("role", "menuitem")',
+    "text-destructive-foreground",
+  ],
+  "components/ui/menu.tsx": [
+    'data-slot="menu-item"',
+    'data-slot="menu-checkbox-item"',
+    'data-slot="menu-radio-item"',
+    'data-slot="menu-sub-trigger"',
+    "data-variant={variant}",
+  ],
 };
 
 describe("upstream markup the colour rules rely on", () => {

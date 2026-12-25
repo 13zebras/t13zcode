@@ -1,7 +1,7 @@
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, useLayoutEffect } from "react";
+import { type MouseEvent as ReactMouseEvent, type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
 import {
   animateSidebarLayoutChanges,
@@ -119,6 +119,8 @@ export function SidebarSectionHeader(props: {
   dragging?: boolean;
   isDropTarget?: boolean;
   toggle: { expanded: boolean; onToggle: () => void };
+  trailingAction?: ReactNode;
+  onContextMenu?: (event: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const shelf =
     props.marker === "working-header"
@@ -132,16 +134,24 @@ export function SidebarSectionHeader(props: {
       data-testid={`sidebar-${props.marker}`}
       className={cn("relative mx-0.5 h-8", props.className)}
     >
-      <CollapsibleSectionHeader
-        data-sidebar-row={props.count > 0 ? `shelf:${shelf}` : undefined}
-        onClick={props.count > 0 ? props.toggle.onToggle : undefined}
-        expanded={props.count > 0 ? props.toggle.expanded : undefined}
-        tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
-        data-testid={props.count > 0 ? `sidebar-${shelf}-shelf-toggle` : undefined}
-        accessory={<span className="font-normal tabular-nums">{props.count}</span>}
+      <div
+        className="group/section-header flex h-8 items-center gap-0.5"
+        onContextMenu={props.onContextMenu}
       >
-        {props.label}
-      </CollapsibleSectionHeader>
+        <div className="min-w-0 flex-1">
+          <CollapsibleSectionHeader
+            data-sidebar-row={props.count > 0 ? `shelf:${shelf}` : undefined}
+            onClick={props.count > 0 ? props.toggle.onToggle : undefined}
+            expanded={props.count > 0 ? props.toggle.expanded : undefined}
+            tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
+            data-testid={props.count > 0 ? `sidebar-${shelf}-shelf-toggle` : undefined}
+            accessory={<span className="font-normal tabular-nums">{props.count}</span>}
+          >
+            {props.label}
+          </CollapsibleSectionHeader>
+        </div>
+        {props.trailingAction}
+      </div>
     </SortableSidebarMarker>
   );
 }

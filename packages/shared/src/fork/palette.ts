@@ -355,6 +355,23 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
     ],
   },
   {
+    title: "Menus",
+    entries: [
+      {
+        name: "--fork-menu-hover",
+        description: "Hovered or highlighted item in right-click and dropdown menus",
+        dark: "color-mix(in srgb, var(--contrast-foreground) 12%, transparent)",
+        light: "color-mix(in srgb, var(--contrast-foreground) 8%, transparent)",
+      },
+      {
+        name: "--fork-menu-hover-destructive",
+        description: "Hovered or highlighted destructive item (such as Delete) in menus",
+        dark: "color-mix(in srgb, var(--destructive) 16%, transparent)",
+        light: "color-mix(in srgb, var(--destructive) 12%, transparent)",
+      },
+    ],
+  },
+  {
     title: "Not colours, but worth tuning",
     entries: [
       {

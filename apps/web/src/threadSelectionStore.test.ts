@@ -61,4 +61,27 @@ describe("threadSelectionStore", () => {
       ]);
     });
   });
+
+  describe("selectionMode", () => {
+    it("toggles individual rows without adding the open thread and clears on exit", () => {
+      const store = useThreadSelectionStore.getState();
+      store.enterSelectionMode("settled");
+      expect(useThreadSelectionStore.getState().selectionMode).toBe(true);
+      expect(useThreadSelectionStore.getState().selectionScope).toBe("settled");
+
+      store.toggleThread(THREAD_C, THREAD_A);
+      expect([...useThreadSelectionStore.getState().selectedThreadKeys]).toEqual([THREAD_C]);
+
+      store.selectThreads([THREAD_B, THREAD_D]);
+      expect([...useThreadSelectionStore.getState().selectedThreadKeys].toSorted()).toEqual([
+        THREAD_B,
+        THREAD_D,
+      ]);
+
+      store.clearSelection();
+      expect(useThreadSelectionStore.getState().selectionMode).toBe(false);
+      expect(useThreadSelectionStore.getState().selectionScope).toBe("all");
+      expect(useThreadSelectionStore.getState().selectedThreadKeys.size).toBe(0);
+    });
+  });
 });

@@ -170,6 +170,10 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import { delegatedTaskChildWorkspace } from "../fork/delegatedWorktree.ts";
+import {
+  isThreadBusyForSettledArchive,
+  settledArchiveGuardFailureReason,
+} from "../fork/settledArchiveGuard.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 import { remoteQuestionMessagePrefix } from "../peer/remoteQuestion.ts";
@@ -19397,6 +19401,73 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       case "thread.archive":
       case "thread.unarchive": {
+        if (command.type === "thread.archive" && command.settledArchiveGuard !== undefined) {
+          const guard = command.settledArchiveGuard;
+          const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
+          const loadArchiveWork = (targetThreadId: ThreadId) =>
+            projectionStore
+              .getThreadRecords(
+                targetThreadId,
+                ["runs", "runtimeRequests", "subagents", "turnItems"],
+                {
+                  archiveWorkOnly: true,
+                  omitSettledSubagents: true,
+                  runtimeRequestStatuses: ["pending"],
+                  turnItemTypes: ["command_execution", "approval_request", "user_input_request"],
+                  turnItemStatuses: ["pending", "running", "waiting"],
+                },
+              )
+              .pipe(mapDispatchError(command));
+          const parentShell = yield* projectionStore
+            .getThreadShell(command.threadId)
+            .pipe(mapDispatchError(command));
+          if (parentShell === null) {
+            return yield* new OrchestratorDispatchError({
+              commandId: command.commandId,
+              commandType: command.type,
+              cause: `Thread ${command.threadId} no longer exists.`,
+            });
+          }
+          const parentWork = yield* loadArchiveWork(command.threadId);
+          const parentFailure = settledArchiveGuardFailureReason({
+            thread: parentShell,
+            snapshotAt: guard.snapshotAt,
+            cutoffAt: guard.cutoffAt,
+            nowMs,
+            hasArchiveWork:
+              parentWork.runs.length > 0 ||
+              parentWork.runtimeRequests.length > 0 ||
+              parentWork.turnItems.length > 0 ||
+              hasRunningDelegatedTasks(parentWork.subagents),
+          });
+          if (parentFailure !== null) {
+            return yield* new OrchestratorDispatchError({
+              commandId: command.commandId,
+              commandType: command.type,
+              cause: parentFailure,
+            });
+          }
+          for (const sideChatId of cascadeIds) {
+            const sideChatShell = yield* projectionStore
+              .getThreadShell(sideChatId)
+              .pipe(mapDispatchError(command));
+            if (sideChatShell === null || sideChatShell.archivedAt !== null) continue;
+            const sideChatWork = yield* loadArchiveWork(sideChatId);
+            if (
+              isThreadBusyForSettledArchive(sideChatShell, nowMs) ||
+              sideChatWork.runs.length > 0 ||
+              sideChatWork.runtimeRequests.length > 0 ||
+              sideChatWork.turnItems.length > 0 ||
+              hasRunningDelegatedTasks(sideChatWork.subagents)
+            ) {
+              return yield* new OrchestratorDispatchError({
+                commandId: command.commandId,
+                commandType: command.type,
+                cause: `Side chat ${sideChatId} has active work.`,
+              });
+            }
+          }
+        }
         const parentArchivedAt = (yield* findThread(command.threadId))?.archivedAt ?? null;
         yield* dispatchThreadMutation(command, events, effects);
         // Unarchive restores the side chats this parent's archive took, not ones archived before it.

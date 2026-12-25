@@ -6,6 +6,14 @@ import { TrimmedString } from "../baseSchemas.ts";
 /** The default for both timestamp patterns: `22:20:30 2026-12-21`. */
 export const DEFAULT_T13Z_TIMESTAMP_PATTERN = "HH:mm:ss yyyy-MM-dd";
 
+/** The number of days suggested when auto-archiving settled threads is switched on. */
+export const DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS = 30;
+
+export const T13zAutoArchiveSettledAfterDays = Schema.Int.check(
+  Schema.isGreaterThanOrEqualTo(1),
+  Schema.isLessThanOrEqualTo(3650),
+);
+
 const Value = TrimmedString.check(Schema.isMaxLength(200));
 const withDefault = (value: string) =>
   Value.pipe(Schema.withDecodingDefault(Effect.succeed(value)));
@@ -19,6 +27,9 @@ export const T13zServerSettingsFields = {
   t13zDetailsTimestampPattern: withDefault(DEFAULT_T13Z_TIMESTAMP_PATTERN),
   t13zTimestampColor: withDefault("hsl(350 100% 40%)"),
   t13zStartedAtColor: withDefault("hsl(110 100% 40%)"),
+  t13zAutoArchiveSettledAfterDays: Schema.NullOr(T13zAutoArchiveSettledAfterDays).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
 };
 
 export const T13zServerSettingsPatchFields = {
@@ -26,4 +37,7 @@ export const T13zServerSettingsPatchFields = {
   t13zDetailsTimestampPattern: Schema.optionalKey(Value),
   t13zTimestampColor: Schema.optionalKey(Value),
   t13zStartedAtColor: Schema.optionalKey(Value),
+  t13zAutoArchiveSettledAfterDays: Schema.optionalKey(
+    Schema.NullOr(T13zAutoArchiveSettledAfterDays),
+  ),
 };

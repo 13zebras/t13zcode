@@ -3716,6 +3716,12 @@ export const OrchestrationV2Command = Schema.Union([
     type: Schema.Literal("thread.archive"),
     commandId: CommandId,
     threadId: ThreadId,
+    settledArchiveGuard: Schema.optional(
+      Schema.Struct({
+        snapshotAt: Schema.DateTimeUtc,
+        cutoffAt: Schema.optional(Schema.DateTimeUtc),
+      }),
+    ),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.guest-share.close"),
