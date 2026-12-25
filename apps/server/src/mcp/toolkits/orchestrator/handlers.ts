@@ -21,6 +21,10 @@ const groupsHidden = Effect.map(
 );
 const withoutGroup = <T extends { readonly group?: unknown }>({ group: _, ...thread }: T) => thread;
 
+const UNMATCHED_WAIT_CODES = {
+  never_listed: "task_not_found_never_listed",
+  foreground_subagent: "task_owned_by_foreground_subagent",
+} as const;
 const handlers = {
   orchestrator_capabilities: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
@@ -86,18 +90,20 @@ const handlers = {
           Effect.mapError((cause) => {
             const failure = new OrchestratorMcpFailure({
               code:
-                cause.reason === "unmatched"
+                cause.reason === "unmatched" && cause.unmatchedKind !== "foreground_subagent"
                   ? "task_not_found"
-                  : cause.reason === "unsupported" || cause.reason === "user_action_unsupported"
+                  : cause.reason === "unmatched" ||
+                      cause.reason === "unsupported" ||
+                      cause.reason === "user_action_unsupported"
                     ? "invalid_request"
                     : "orchestration_error",
               message: cause.message,
             });
-            // The agent reads one failure; analytics also learns whether the id was ever a task.
+            // Analytics also learns why nothing matched.
             return cause.unmatchedKind === undefined
               ? failure
               : Object.defineProperty(failure, ToolFailures.FailureCode, {
-                  value: "task_not_found_never_listed",
+                  value: UNMATCHED_WAIT_CODES[cause.unmatchedKind],
                 });
           }),
         );
@@ -187,9 +193,13 @@ const handlers = {
       }),
     ),
     (_input, _environmentId, listed) =>
-      Effect.map(groupsHidden, (hidden) =>
-        hidden ? { ...listed, threads: listed.threads.map(withoutGroup) } : listed,
-      ),
+      Effect.map(McpInvocationContext.McpInvocationContext, (scope) => ({
+        ...listed,
+        threads: listed.threads.map((thread) => {
+          const row = OrchestratorMcpService.threadListRowFor(scope, listed.projectId, thread);
+          return scope.threadGroups === true ? row : withoutGroup(row);
+        }),
+      })),
   ),
   t3_thread_read: McpToolAccess.afterForwarding(
     McpToolAccess.readsHistory((input) =>
