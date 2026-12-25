@@ -1,18 +1,25 @@
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ProjectIconOverride } from "@t3tools/contracts/project";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { createMemoryHistory } from "@tanstack/react-router";
 import type * as Context from "effect/Context";
+import type { CSSProperties } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+import "~/index.css";
 // The thread route loads ChatView lazily; its first transform would eat the test's timeout.
 import "~/components/ChatView";
+import { applyAppearanceContrast } from "~/appearanceContrast";
+import { ProjectMonogram } from "~/components/ProjectMonogram";
 import { SidebarProjectFolderHeader } from "~/components/sidebar/SidebarProjectFolderHeader";
+import { resolveSidebarRowLayout } from "~/components/sidebar/sidebarRowLayout";
+import { SidebarThreadRow } from "~/components/sidebar/SidebarThreadRow";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
+import { makeThreadFixture } from "~/test-fixtures";
 import {
   ENVIRONMENT_ID,
   installFakeEnvironment,
@@ -149,5 +156,178 @@ describe("project-organised sidebar", () => {
     await expect
       .element(screen.getByTestId("sidebar-project-folder-name"))
       .toHaveAttribute("data-name-color", "teal");
+  });
+
+  it("keeps project icon colour in settled rows at 80% opacity (100% when active)", async () => {
+    const project = {
+      id: ProjectId.make("newsletter"),
+      environmentId: EnvironmentId.make("local"),
+      title: "Newsletter App",
+      workspaceRoot: "/projects/newsletter",
+      repositoryIdentity: null,
+      defaultModelSelection: null,
+      scripts: [],
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      projectIcon: { kind: "monogram", text: "NA", color: "amber" } as const,
+    };
+    const noop = () => {};
+    const layout = resolveSidebarRowLayout({});
+    const makeRow = (id: string, isActive: boolean, variant: "slim" | "outline" = "slim") => (
+      <SidebarThreadRow
+        preview
+        thread={makeThreadFixture({
+          environmentId: project.environmentId,
+          projectId: project.id,
+          id: ThreadId.make(id),
+          title: `Settled ${id}`,
+          settledOverride: "settled",
+          settledAt: "2026-01-01T00:00:00.000Z",
+        })}
+        variant={variant}
+        section="settled"
+        layout={layout}
+        variantAction="unsettle"
+        settlementSupported
+        snoozeSupported={false}
+        pinningSupported={false}
+        multiplePullRequestsSupported={false}
+        isPinned={false}
+        dropVerb={null}
+        dragOverPinned={false}
+        sweepAction={null}
+        snoozedUntil={null}
+        wokeAt={null}
+        isActive={isActive}
+        isRouteThread={isActive}
+        readOpensPullRequestsInRightPanel={() => false}
+        jumpLabel={null}
+        environmentLabel={null}
+        environmentMachine="server"
+        project={project}
+        projectDisplayName={project.title}
+        providerEntryByInstanceId={new Map()}
+        timestampFormat="24-hour"
+        onThreadClick={noop}
+        onThreadActivate={noop}
+        onStartRename={noop}
+        onRenameTitleChange={noop}
+        onCommitRename={noop}
+        onCancelRename={noop}
+        isRenaming={false}
+        renamingTitle=""
+        onContextMenu={noop}
+        onSettle={noop}
+        onActionSweepStart={noop}
+        onUnsettle={noop}
+        onSnooze={noop}
+        onUnsnooze={noop}
+        onUnpin={noop}
+        onAcknowledgeWoke={noop}
+      />
+    );
+
+    await using screen = await render(
+      <div data-app-sidebar="">
+        <ProjectMonogram text="NA" color="amber" className="size-4" />
+        <span data-testid="secondary-label-ref" className="text-secondary-label" />
+        <ul>
+          {makeRow("inactive", false)}
+          {makeRow("active", true)}
+          {makeRow("outline", false, "outline")}
+        </ul>
+      </div>,
+    );
+
+    const referenceSvg = screen.container.querySelector<SVGSVGElement>(
+      '[data-app-sidebar] > [data-slot="project-monogram"] > svg',
+    )!;
+    const secondaryLabelColor = getComputedStyle(
+      screen.getByTestId("secondary-label-ref").element(),
+    ).color;
+    const items = screen.container.querySelectorAll<HTMLLIElement>(
+      '[data-sidebar-section="settled"]',
+    );
+    expect(items).toHaveLength(3);
+    const [inactiveItem, activeItem, outlineItem] = items;
+
+    const inactiveIcon = inactiveItem!.querySelector<HTMLElement>("[data-fork-project-icon]")!;
+    const inactiveSvg = inactiveIcon.querySelector<SVGSVGElement>("svg")!;
+    const inactiveTitle = screen.getByText("Settled inactive").element();
+    const activeIcon = activeItem!.querySelector<HTMLElement>("[data-fork-project-icon]")!;
+    const outlineIcon = outlineItem!.querySelector<HTMLElement>(
+      '[data-fork-project-icon] > [data-slot="project-monogram"]',
+    )!;
+    const outlineSvg = outlineIcon.querySelector<SVGSVGElement>("svg")!;
+
+    expect(getComputedStyle(inactiveIcon).filter).toBe("none");
+    expect(getComputedStyle(inactiveIcon).opacity).toBe("0.8");
+    expect(getComputedStyle(inactiveSvg).color).toBe(getComputedStyle(referenceSvg).color);
+    expect(getComputedStyle(inactiveSvg).color).not.toBe(secondaryLabelColor);
+    expect(getComputedStyle(inactiveTitle).color).toBe(secondaryLabelColor);
+
+    expect(getComputedStyle(activeIcon).filter).toBe("none");
+    expect(getComputedStyle(activeIcon).opacity).toBe("1");
+
+    expect(getComputedStyle(outlineIcon).filter).toBe("none");
+    expect(getComputedStyle(outlineIcon).opacity).toBe("0.8");
+    expect(getComputedStyle(outlineSvg).color).toBe(getComputedStyle(referenceSvg).color);
+  });
+
+  it("keeps sidebar row colours unchanged when Appearance Contrast is above 100%", async () => {
+    const root = document.documentElement;
+    using _cleanup = {
+      [Symbol.dispose]: () => {
+        applyAppearanceContrast(root, 100);
+        root.style.removeProperty("--sidebar-row-selected");
+        root.style.removeProperty("--sidebar-row-active");
+        root.style.removeProperty("--sidebar-row-hover");
+      },
+    };
+    applyAppearanceContrast(root, 150);
+    root.style.setProperty("--sidebar-row-selected", "rgb(11, 22, 33)");
+    root.style.setProperty("--sidebar-row-active", "rgb(44, 55, 66)");
+    root.style.setProperty("--sidebar-row-hover", "rgb(77, 88, 99)");
+
+    await using screen = await render(
+      <>
+        <div data-testid="root-selected" className="bg-sidebar-row-selected" />
+        <div data-testid="root-active" className="bg-sidebar-row-active" />
+        <div data-testid="root-hover" className="bg-sidebar-row-hover" />
+        <div
+          data-app-sidebar=""
+          style={
+            {
+              "--sidebar-row-selected": "rgb(10, 20, 30)",
+              "--sidebar-row-active": "rgb(40, 50, 60)",
+              "--sidebar-row-hover": "rgb(70, 80, 90)",
+            } as CSSProperties
+          }
+        >
+          <div data-testid="selected" className="bg-sidebar-row-selected" />
+          <div data-testid="active" className="bg-sidebar-row-active" />
+          <div data-testid="hover" className="bg-sidebar-row-hover" />
+        </div>
+      </>,
+    );
+
+    expect(getComputedStyle(screen.getByTestId("root-selected").element()).backgroundColor).toBe(
+      "rgb(11, 22, 33)",
+    );
+    expect(getComputedStyle(screen.getByTestId("root-active").element()).backgroundColor).toBe(
+      "rgb(44, 55, 66)",
+    );
+    expect(getComputedStyle(screen.getByTestId("root-hover").element()).backgroundColor).toBe(
+      "rgb(77, 88, 99)",
+    );
+    expect(getComputedStyle(screen.getByTestId("selected").element()).backgroundColor).toBe(
+      "rgb(10, 20, 30)",
+    );
+    expect(getComputedStyle(screen.getByTestId("active").element()).backgroundColor).toBe(
+      "rgb(40, 50, 60)",
+    );
+    expect(getComputedStyle(screen.getByTestId("hover").element()).backgroundColor).toBe(
+      "rgb(70, 80, 90)",
+    );
   });
 });

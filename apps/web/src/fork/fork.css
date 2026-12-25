@@ -379,6 +379,31 @@
   border-radius: 25%;
 }
 
+/* Settled sidebar rows keep project icons in colour at 80% opacity (100% on hover, focus, or
+   active). SidebarThreadRow.tsx marks the icon with data-fork-project-icon and excludes it from
+   the row's text-secondary-label wildcard. */
+[data-sidebar-section="settled"]
+  :is([data-fork-project-icon]:not(.contents), [data-fork-project-icon].contents > *) {
+  filter: none;
+  opacity: 0.8;
+}
+
+[data-sidebar-section="settled"]
+  [data-sidebar-row]:is(:hover, :focus-within, [aria-current="page"])
+  :is([data-fork-project-icon]:not(.contents), [data-fork-project-icon].contents > *) {
+  opacity: 1;
+}
+
+/* Selected, active and hovered sidebar rows keep the theme's colours as set instead of mixing
+   --sidebar-foreground into them when Appearance Contrast is above 100%. Specificity (0,1,1) beats
+   index.css's later unlayered `:root, [data-app-sidebar]` (0,1,0). */
+html:root,
+html [data-app-sidebar] {
+  --contrast-sidebar-row-selected: var(--sidebar-row-selected);
+  --contrast-sidebar-row-active: var(--sidebar-row-active);
+  --contrast-sidebar-row-hover: var(--sidebar-row-hover);
+}
+
 /* ================================ Stream colours ================================ */
 
 /*
