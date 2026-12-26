@@ -509,6 +509,8 @@ html [data-app-sidebar] {
   --fork-usage-bar-pi: initial;
   --fork-usage-bar-opacity: 35%;
   --fork-usage-left: hsl(208 100% 38%);
+  --fork-usage-details-fill: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  --fork-usage-details-tick: color-mix(in oklab, var(--color-foreground) 50%, transparent);
 
   /* ---- Menus ---- */
   --fork-menu-hover: color-mix(in srgb, var(--contrast-foreground) 8%, transparent);
@@ -588,6 +590,8 @@ html [data-app-sidebar] {
   --fork-usage-bar-pi: initial;
   --fork-usage-bar-opacity: 35%;
   --fork-usage-left: hsl(190 100% 60%);
+  --fork-usage-details-fill: hsl(240 5% 23%);
+  --fork-usage-details-tick: hsl(355 100% 25%);
 
   /* ---- Menus ---- */
   --fork-menu-hover: color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
@@ -1162,6 +1166,23 @@ html [data-app-sidebar] {
 /* The percentage of a usage limit with plenty left (ThreadDetailsUsage.tsx). */
 :root[data-fork-colors] :where([data-fork-usage-left]) {
   color: var(--fork-usage-left);
+}
+
+/* The neutral fill and full-height pace line of usage bars in thread details
+   (ThreadDetailsUsage.tsx). Error and warning fills keep their tinted backgrounds. */
+:root[data-fork-colors] :where([data-fork-usage-fill]) {
+  background-color: var(--fork-usage-details-fill);
+}
+
+:root[data-fork-colors].dark :where(a:hover [data-fork-usage-fill]),
+:root[data-fork-colors].dark :where(a[data-popup-open] [data-fork-usage-fill]) {
+  background-color: color-mix(in oklab, var(--fork-usage-details-fill), var(--color-foreground) 8%);
+}
+
+:root[data-fork-colors] :where([data-fork-usage-tick]) {
+  width: 2px;
+  border-block-width: 0;
+  background-color: var(--fork-usage-details-tick);
 }
 
 /* The sidebar footer's speaker button and the fill of its volume slider (fork/SoundControls.tsx).

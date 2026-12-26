@@ -141,6 +141,11 @@ describe("the gate", () => {
 // upstream merge, fix the matching fork.css rule (fork/FORK.md, "Stream colours") and then this list.
 const expectations: Record<string, ReadonlyArray<string>> = {
   "appInit.tsx": ["applyStreamColorsGate(root);"],
+  "components/chat/ThreadDetailsUsage.tsx": [
+    'data-fork-usage-left={tone === "success" || undefined}',
+    'data-fork-usage-fill={(tone !== "error" && tone !== "warning") || undefined}',
+    "data-fork-usage-tick",
+  ],
   "components/chat/MessagesTimeline.tsx": [
     "data-timeline-row-kind={row.kind}",
     // TurnFoldTimelineRow's outer element: fork.css redraws its line.

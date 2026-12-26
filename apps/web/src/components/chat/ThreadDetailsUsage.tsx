@@ -575,6 +575,7 @@ function LimitRow({
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-foreground/[0.035] dark:bg-foreground/[0.055]"
         >
           <span
+            data-fork-usage-fill={(tone !== "error" && tone !== "warning") || undefined}
             className={cn(
               "absolute inset-y-0 start-0",
               tone === "error"
@@ -587,6 +588,7 @@ function LimitRow({
           />
           {tick !== null ? (
             <span
+              data-fork-usage-tick
               className="absolute inset-y-0 w-px border-y-5 border-foreground/50"
               style={{ insetInlineStart: `clamp(3px, ${tick}%, calc(100% - 4px))` }}
             />

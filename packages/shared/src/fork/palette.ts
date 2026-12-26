@@ -352,6 +352,18 @@ export const forkPalette: ReadonlyArray<ForkPaletteGroup> = [
         dark: "hsl(190 100% 60%)",
         light: "hsl(208 100% 38%)",
       },
+      {
+        name: "--fork-usage-details-fill",
+        description: "Filled part of a usage bar in thread details",
+        dark: "hsl(240 5% 23%)",
+        light: "color-mix(in oklab, var(--color-foreground) 10%, transparent)",
+      },
+      {
+        name: "--fork-usage-details-tick",
+        description: "Pace marker line on a usage bar in thread details",
+        dark: "hsl(355 100% 25%)",
+        light: "color-mix(in oklab, var(--color-foreground) 50%, transparent)",
+      },
     ],
   },
   {
