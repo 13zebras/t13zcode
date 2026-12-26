@@ -193,20 +193,17 @@ export const forkPolicy: Readonly<Record<keyof typeof policy, boolean>> = policy
 
 /**
  * The provider drivers the fork shows, by driver kind. Any other driver (Cursor, which upstream now
- * labels Grok Build, Grok, Kiro, Muse Code, fx, GitHub Copilot, the ACP registry) is hidden and
+ * labels Grok Build, Grok, Kiro, Muse Code, fx, the ACP registry) is hidden and
  * never started; its stored instances and threads stay. Dev builds also keep the ACP registry
  * (Replay (dev)).
  */
 export const forkProviderDrivers: ReadonlyArray<string> = [
   "codex",
-
   "claudeAgent",
-
   "antigravity",
-
   "opencode",
-
   "pi",
+  "githubCopilot",
 ];
 
 /**
