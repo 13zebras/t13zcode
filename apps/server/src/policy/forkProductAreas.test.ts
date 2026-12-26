@@ -71,6 +71,12 @@ it.effect("refuses each switched-off area's RPC methods, naming the app, before 
     );
     assert.isTrue(
       refusedWhileOff(
+        forkPolicy.wrapped,
+        yield* callThroughAuthorization(WS_METHODS.serverGetWrappedHistory),
+      ),
+    );
+    assert.isTrue(
+      refusedWhileOff(
         forkPolicy.pullRequestPages,
         yield* callThroughAuthorization(WS_METHODS.pullRequestsGenerateReviewGuide),
       ),
@@ -124,6 +130,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server capabilit
       assert.equal(capabilities.issueLinkedThreads, forkPolicy.issues);
       assert.equal(capabilities.issueTrackerAccounts, forkPolicy.issues);
       assert.equal(capabilities.triage, forkPolicy.issues);
+      assert.equal(capabilities.wrappedHistory, forkPolicy.wrapped);
       // The thread-row badge and auto-settle of merged threads read these.
       assert.isTrue(capabilities.pullRequests);
       assert.isTrue(capabilities.pullRequestChecks);

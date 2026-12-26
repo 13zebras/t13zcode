@@ -83,6 +83,7 @@ describe("fork feature gates", () => {
     expect(forkAllowsRoute("/settings/snap-shot")).toBe(forkPolicy.snapShot);
     expect(forkAllowsRoute("/settings/devices")).toBe(forkPolicy.devices);
     expect(forkShowsSetting("keybinding-composer.dictation")).toBe(forkPolicy.voice);
+    expect(forkShowsSetting("speech-translate-to-english")).toBe(forkPolicy.voice);
     expect(forkAllowsKeybindingCommand("composer.dictation")).toBe(forkPolicy.voice);
     expect(forkShowsRightPanelKind("device")).toBe(forkPolicy.devices);
   });
@@ -130,6 +131,7 @@ describe("fork product area gates", () => {
     expect(forkShowsPaletteItem({ value: "action:issues" })).toBe(forkPolicy.issues);
     expect(forkShowsPaletteItem({ value: "action:triage" })).toBe(forkPolicy.issues);
     expect(forkShowsPaletteItem({ value: "action:workflows" })).toBe(forkPolicy.workflows);
+    expect(forkShowsPaletteItem({ value: "action:wrapped" })).toBe(forkPolicy.wrapped);
     expect(forkShowsPaletteItem({ value: "action:custom-frontend" })).toBe(
       forkPolicy.customFrontend,
     );
@@ -146,6 +148,7 @@ describe("fork product area gates", () => {
     expect(forkAllowsRoute("/issues")).toBe(forkPolicy.issues);
     expect(forkAllowsRoute("/pull-requests")).toBe(forkPolicy.pullRequestPages);
     expect(forkAllowsRoute("/workflows")).toBe(forkPolicy.workflows);
+    expect(forkAllowsRoute("/wrapped")).toBe(forkPolicy.wrapped);
     expect(forkAllowsRoute("/settings/scheduled-tasks")).toBe(true);
   });
 

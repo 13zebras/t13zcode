@@ -138,6 +138,7 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
       "workflows.deleteDefinition",
     ],
   ],
+  [forkPolicy.wrapped, "Wrapped 2026 is", ["server.getWrappedHistory"]],
 ];
 
 const refusedRpcMethods = new Map(

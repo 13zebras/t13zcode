@@ -339,7 +339,7 @@ export const make = Effect.gen(function* () {
       mcpHostedApproval: forkPolicy.mcpForOtherApps,
       shellThreadFamilies: true,
       shellOlderSettled: true,
-      wrappedHistory: true,
+      wrappedHistory: forkPolicy.wrapped,
       htmlPreviewTheme: true,
       agentFeedback: true,
       cloudMintKeyManifests: true,

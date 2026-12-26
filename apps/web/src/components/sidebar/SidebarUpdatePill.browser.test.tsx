@@ -236,8 +236,9 @@ describe("SidebarUpdatePill install", () => {
 });
 
 describe("SidebarChromeFooter at the narrowest sidebar", () => {
-  // Fork hides Pull requests while pullRequestPages is off and adds ForkSoundControls' two buttons.
-  const forkButtonDelta = (forkAllowsRoute("/pull-requests") ? 0 : -1) + 2;
+  // Fork hides Pull requests and Wrapped while their switches are off and adds ForkSoundControls' two buttons.
+  const forkButtonDelta =
+    (forkAllowsRoute("/pull-requests") ? 0 : -1) + (forkAllowsRoute("/wrapped") ? 0 : -1) + 2;
 
   it.each([
     ["one update button", "up-to-date", 6 + forkButtonDelta],

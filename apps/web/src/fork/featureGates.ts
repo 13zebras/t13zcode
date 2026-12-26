@@ -30,7 +30,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.networkAccess, ["network-access"]],
   [forkPolicy.mcpForOtherApps, ["mcp-url"]],
   [forkPolicy.updateTrackSwitch, ["update-track"]],
-  [forkPolicy.voice, ["keybinding-composer.dictation"]],
+  [forkPolicy.voice, ["keybinding-composer.dictation", "speech-translate-to-english"]],
   [forkPolicy.issues, ["issue-trackers"]],
   [
     forkPolicy.pullRequestPages,
@@ -52,6 +52,7 @@ export const HIDDEN_PALETTE_ITEMS: ReadonlyArray<readonly [boolean, ReadonlyArra
   [forkPolicy.issues, ["action:issues", "action:triage"]],
   [forkPolicy.pullRequestPages, ["action:pull-requests", "action:open-thread-pull-requests"]],
   [forkPolicy.workflows, ["action:workflows"]],
+  [forkPolicy.wrapped, ["action:wrapped"]],
   [forkPolicy.customFrontend, ["action:custom-frontend"]],
 ];
 
@@ -67,6 +68,7 @@ export const HIDDEN_ROUTES: ReadonlyArray<readonly [boolean, ReadonlyArray<strin
   [forkPolicy.issues, ["/issues"]],
   [forkPolicy.pullRequestPages, ["/pull-requests"]],
   [forkPolicy.workflows, ["/workflows"]],
+  [forkPolicy.wrapped, ["/wrapped"]],
 ];
 
 const hiddenSet = (lists: ReadonlyArray<readonly [boolean, ReadonlyArray<string>]>) =>

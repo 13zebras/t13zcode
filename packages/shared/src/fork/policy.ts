@@ -132,6 +132,13 @@ const policy = {
   workflows: false,
 
   /**
+   * Upstream's Wrapped 2026 recap (`/wrapped`, sidebar Gift button, palette action, `/wrapped`
+   * slash command, and `server.getWrappedHistory`). Off, it is hidden and the server refuses its
+   * RPC, since it carries Upstream T3 Code branding and static product-analytics comparisons.
+   */
+  wrapped: false,
+
+  /**
    * Linking the real `~/.gemini/config/mcp_config.json` into Antigravity's private profile. Off,
 
    * the profile keeps no MCP servers, so Antigravity text generation (titles, commit messages)
