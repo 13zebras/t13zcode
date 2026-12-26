@@ -21,6 +21,7 @@ export type ArchiveSettledCandidate = Pick<
   | "delegatedFrom"
   | "updatedAt"
   | "archivedAt"
+  | "unarchivedAt"
   | "deletedAt"
   | "settledOverride"
   | "settledAt"
@@ -83,7 +84,7 @@ export function normalizeHiddenTags(
   return normalized.length > 0 ? new Set(normalized) : null;
 }
 
-export function hasMatchingHiddenTag(
+function hasMatchingHiddenTag(
   tags: ReadonlyArray<string> | undefined,
   hiddenTags: ReadonlySet<string> | null,
 ): boolean {
@@ -92,18 +93,18 @@ export function hasMatchingHiddenTag(
 }
 
 /**
- * Retention anchor for age-based settled archiving: `max(settledAt, updatedAt)`.
- * Unarchiving clears `archivedAt` and sets `updatedAt = now` while preserving `settledAt`, so
- * restored threads receive a fresh retention window without losing their original settlement date.
+ * Retention anchor for age-based settled archiving: `max(settledAt, unarchivedAt)`.
+ * Explicitly restoring an archived thread stamps `unarchivedAt = now` while preserving
+ * `settledAt`, so restored threads receive a fresh retention window without letting
+ * background metadata updates (such as worktree branch reconciliation) postpone archiving.
  */
-export function settledArchiveAnchorMs(
-  thread: Pick<ArchiveSettledCandidate, "settledAt" | "updatedAt">,
+function settledArchiveAnchorMs(
+  thread: Pick<ArchiveSettledCandidate, "settledAt" | "unarchivedAt">,
 ): number | null {
   if (thread.settledAt === null) return null;
-  return Math.max(
-    DateTime.toEpochMillis(thread.settledAt),
-    DateTime.toEpochMillis(thread.updatedAt),
-  );
+  const settledMs = DateTime.toEpochMillis(thread.settledAt);
+  const unarchivedMs = toMillis(thread.unarchivedAt);
+  return unarchivedMs === null ? settledMs : Math.max(settledMs, unarchivedMs);
 }
 
 /** Whether a thread (parent, side chat, or subagent) has live/pending work that archiving would disrupt. */

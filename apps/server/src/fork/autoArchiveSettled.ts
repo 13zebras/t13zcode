@@ -26,8 +26,6 @@ import {
 export {
   DAY_MS,
   isAutoArchiveSettledCandidate,
-  isThreadBusyForSettledArchive,
-  settledArchiveAnchorMs,
   settledArchiveGuardFailureReason,
   type ArchiveSettledCandidate,
 } from "./settledArchiveGuard.ts";

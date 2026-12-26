@@ -15,7 +15,7 @@ import { refreshArchivedThreadsForEnvironment } from "../lib/archivedThreadsStat
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { readEnvironmentScope } from "../state/session";
 
-export const forkArchiveSettledThreads = createEnvironmentRpcCommand(connectionAtomRuntime, {
+const forkArchiveSettledThreads = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "fork:archive-settled-threads",
   tag: FORK_ARCHIVE_SETTLED_THREADS_WS_METHOD,
 });

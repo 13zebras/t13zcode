@@ -117,6 +117,7 @@ function makeFullThreadShell(
     createdAt: t0,
     updatedAt: t0,
     archivedAt: null,
+    unarchivedAt: null,
     settledOverride: null,
     settledAt: null,
     unsettledAt: null,
