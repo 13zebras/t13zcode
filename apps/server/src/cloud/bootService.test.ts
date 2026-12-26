@@ -1,4 +1,5 @@
 import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@t3tools/contracts/desktopBootstrap";
+import { forkIdentity } from "@t3tools/shared/fork/identity";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -311,7 +312,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                         platform === "win32"
                           ? "t3code-task.xml"
                           : platform === "darwin"
-                            ? "com.t3tools.t3code.service.plist"
+                            ? BootService.BOOT_SERVICE_PLIST_FILE
                             : "t3code.service",
                     }
                   : {}),
@@ -1015,7 +1016,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       const service = yield* makeService(undefined, "1.2.3", baseDir);
 
       const plan = yield* service.install();
-      const logDir = path.join(home, "Library", "Logs", "T3Code");
+      const logDir = path.join(home, "Library", "Logs", forkIdentity.managedPolicyDirName);
       const logPath = path.join(logDir, "boot-service.log");
       expect(plan.logPath).toBe(logPath);
       expect(yield* fs.exists(logDir)).toBe(true);
@@ -1029,7 +1030,13 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const { service, fs, home, baseDir } = yield* makeHarness("darwin");
       const path = yield* Path.Path;
-      const logPath = path.join(home, "Library", "Logs", "T3Code", "boot-service.log");
+      const logPath = path.join(
+        home,
+        "Library",
+        "Logs",
+        forkIdentity.managedPolicyDirName,
+        "boot-service.log",
+      );
       const plan = yield* service.install();
       const plist = yield* fs.readFileString(plan.unitPath);
       const legacyLogPath = path.join(baseDir, "userdata", "logs", "boot-service.log");
