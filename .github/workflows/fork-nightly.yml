@@ -154,11 +154,24 @@ jobs:
           BUILD_DATE: ${{ needs.check.outputs.date }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          node scripts/resolve-nightly-release.ts \
-            --date "$BUILD_DATE" \
-            --run-number "$RUN_NUMBER" \
-            --sha "$GITHUB_SHA" \
-            --github-output
+          node -e '
+            const fs = require("node:fs");
+            const { prereleaseVersion } = require("./.github/scripts/release-version.cjs");
+            const pkg = JSON.parse(fs.readFileSync("apps/desktop/package.json", "utf8"));
+            const d = process.env.BUILD_DATE;
+            const sha = process.env.GITHUB_SHA;
+            const meta = prereleaseVersion({
+              channel: "nightly",
+              desktopVersion: pkg.version,
+              date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T00:00:00.000Z`,
+              runNumber: Number(process.env.RUN_NUMBER),
+              sha,
+            });
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `version=${meta.version}\ntag=${meta.tag}\nshort_sha=${sha.slice(0, 12)}\n`,
+            );
+          '
 
       # GITHUB_REPOSITORY points the app's updater and the web build's release links at this repo.
       - name: Build signed DMG

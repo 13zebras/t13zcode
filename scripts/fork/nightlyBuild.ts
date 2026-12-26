@@ -6,12 +6,24 @@
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
+import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
 
 import { forkIdentity } from "@t3tools/shared/fork/identity";
 import { releaseBody } from "./upstreamReleaseNotes.ts";
+
+const require = NodeModule.createRequire(import.meta.url);
+const { prereleaseVersion } = require("../../.github/scripts/release-version.cjs") as {
+  prereleaseVersion: (input: {
+    readonly channel: "nightly" | "preview";
+    readonly desktopVersion: string;
+    readonly date: string;
+    readonly runNumber: number;
+    readonly sha: string;
+  }) => { readonly version: string; readonly tag: string };
+};
 
 /** 0: built (and published). 20: refused, with the reason printed. 1: the script itself failed. */
 const EXIT = { ok: 0, stop: 20, error: 1 } as const;
@@ -163,27 +175,17 @@ function main(argv: ReadonlyArray<string>): number {
     .split("\n")
     .filter(Boolean);
   const now = new Date();
-  const date = utcDate(now);
-  const resolved = Object.fromEntries(
-    must(
-      "node",
-      [
-        "scripts/resolve-nightly-release.ts",
-        "--date",
-        date,
-        "--run-number",
-        String(nextRunNumber(tags, now)),
-        "--sha",
-        sha,
-      ],
-      { cwd: repo },
-    )
-      .split("\n")
-      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
-  );
-  const { version, tag, short_sha: shortSha } = resolved;
-  if (!version || !tag || !shortSha)
-    throw new Error("resolve-nightly-release.ts printed no version.");
+  const desktopPackage = JSON.parse(
+    NodeFS.readFileSync(NodePath.join(repo, "apps/desktop/package.json"), "utf8"),
+  ) as { readonly version: string };
+  const { version, tag } = prereleaseVersion({
+    channel: "nightly",
+    desktopVersion: desktopPackage.version,
+    date: now.toISOString(),
+    runNumber: nextRunNumber(tags, now),
+    sha,
+  });
+  const shortSha = sha.slice(0, 12);
   console.log(`Building ${tag} from ${sha}`);
 
   // 3. Build, sign and notarise. The build runs dependency scripts, so it gets no token, and it
