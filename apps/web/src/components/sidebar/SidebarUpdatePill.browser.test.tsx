@@ -240,8 +240,8 @@ describe("SidebarChromeFooter at the narrowest sidebar", () => {
   const forkButtonDelta = (forkAllowsRoute("/pull-requests") ? 0 : -1) + 2;
 
   it.each([
-    ["one update button", "up-to-date", 5 + forkButtonDelta],
-    ["the manual update notice and Update everything", "manual", 6 + forkButtonDelta],
+    ["one update button", "up-to-date", 6 + forkButtonDelta],
+    ["the manual update notice and Update everything", "manual", 7 + forkButtonDelta],
   ] as const)("keeps every button inside with %s", async (_, status, count) => {
     await page.viewport(1280, 800);
     setup({ ...nightlyUpdate([]), status }, { hasUpdates: true });
