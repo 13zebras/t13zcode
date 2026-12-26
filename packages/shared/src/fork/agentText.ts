@@ -12,7 +12,7 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
   ["pullRequestPages", "pull requests and guides", "pull requests"],
   [
     "issues",
-    "\nIf available, call link_issue for each issue you take on or file, even via CLI; skip issues you only read.",
+    "\nIf available, link_issue each issue you take on or file, even via CLI; skip ones you only read.",
   ],
   [
     "remoteEnvironments",
