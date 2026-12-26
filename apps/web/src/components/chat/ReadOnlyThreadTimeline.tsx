@@ -4,7 +4,10 @@ import {
   deriveThreadActivityRun,
   deriveThreadStructureRuntime,
 } from "@t3tools/client-runtime/state/thread-execution";
-import { createQuestionHistoryProjector } from "@t3tools/client-runtime/state/thread-requests";
+import {
+  createQuestionHistoryProjector,
+  derivePendingThreadRequests,
+} from "@t3tools/client-runtime/state/thread-requests";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2ProjectedTurnItem,
@@ -22,7 +25,7 @@ import {
   lockSelectionDuringTimelineDrag,
   TIMELINE_SELECTION_DRAG_LOCK_CLASS,
 } from "~/lib/timelineSelectionDragLock";
-import { deriveActiveWorkStartedAt, derivePhase } from "~/session-logic";
+import { deriveActiveWorkStartedAt, derivePendingUserInputs, derivePhase } from "~/session-logic";
 import type { ChatFileAttachment } from "~/types";
 
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
@@ -78,6 +81,9 @@ export function ReadOnlyThreadTimeline(props: {
     nodes: projection.nodes,
     plans: projection.plans,
   });
+  const pendingUserInputs = derivePendingUserInputs(
+    derivePendingThreadRequests(projection).userInputs,
+  );
   const activityRun = deriveThreadActivityRun(projection);
   const runtime = deriveThreadStructureRuntime(projection);
   const runlessWorkStartedAt = deriveRunlessWorkStartedAt(projection);
@@ -116,6 +122,7 @@ export function ReadOnlyThreadTimeline(props: {
           <MessagesTimeline
             listRef={listRef}
             timelineEntries={entries}
+            pendingUserInputs={pendingUserInputs}
             isWorking={isWorking}
             activeTurnStartedAt={workStartedAt}
             latestRun={activityRun}

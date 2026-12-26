@@ -24,7 +24,7 @@ import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRunt
 import { createContext, type MouseEvent, type ReactNode } from "react";
 import { type LegendListRef } from "@legendapp/list/react";
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
-import type { PendingApproval } from "../../session-logic";
+import type { PendingApproval, PendingUserInput } from "../../session-logic";
 import { type ChatFileAttachment } from "../../types";
 import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { type AssistantCitationTarget } from "./AssistantCitationSource";
@@ -48,6 +48,7 @@ export interface TurnItemSource {
 
 export interface TimelineRowSharedState {
   pendingApprovals: ReadonlyMap<RuntimeRequestId, PendingApproval>;
+  pendingUserInputs: ReadonlyMap<RuntimeRequestId, PendingUserInput>;
   respondingRequestIds: ReadonlyArray<RuntimeRequestId>;
   canOperateThread: boolean;
   onRespondToApproval:

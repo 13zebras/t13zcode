@@ -1046,6 +1046,124 @@ describe("MessagesTimeline work rows", () => {
     await click(row);
     await vi.waitFor(() => expect(screen.text()).toContain("Which extras?None selected"));
   });
+
+  it("renders question boxes with answered wait duration and pending status", async () => {
+    setup();
+    const askedAt = DateTime.makeUnsafe("2026-12-25T16:42:15.000Z");
+    const answeredAt = DateTime.makeUnsafe("2026-12-25T17:19:04.000Z");
+    const answeredRequestId = RuntimeRequestId.make("answered-q");
+    const pendingRequestId = RuntimeRequestId.make("pending-q");
+    await using screen = await renderTimeline(
+      deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: [
+          v2Item("user_input_request", {
+            id: TurnItemId.make("answered-q-item"),
+            startedAt: askedAt,
+            completedAt: answeredAt,
+            updatedAt: answeredAt,
+            requestId: answeredRequestId,
+            questions: [
+              {
+                id: "q1",
+                header: "Restart",
+                question: "How should we handle the restart button?",
+                options: [],
+              },
+            ],
+            questionAnswer: {
+              requestId: answeredRequestId,
+              answers: { q1: "Let's do 1A+." },
+              attachmentsByQuestionId: {},
+              questionTextById: { q1: "How should we handle the restart button?" },
+            },
+          }),
+          v2Item("user_input_request", {
+            id: TurnItemId.make("pending-q-item"),
+            ordinal: 1,
+            status: "waiting",
+            startedAt: answeredAt,
+            completedAt: null,
+            updatedAt: answeredAt,
+            requestId: pendingRequestId,
+            questions: [
+              {
+                id: "q2",
+                header: "Merge",
+                question: "Merge into main now?",
+                options: [],
+              },
+            ],
+          }),
+        ],
+        optimisticMessages: [],
+      }),
+      {
+        pendingUserInputs: [
+          {
+            requestId: pendingRequestId,
+            createdAt: DateTime.formatIso(answeredAt),
+            responseCapability: "live",
+            dismissible: false,
+            questions: [
+              {
+                id: "q2",
+                header: "Merge",
+                question: "Merge into main now?",
+                options: [],
+                multiSelect: false,
+              },
+            ],
+          },
+        ],
+      },
+    );
+
+    const answeredBox = screen.container.querySelector(
+      '[data-fork-box="question"][data-fork-question-state="answered"]',
+    );
+    expect(answeredBox).not.toBeNull();
+    expect(screen.text()).toContain("waited 36m 49s");
+
+    const pendingBox = screen.container.querySelector(
+      '[data-fork-box="question"][data-fork-question-state="pending"]',
+    );
+    expect(pendingBox).not.toBeNull();
+    expect(pendingBox?.textContent).toContain("Waiting for answer");
+  });
+
+  it("excludes fallback prompt text from thread-find nodes when questionTextById is absent", async () => {
+    setup();
+    const requestId = RuntimeRequestId.make("legacy-q");
+    await using screen = await renderTimeline(
+      deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: [
+          v2Item("user_input_request", {
+            id: TurnItemId.make("legacy-q-item"),
+            updatedAt: DateTime.makeUnsafe(CREATED_AT),
+            requestId,
+            questions: [
+              {
+                id: "q1",
+                header: "Deploy",
+                question: "Deploy target?",
+                options: [],
+              },
+            ],
+            questionAnswer: {
+              requestId,
+              answers: { q1: "Deploy now" },
+              attachmentsByQuestionId: {},
+            },
+          }),
+        ],
+        optimisticMessages: [],
+      }),
+    );
+    const toggle = screen.button(/Deploy target\?/);
+    await click(toggle);
+    const findNodes = [...screen.container.querySelectorAll('[data-thread-find-text="true"]')];
+    expect(findNodes.map((node) => node.textContent)).toEqual(["Deploy now"]);
+  });
 });
 
 describe("MessagesTimeline messages", () => {

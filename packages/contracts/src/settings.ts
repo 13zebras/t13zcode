@@ -35,6 +35,7 @@ export * from "./fork/regionFonts.ts";
 export * from "./fork/notificationSound.ts";
 export {
   DEFAULT_T13Z_AUTO_ARCHIVE_SETTLED_DAYS,
+  DEFAULT_T13Z_QUESTION_BOX_COLOR,
   DEFAULT_T13Z_TIMESTAMP_PATTERN,
 } from "./fork/t13zSettings.ts";
 import { T13zServerSettingsFields, T13zServerSettingsPatchFields } from "./fork/t13zSettings.ts";

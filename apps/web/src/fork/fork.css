@@ -919,6 +919,69 @@ html [data-app-sidebar] {
   }
 }
 
+/* Question boxes in the stream (TimelineQuestionRow.tsx). The accent colour comes from t13z
+   settings (fork/timestampColors.ts); background, border, hover and muted text derive from it. */
+:root[data-fork-colors] :where([data-fork-box="question"]) {
+  --fork-q-accent: var(--fork-question-accent, var(--fork-request-accent));
+  --fork-q-ink: var(--fork-q-accent);
+  --fork-q-bg: color-mix(in oklab, var(--fork-q-accent) 14%, var(--background));
+  --fork-q-bg-hover: color-mix(in oklab, var(--fork-q-accent) 21%, var(--background));
+  --fork-q-border: color-mix(in oklab, var(--fork-q-accent) 44%, var(--background));
+  --fork-q-muted: color-mix(in oklab, var(--fork-q-accent) 72%, var(--color-foreground));
+  border: 1px solid var(--fork-q-border);
+  border-inline-start: 3px solid var(--fork-q-accent);
+  background-color: var(--fork-q-bg);
+
+  &[data-fork-question-interactive]:hover {
+    background-color: var(--fork-q-bg-hover);
+  }
+
+  & [data-fork-box-icon],
+  & [data-fork-box-title],
+  & [data-fork-box-chevron] {
+    color: var(--fork-q-ink);
+  }
+
+  & [data-fork-question-pill] {
+    color: var(--fork-q-muted);
+    background-color: color-mix(in oklab, var(--fork-q-accent) 20%, transparent);
+  }
+
+  & [data-fork-question-dot] {
+    background-color: var(--fork-q-accent);
+  }
+
+  & [data-fork-question-expanded] {
+    border-top-color: color-mix(in oklab, var(--fork-q-accent) 22%, transparent);
+  }
+
+  & [data-fork-question-prompt-text] {
+    color: var(--fork-q-muted);
+  }
+
+  & [data-fork-question-answer-text] {
+    border-inline-start-color: color-mix(in oklab, var(--fork-q-accent) 42%, transparent);
+  }
+}
+
+/* On light themes, pull the dark-theme accent toward foreground ink so question titles hold 4.5:1+. */
+:root[data-fork-colors]:not(.dark) :where([data-fork-box="question"]) {
+  --fork-q-ink: color-mix(in oklab, var(--fork-q-accent) 68%, var(--color-foreground));
+  --fork-q-muted: color-mix(in oklab, var(--fork-q-accent) 58%, var(--color-foreground));
+}
+
+:root[data-fork-colors] :where([data-fork-box="question"][data-fork-question-state="dismissed"]) {
+  --fork-q-bg: color-mix(in oklab, var(--fork-q-accent) 7%, var(--background));
+  --fork-q-bg-hover: color-mix(in oklab, var(--fork-q-accent) 12%, var(--background));
+  --fork-q-border: color-mix(in oklab, var(--fork-q-accent) 26%, var(--background));
+  border-inline-start-color: color-mix(in oklab, var(--fork-q-accent) 55%, var(--muted-foreground));
+
+  & [data-fork-box-icon],
+  & [data-fork-box-title] {
+    color: color-mix(in oklab, var(--fork-q-ink) 62%, var(--muted-foreground));
+  }
+}
+
 /* ---- Where you type ---- */
 
 /* The composer docked at the bottom fades the timeline out above it. A new thread centres the

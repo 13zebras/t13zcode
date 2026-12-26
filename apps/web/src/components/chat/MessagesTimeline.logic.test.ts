@@ -1454,6 +1454,300 @@ describe("deriveMessagesTimelineRows", () => {
     ]);
   });
 
+  it("shows pre-question reply metadata and keeps pending and dismissed questions standalone", () => {
+    const threadId = ThreadId.make("question-break-thread");
+    const runId = RunId.make("question-break-run");
+    const requestId = RuntimeRequestId.make("question-break-req");
+    const at = (second: number) =>
+      DateTime.makeUnsafe(new Date(Date.UTC(2026, 9, 17, 12, 0, second)).toISOString());
+    const base = (id: string, ordinal: number, second: number) => ({
+      id: TurnItemId.make(id),
+      threadId,
+      runId,
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal,
+      status: "completed" as const,
+      title: null,
+      startedAt: at(second),
+      completedAt: at(second),
+      updatedAt: at(second),
+    });
+    const toProjected = (items: ReadonlyArray<OrchestrationV2ProjectedTurnItem["item"]>) =>
+      deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: items.map((item, position) => ({
+          position,
+          visibility: "local" as const,
+          sourceThreadId: threadId,
+          sourceItemId: item.id,
+          item,
+        })),
+        optimisticMessages: [],
+      });
+
+    const promptItem = {
+      ...base("prompt", 0, 0),
+      type: "user_message" as const,
+      messageId: MessageId.make("prompt"),
+      text: "Check settings",
+      attachments: [],
+      inputIntent: "turn_start" as const,
+      createdBy: "user" as const,
+      creationSource: "web" as const,
+    };
+    const beforeReply = {
+      ...base("before-reply", 1, 5),
+      type: "assistant_message" as const,
+      messageId: MessageId.make("before-reply"),
+      text: "Ready to proceed?",
+      streaming: false,
+    };
+    const pendingQuestion = {
+      ...base("question", 2, 6),
+      status: "waiting" as const,
+      completedAt: null,
+      type: "user_input_request" as const,
+      requestId,
+      questions: [{ id: "q1", header: "Proceed", question: "Merge now?", options: [] }],
+    };
+
+    const pendingRows = deriveMessagesTimelineRows({
+      timelineEntries: toProjected([promptItem, beforeReply, pendingQuestion]),
+      pendingUserInputRequestIds: new Set([requestId]),
+      latestRun: {
+        runId,
+        status: "running",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: null,
+      },
+      runningRunId: runId,
+      isWorking: true,
+      activeTurnStartedAt: DateTime.formatIso(at(0)),
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    const pendingPreReply = pendingRows.find(
+      (row) => row.kind === "message" && row.message.id === "before-reply",
+    );
+    expect(pendingPreReply).toMatchObject({
+      kind: "message",
+      showAssistantMeta: true,
+      assistantCopyStreaming: false,
+      turnStartedAt: undefined,
+    });
+    expect(pendingRows.filter((row) => row.kind === "work")).toContainEqual(
+      expect.objectContaining({
+        isExpandedToolGroup: false,
+        groupedEntries: [expect.objectContaining({ id: "question" })],
+      }),
+    );
+
+    const answeredQuestion = {
+      ...base("question", 2, 6),
+      completedAt: at(45),
+      updatedAt: at(45),
+      type: "user_input_request" as const,
+      requestId,
+      questions: [{ id: "q1", header: "Proceed", question: "Merge now?", options: [] }],
+      questionAnswer: {
+        requestId,
+        questionTextById: { q1: "Merge now?" },
+        answers: { q1: "Yes" },
+        attachmentsByQuestionId: {},
+      },
+    };
+    const afterReply = {
+      ...base("after-reply", 3, 50),
+      type: "assistant_message" as const,
+      messageId: MessageId.make("after-reply"),
+      text: "Merged!",
+      streaming: false,
+    };
+    const settledRows = deriveMessagesTimelineRows({
+      timelineEntries: toProjected([promptItem, beforeReply, answeredQuestion, afterReply]),
+      latestRun: {
+        runId,
+        status: "completed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(50)),
+      },
+      runningRunId: null,
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(
+      settledRows.find((row) => row.kind === "message" && row.message.id === "before-reply"),
+    ).toMatchObject({
+      showAssistantMeta: true,
+      turnStartedAt: undefined,
+    });
+    expect(
+      settledRows.find((row) => row.kind === "message" && row.message.id === "after-reply"),
+    ).toMatchObject({
+      showAssistantMeta: true,
+      turnStartedAt: DateTime.formatIso(at(0)),
+    });
+
+    const dismissedQuestion = {
+      ...base("question", 2, 6),
+      status: "cancelled" as const,
+      completedAt: at(20),
+      updatedAt: at(20),
+      type: "user_input_request" as const,
+      requestId,
+      questions: [{ id: "q1", header: "Proceed", question: "Merge now?", options: [] }],
+    };
+    const dismissedRows = deriveMessagesTimelineRows({
+      timelineEntries: toProjected([promptItem, beforeReply, dismissedQuestion, afterReply]),
+      latestRun: {
+        runId,
+        status: "completed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(50)),
+      },
+      runningRunId: null,
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(dismissedRows.filter((row) => row.kind === "work")).toContainEqual(
+      expect.objectContaining({
+        isExpandedToolGroup: false,
+        groupedEntries: [expect.objectContaining({ id: "question" })],
+      }),
+    );
+
+    // P1-1: Codex commentary reply immediately before a question stays visible with metadata even
+    // when the turn folds closed, while an earlier reply separated by an ordinary tool call folds.
+    const earlyNote = {
+      ...base("early-note", 1, 1),
+      type: "assistant_message" as const,
+      messageId: MessageId.make("early-note"),
+      text: "Checking the repo.",
+      phase: "commentary" as const,
+      streaming: false,
+    };
+    const readTool = {
+      ...base("read-tool", 2, 2),
+      type: "command_execution" as const,
+      input: "git status",
+    };
+    const commentaryBeforeQuestion = {
+      ...base("commentary-q", 3, 5),
+      type: "assistant_message" as const,
+      messageId: MessageId.make("commentary-q"),
+      text: "Ready to merge?",
+      phase: "commentary" as const,
+      streaming: false,
+    };
+    const foldedRows = deriveMessagesTimelineRows({
+      timelineEntries: toProjected([
+        promptItem,
+        earlyNote,
+        readTool,
+        commentaryBeforeQuestion,
+        { ...answeredQuestion, ordinal: 4 },
+        { ...afterReply, ordinal: 5 },
+      ]),
+      latestRun: {
+        runId,
+        status: "completed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(50)),
+      },
+      runningRunId: null,
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(
+      foldedRows.find((row) => row.kind === "message" && row.message.id === "early-note"),
+    ).toBeUndefined();
+    expect(
+      foldedRows.find((row) => row.kind === "message" && row.message.id === "commentary-q"),
+    ).toMatchObject({
+      showAssistantMeta: true,
+      turnStartedAt: undefined,
+    });
+
+    // P1-2: thread_created before a pre-question reply does not emit a premature summary card or
+    // move the pre-question reply's metadata below trailing items while waiting.
+    const createdThread = {
+      ...base("created-thread", 1, 2),
+      type: "thread_created" as const,
+      targetThreadId: ThreadId.make("child-thread"),
+      targetRunId: RunId.make("child-run"),
+      targetProviderInstanceId: ProviderInstanceId.make("codex"),
+      targetModel: "gpt-6.2-sol",
+      title: "Child thread",
+    };
+    const pendingWithCreated = deriveMessagesTimelineRows({
+      timelineEntries: toProjected([
+        promptItem,
+        createdThread,
+        { ...beforeReply, ordinal: 2 },
+        { ...pendingQuestion, ordinal: 3 },
+      ]),
+      pendingUserInputRequestIds: new Set([requestId]),
+      latestRun: {
+        runId,
+        status: "running",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: null,
+      },
+      runningRunId: runId,
+      isWorking: true,
+      activeTurnStartedAt: DateTime.formatIso(at(0)),
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(pendingWithCreated.filter((row) => row.kind === "assistant-meta")).toHaveLength(0);
+    expect(
+      pendingWithCreated.filter((row) => row.kind === "event" && row.resourceSummary === true),
+    ).toHaveLength(0);
+    const pendingCreatedPreReply = pendingWithCreated.find(
+      (row) => row.kind === "message" && row.message.id === "before-reply",
+    );
+    expect(pendingCreatedPreReply).toMatchObject({
+      showAssistantMeta: true,
+    });
+    expect(
+      pendingCreatedPreReply?.kind === "message"
+        ? pendingCreatedPreReply.assistantMetaBelow
+        : undefined,
+    ).toBeUndefined();
+
+    // P2-1: An unmatched pending question does not stamp an unrelated settled reply from an older run.
+    const unmatchedRows = deriveMessagesTimelineRows({
+      timelineEntries: toProjected([promptItem, beforeReply]),
+      pendingUserInputRequestIds: new Set([RuntimeRequestId.make("unmatched-req")]),
+      latestRun: {
+        runId,
+        status: "completed",
+        startedAt: DateTime.formatIso(at(0)),
+        completedAt: DateTime.formatIso(at(5)),
+      },
+      runningRunId: null,
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(
+      unmatchedRows.find((row) => row.kind === "message" && row.message.id === "before-reply"),
+    ).toMatchObject({
+      showAssistantMeta: true,
+      turnStartedAt: DateTime.formatIso(at(0)),
+    });
+  });
+
   it("shows images the agent viewed outside their collapsed tool group", () => {
     const threadId = ThreadId.make("viewed-images-thread");
     const runId = RunId.make("viewed-images-run");

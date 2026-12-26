@@ -23,6 +23,7 @@ import {
   useUpdatePrimarySettings,
 } from "../hooks/useSettings";
 import { DATE_PATTERN_SYMBOLS, formatDatePattern, parseDatePattern } from "./datePattern";
+import { derivedQuestionBoxColors } from "./timestampColors";
 
 type T13zKey = Extract<
   keyof ServerSettings,
@@ -30,6 +31,7 @@ type T13zKey = Extract<
   | "t13zDetailsTimestampPattern"
   | "t13zTimestampColor"
   | "t13zStartedAtColor"
+  | "t13zQuestionBoxColor"
 >;
 
 type Check =
@@ -169,10 +171,52 @@ function checkPattern(
   };
 }
 
-function checkColor(color: string, invalid: string): Check {
+function checkColor(
+  color: string,
+  invalid: string,
+  preview?: (validColor: string) => ReactNode,
+): Check {
   return typeof CSS !== "undefined" && CSS.supports("color", color) && color !== ""
-    ? { ok: true, preview: null }
+    ? { ok: true, preview: preview ? preview(color) : null }
     : { ok: false, error: invalid };
+}
+
+function DerivedQuestionSwatches({ color }: { readonly color: string }) {
+  const derived = derivedQuestionBoxColors(color);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5">
+        <span>
+          <T>Accent:</T>
+        </span>
+        <span
+          aria-hidden
+          className="inline-block size-3.5 rounded-sm border border-border"
+          style={{ backgroundColor: derived.accent }}
+        />
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span>
+          <T>Border:</T>
+        </span>
+        <span
+          aria-hidden
+          className="inline-block size-3.5 rounded-sm border border-border"
+          style={{ backgroundColor: derived.border }}
+        />
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span>
+          <T>Background:</T>
+        </span>
+        <span
+          aria-hidden
+          className="inline-block size-3.5 rounded-sm border border-border"
+          style={{ backgroundColor: derived.background }}
+        />
+      </span>
+    </span>
+  );
 }
 
 function Swatch({ color }: { readonly color: string }) {
@@ -346,7 +390,7 @@ export function T13zSettings() {
         <T13zTextSetting
           settingKey="t13zTimestampColor"
           title={gt`Timestamp colour`}
-          description={gt`The time under replies and prompts. Hex or HSL.`}
+          description={gt`The time under replies, prompts, and questions. Hex or HSL.`}
           check={(value) => checkColor(value, badColor)}
           adornment="swatch"
         />
@@ -355,6 +399,17 @@ export function T13zSettings() {
           title={gt`"Started at" colour`}
           description={gt`"Started at" beside the time under a reply. Hex or HSL.`}
           check={(value) => checkColor(value, badColor)}
+          adornment="swatch"
+        />
+      </SettingsSection>
+      <SettingsSection title={gt`Conversation`}>
+        <T13zTextSetting
+          settingKey="t13zQuestionBoxColor"
+          title={gt`Question box colour`}
+          description={gt`Base colour for question boxes in the thread; border and background derive from it. Hex or HSL.`}
+          check={(value) =>
+            checkColor(value, badColor, (valid) => <DerivedQuestionSwatches color={valid} />)
+          }
           adornment="swatch"
         />
       </SettingsSection>

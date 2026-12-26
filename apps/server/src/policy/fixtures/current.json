@@ -134,6 +134,7 @@
     "textGenerators": { "value": {}, "locked": true },
     "t13zAutoArchiveSettledAfterDays": { "value": null, "locked": true },
     "t13zDetailsTimestampPattern": { "value": "HH:mm:ss yyyy-MM-dd", "locked": true },
+    "t13zQuestionBoxColor": { "value": "hsl(324 78% 59%)", "locked": true },
     "t13zStartedAtColor": { "value": "hsl(110 100% 40%)", "locked": true },
     "t13zThreadTimestampPattern": { "value": "HH:mm:ss yyyy-MM-dd", "locked": true },
     "t13zTimestampColor": { "value": "hsl(350 100% 40%)", "locked": true },

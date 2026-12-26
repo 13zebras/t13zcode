@@ -282,6 +282,14 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     'data-fork-box-button="main"',
     'data-fork-box-button="second"',
   ],
+  "components/chat/TimelineQuestionRow.tsx": [
+    'data-fork-box="question"',
+    "data-fork-box-icon",
+    "data-fork-box-title",
+    "data-fork-box-chevron",
+    "data-fork-question-state",
+    "data-fork-message-time",
+  ],
   // Where you type: the composer overlay, the marker of its centred new-thread layout, its editor.
   "components/ChatView.tsx": ['data-chat-composer-overlay="true"', "data-draft-hero"],
   "components/ComposerPromptEditorTiptap.tsx": ['"composer-tiptap '],

@@ -27,6 +27,7 @@ import { MarkdownFindContext } from "./markdownFindContext";
 import { ChatCanvasTimelineContext } from "./ChatCanvasContext";
 import { WorkLogBlock, WorkLogRow } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
+import { TimelinePendingQuestionRow } from "./TimelineQuestionRow";
 import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
 import {
   type EnvironmentId,
@@ -54,6 +55,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 
 const NOOP_USE_ARTIFACT_TEMPLATE = () => {};
 const EMPTY_PENDING_APPROVALS: ReadonlyArray<PendingApproval> = [];
+const EMPTY_PENDING_USER_INPUTS: ReadonlyArray<PendingUserInput> = [];
 const EMPTY_RESPONDING_REQUEST_IDS: TimelineRowSharedState["respondingRequestIds"] = [];
 
 const NOOP_OPEN_ATTACHMENT = (_attachment: ChatFileAttachment) => {};
@@ -81,7 +83,11 @@ import {
   type LegendListRef,
   type MaintainScrollAtEndOptions,
 } from "@legendapp/list/react";
-import { type PendingApproval, type TimelineEntry } from "../../session-logic";
+import {
+  type PendingApproval,
+  type PendingUserInput,
+  type TimelineEntry,
+} from "../../session-logic";
 import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
 import { type ChatFileAttachment, type TurnDiffSummary } from "../../types";
 import {
@@ -274,6 +280,7 @@ export interface MessagesTimelineHistoryControls {
 
 interface MessagesTimelineProps {
   pendingApprovals?: ReadonlyArray<PendingApproval>;
+  pendingUserInputs?: ReadonlyArray<PendingUserInput>;
   heldApprovalRequestIds?: ReadonlySet<string> | undefined;
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
   canOperateThread?: boolean;
@@ -423,6 +430,7 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
 
 const ConversationTimeline = memo(function ConversationTimeline({
   pendingApprovals = EMPTY_PENDING_APPROVALS,
+  pendingUserInputs = EMPTY_PENDING_USER_INPUTS,
   heldApprovalRequestIds,
   respondingRequestIds = EMPTY_RESPONDING_REQUEST_IDS,
   canOperateThread = false,
@@ -757,9 +765,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const pendingApprovalRequestIds = new Set(
     pendingApprovals.filter(isVisiblePendingApproval).map((approval) => approval.requestId),
   );
+  const pendingUserInputRequestIds = new Set(pendingUserInputs.map((input) => input.requestId));
   const rawRows = useIncrementalTimelineRows(`${listIdentityKey}\0${workspaceRoot ?? ""}`, {
     timelineEntries,
     pendingApprovalRequestIds,
+    pendingUserInputRequestIds,
     latestRun,
     runningRunId,
     expandedRunIds,
@@ -846,17 +856,24 @@ const ConversationTimeline = memo(function ConversationTimeline({
         },
       };
   const matchedApprovalRequestIds = new Set<string>();
-  for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
+  const matchedUserInputRequestIds = new Set<string>();
+  for (const row of pendingApprovalRequestIds.size > 0 || pendingUserInputRequestIds.size > 0
+    ? rows
+    : []) {
     const entries =
       row.kind === "work" ? row.groupedEntries : row.kind === "work-live" ? [row.entry] : [];
     for (const entry of entries) {
       const item = entry.projectedItem?.item;
       if (item?.type === "approval_request") matchedApprovalRequestIds.add(item.requestId);
+      if (item?.type === "user_input_request") matchedUserInputRequestIds.add(item.requestId);
     }
   }
   const unmatchedPendingApprovals = pendingApprovals.filter(
     (approval) =>
       isVisiblePendingApproval(approval) && !matchedApprovalRequestIds.has(approval.requestId),
+  );
+  const unmatchedPendingUserInputs = pendingUserInputs.filter(
+    (input) => !matchedUserInputRequestIds.has(input.requestId),
   );
   // Run status/timestamps change per stream event; keep them out of shared row context.
   const runs = useStableHandoffRuns(runsProp);
@@ -870,6 +887,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const empty =
     rows.length === 0 &&
     unmatchedPendingApprovals.length === 0 &&
+    unmatchedPendingUserInputs.length === 0 &&
     !isWorking &&
     parentThreadLink === null &&
     historyControls === undefined &&
@@ -1486,8 +1504,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
       .filter(isVisiblePendingApproval)
       .map((approval) => [approval.requestId, approval]),
   );
+  const pendingUserInputsByRequestId = new Map(
+    pendingUserInputs.map((input) => [input.requestId, input]),
+  );
   const sharedState: TimelineRowSharedState = {
     pendingApprovals: pendingApprovalsByRequestId,
+    pendingUserInputs: pendingUserInputsByRequestId,
     respondingRequestIds,
     canOperateThread,
     onRespondToApproval,
@@ -1836,13 +1858,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
     >
       {gapControls(null)}
       {footer}
-      {unmatchedPendingApprovals.length > 0 ? (
+      {unmatchedPendingApprovals.length > 0 || unmatchedPendingUserInputs.length > 0 ? (
         <TimelineRowCtx value={sharedState}>
           <div className="messages-timeline-row-frame">
             <div className="chat-content-lane overflow-x-clip" data-timeline-root="true">
               <WorkLogBlock>
                 {unmatchedPendingApprovals.map((approval) => (
                   <TimelinePendingApprovalRow key={approval.requestId} approval={approval} />
+                ))}
+                {unmatchedPendingUserInputs.map((input) => (
+                  <TimelinePendingQuestionRow key={input.requestId} pendingUserInput={input} />
                 ))}
               </WorkLogBlock>
             </div>

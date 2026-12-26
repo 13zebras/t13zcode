@@ -186,6 +186,28 @@ export function isSubstantiveReply(reply: { readonly text: string }): boolean {
 }
 
 /**
+ * Replies immediately preceding a question entry (skipping reasoning, async replies, and question
+ * tool invocations). Shared by client folds, pre-question timestamps, and server history paging.
+ */
+export function selectPreQuestionAssistantIds(
+  entries: ReadonlyArray<TurnFoldReplyEntry>,
+  onUnread?: TurnFoldUnreadHandler,
+): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const [index, entry] of entries.entries()) {
+    if (entry.kind !== "question-answer") continue;
+    const reply = replyBefore(
+      entries,
+      index,
+      (skipped) =>
+        isAsyncAssistantReply(skipped) || toolMatches(skipped, QUESTION_TOOL_RE, onUnread),
+    );
+    if (reply !== null) ids.add(reply.id);
+  }
+  return ids;
+}
+
+/**
  * Replies a collapsed turn keeps visible besides its last one: mid-turn async
  * notifications, the reply before an answered question, the reply a steer
  * responded to, the answer a subagent wake followed, and the answer a short
@@ -195,20 +217,11 @@ export function selectRetainedTurnFoldAssistantIds(
   entries: ReadonlyArray<TurnFoldReplyEntry>,
   onUnread?: TurnFoldUnreadHandler,
 ): ReadonlySet<string> {
-  const retained = new Set<string>();
+  const retained = new Set<string>(selectPreQuestionAssistantIds(entries, onUnread));
   for (const [index, entry] of entries.entries()) {
     if (isAsyncAssistantReply(entry)) {
       retained.add(entry.id);
       continue;
-    }
-    if (entry.kind === "question-answer") {
-      const reply = replyBefore(
-        entries,
-        index,
-        (skipped) =>
-          isAsyncAssistantReply(skipped) || toolMatches(skipped, QUESTION_TOOL_RE, onUnread),
-      );
-      if (reply !== null && reply.phase !== "commentary") retained.add(reply.id);
     }
     if (entry.kind === "steer") {
       let crossedPause = false;

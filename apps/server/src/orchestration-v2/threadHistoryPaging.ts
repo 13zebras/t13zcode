@@ -402,7 +402,10 @@ function rowToTurnFoldReplyEntry(row: HistoryRow): TurnFoldReplyEntry | null {
     return null;
   }
   if (item.type === "user_input_request") {
-    return item.hasQuestionAnswer === true || item.questionAnswer !== undefined
+    return item.hasQuestionAnswer === true ||
+      item.questionAnswer !== undefined ||
+      item.status === "cancelled" ||
+      item.status === "interrupted"
       ? { kind: "question-answer" }
       : { kind: "interactive-pause" };
   }
