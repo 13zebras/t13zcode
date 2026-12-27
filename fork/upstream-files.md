@@ -159,7 +159,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/web/src/routes/__root.tsx`: A route `forkAllowsRoute` hides redirects home; `DesktopHostRequestNotice` behind `forkPolicy.cloudSignIn`; `onCatch` `reportClientError` behind `forkPolicy.productAnalytics` (13Z-869, 13Z-874)
 - `apps/desktop/src/backend/DesktopServerExposure.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/desktop/src/settings/DesktopAppSettings.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
-- `apps/desktop/src/updates/DesktopUpdates.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
+- `apps/desktop/src/updates/DesktopUpdates.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`), and the macOS ShipIt state path reads `forkIdentity.bundleId` (13Z-874, nightly merge 20261227.6872)
 - `apps/desktop/src/updates/updatesTestHarness.ts`: Records the last `setDisableDifferentialDownload` value for `DesktopUpdates.fork.test.ts`
 - `apps/desktop/src/updates/DesktopRemoteUpdates.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-874)
 - `apps/server/src/mcp/McpDeviceToolkit.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (13Z-875)

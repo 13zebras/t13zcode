@@ -243,6 +243,18 @@ export function selectSupersededTurnFoldUpdateIds(
   return superseded;
 }
 
+function preQuestionAssistantBefore(
+  entries: ReadonlyArray<TurnFoldReplyEntry>,
+  index: number,
+  onUnread: TurnFoldUnreadHandler | undefined,
+): AssistantReply | null {
+  return replyBefore(
+    entries,
+    index,
+    (skipped) => isAsyncAssistantReply(skipped) || toolMatches(skipped, QUESTION_TOOL_RE, onUnread),
+  );
+}
+
 /**
  * Replies immediately preceding a question entry (skipping reasoning, async replies, and question
  * tool invocations). Shared by client folds, pre-question timestamps, and server history paging.
@@ -254,12 +266,7 @@ export function selectPreQuestionAssistantIds(
   const ids = new Set<string>();
   for (const [index, entry] of entries.entries()) {
     if (entry.kind !== "question-answer") continue;
-    const reply = replyBefore(
-      entries,
-      index,
-      (skipped) =>
-        isAsyncAssistantReply(skipped) || toolMatches(skipped, QUESTION_TOOL_RE, onUnread),
-    );
+    const reply = preQuestionAssistantBefore(entries, index, onUnread);
     if (reply !== null) ids.add(reply.id);
   }
   return ids;
@@ -276,7 +283,7 @@ export function selectRetainedTurnFoldAssistantIds(
   onUnread?: TurnFoldUnreadHandler,
   superseded?: ReadonlySet<string>,
 ): ReadonlySet<string> {
-  const retained = new Set<string>(selectPreQuestionAssistantIds(entries, onUnread));
+  const retained = new Set<string>();
   let runReplyIndex = -1;
   let runNoteId: string | null = null;
   let userReplied = false;
@@ -294,6 +301,10 @@ export function selectRetainedTurnFoldAssistantIds(
       runNoteId = entry.phase === "commentary" && !isBriefUpdate(entry) ? entry.id : null;
     }
     if (entry.kind === "steer" || entry.kind === "question-answer") userReplied = true;
+    if (entry.kind === "question-answer") {
+      const reply = preQuestionAssistantBefore(entries, index, onUnread);
+      if (reply !== null) retained.add(reply.id);
+    }
     if (entry.kind === "steer") {
       let crossedPause = false;
       const reply = replyBefore(entries, index, (skipped) => {
