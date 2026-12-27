@@ -239,6 +239,7 @@ export const make = Effect.gen(function* () {
       issues: forkPolicy.issues,
       linkedThreadRefreshes: true,
       issueLinkedThreads: forkPolicy.issues,
+      guestShareList: forkPolicy.guestLinks,
       gitLabIssueSummaries: forkPolicy.issues,
       reviewFileGroups: true,
       issueTrackerAccounts: forkPolicy.issues,
