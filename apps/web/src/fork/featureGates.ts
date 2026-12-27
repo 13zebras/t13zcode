@@ -24,7 +24,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
   [forkPolicy.mobileApp, ["mobile-app"]],
   [forkPolicy.productAnalytics, ["agent-feedback", "telemetry"]],
   [forkPolicy.tailscaleServe, ["tailscale-https"]],
-  [forkPolicy.guestLinks, ["guest-links"]],
+  [forkPolicy.guestLinks, ["guest-links", "shared-threads"]],
   [forkPolicy.remoteEnvironments, ["linked-environments"]],
   [forkPolicy.previewTunnel, ["preview-tunnel"]],
   [forkPolicy.networkAccess, ["network-access"]],

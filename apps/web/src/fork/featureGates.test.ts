@@ -27,6 +27,7 @@ import {
 describe("fork feature gates", () => {
   it("shows a feature's settings only while its switch is on", () => {
     expect(forkShowsSetting("guest-links")).toBe(forkPolicy.guestLinks);
+    expect(forkShowsSettingsSection("shared-threads")).toBe(forkPolicy.guestLinks);
     expect(forkShowsSetting("network-access")).toBe(forkPolicy.networkAccess);
     expect(forkShowsSetting("update-track")).toBe(forkPolicy.updateTrackSwitch);
     expect(forkShowsSetting("mobile-app")).toBe(forkPolicy.mobileApp);

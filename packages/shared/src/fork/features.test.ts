@@ -166,6 +166,9 @@ describe("fork product areas", () => {
     expect(forkRefusedRpcMethod(WS_METHODS.workflowsSubscribe) !== undefined).toBe(
       !forkPolicy.workflows,
     );
+    expect(forkRefusedRpcMethod(WS_METHODS.guestShareList) !== undefined).toBe(
+      !forkPolicy.guestLinks,
+    );
     expect(forkRefusedRpcMethod(WS_METHODS.serverGetWrappedHistory) !== undefined).toBe(
       !forkPolicy.wrapped,
     );
@@ -204,6 +207,7 @@ describe("fork product areas", () => {
       (forkPolicy.mobileApp ? 0 : 3) +
       (forkPolicy.productAnalytics ? 0 : 2) +
       (forkPolicy.workflows ? 0 : 10) +
+      (forkPolicy.guestLinks ? 0 : 1) +
       (forkPolicy.wrapped ? 0 : 1);
     expect(refused).toHaveLength(expected);
     expect(refused.filter((method) => method.startsWith("scheduledTasks."))).toEqual([]);

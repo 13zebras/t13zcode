@@ -138,6 +138,7 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
       "workflows.deleteDefinition",
     ],
   ],
+  [forkPolicy.guestLinks, "Guest links are", ["guestShare.list"]],
   [forkPolicy.wrapped, "Wrapped 2026 is", ["server.getWrappedHistory"]],
 ];
 
