@@ -19,7 +19,9 @@ import {
   prepareAntigravityProfile,
 } from "../provider/antigravityAuthSupport.ts";
 import {
+  extractSharedAntigravityUserSettings,
   mergeAntigravityProfileSettings,
+  mergeAntigravitySessionSettings,
   prepareAntigravitySessionCliDir,
   resolveAntigravitySandboxAllowRules,
   resolveDarwinUserCacheDir,
@@ -86,6 +88,88 @@ describe("mergeAntigravityProfileSettings", () => {
     expect(fromBroken).toEqual({
       auth: { type: "oauth-personal" },
       permissions: { allow: ["write_file(/a/.git)"] },
+    });
+  });
+});
+
+describe("mergeAntigravitySessionSettings", () => {
+  it("layers shared CLI settings, profile settings, auth/gcp, and sandbox rules while stripping instance/ACP keys", () => {
+    const userCliText = JSON.stringify({
+      allowNonWorkspaceAccess: true,
+      model: "Gemini 4 Neon (Medium)",
+      toolPermission: "proceed-in-sandbox",
+      auth: { type: "gemini-api-key" },
+      gcp: { project: "cli-project", location: "us-west1" },
+      trustedWorkspaces: ["/Users/tom/coding/t13zcode"],
+      verbosity: "high",
+      permissions: {
+        allow: ["command(git)", "command(gh)", "mcp(linear/*)"],
+        deny: ["command(rm -rf)"],
+        ask: ["command(curl)"],
+      },
+    });
+    const profileText = JSON.stringify({
+      auth: { type: "oauth-personal" },
+      permissions: {
+        allow: ["command(gh)", "read_file(/saved/in/profile)"],
+        deny: ["command(rm -rf)", "command(dd)"],
+      },
+    });
+
+    expect(extractSharedAntigravityUserSettings(userCliText)).toEqual({
+      allowNonWorkspaceAccess: true,
+      trustedWorkspaces: ["/Users/tom/coding/t13zcode"],
+      verbosity: "high",
+      permissions: {
+        allow: ["command(git)", "command(gh)", "mcp(linear/*)"],
+        deny: ["command(rm -rf)"],
+        ask: ["command(curl)"],
+      },
+    });
+
+    const merged = JSON.parse(
+      mergeAntigravitySessionSettings({
+        userCliText,
+        profileText,
+        auth: enterpriseAuth,
+        extraAllowRules: ["write_file(/repo/.git)", "command(git)"],
+      }),
+    ) as Record<string, unknown>;
+
+    expect(merged).toEqual({
+      allowNonWorkspaceAccess: true,
+      trustedWorkspaces: ["/Users/tom/coding/t13zcode"],
+      verbosity: "high",
+      auth: { type: "oauth-business" },
+      gcp: { project: "my-gcp-project", location: "us-central1" },
+      permissions: {
+        allow: [
+          "command(git)",
+          "command(gh)",
+          "mcp(linear/*)",
+          "read_file(/saved/in/profile)",
+          "write_file(/repo/.git)",
+        ],
+        deny: ["command(rm -rf)", "command(dd)"],
+        ask: ["command(curl)"],
+      },
+    });
+  });
+
+  it("omits gcp when the instance uses personal auth even if the CLI file had gcp", () => {
+    const merged = JSON.parse(
+      mergeAntigravitySessionSettings({
+        userCliText: JSON.stringify({
+          gcp: { project: "cli-project" },
+          verbosity: "high",
+        }),
+        auth: personalAuth,
+      }),
+    ) as Record<string, unknown>;
+
+    expect(merged).toEqual({
+      verbosity: "high",
+      auth: { type: "oauth-personal" },
     });
   });
 });
@@ -554,6 +638,103 @@ describe("prepareAntigravityProfile and per-session CLI dir", () => {
 
         yield* Scope.close(sessionScope, { _tag: "Success", value: undefined } as never);
         expect(yield* fs.exists(cliDirectory)).toBe(false);
+      }).pipe(Effect.provide(testLayer)),
+  );
+
+  it.effect(
+    "reads ~/.gemini/antigravity-cli/settings.json fresh per session across profiles and drops removed rules",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-shared-cli-" }),
+        );
+        const userHome = path.join(root, "home");
+        const userCliSettingsPath = path.join(
+          userHome,
+          ".gemini",
+          "antigravity-cli",
+          "settings.json",
+        );
+        const plainWorkspace = path.join(root, "plain-folder");
+        const acpDirA = path.join(root, "profile-a", "antigravity-acp");
+        const acpDirB = path.join(root, "profile-b", "antigravity-acp");
+        for (const dir of [path.dirname(userCliSettingsPath), plainWorkspace, acpDirA, acpDirB]) {
+          yield* fs.makeDirectory(dir, { recursive: true });
+        }
+        yield* fs.writeFileString(
+          userCliSettingsPath,
+          JSON.stringify({
+            allowNonWorkspaceAccess: true,
+            model: "Gemini 4 Neon (Medium)",
+            toolPermission: "proceed-in-sandbox",
+            permissions: { allow: ["command(git)", "command(gh)"] },
+            verbosity: "high",
+          }),
+        );
+
+        const scopeA = yield* Scope.make();
+        const cliDirA = yield* prepareAntigravitySessionCliDir({
+          acpDirectory: acpDirA,
+          platform: "linux",
+          auth: personalAuth,
+          cwd: plainWorkspace,
+          userHome,
+        }).pipe(Effect.provideService(Scope.Scope, scopeA));
+        expect(cliDirA).toBeDefined();
+        const settingsA = JSON.parse(
+          yield* fs.readFileString(path.join(acpDirA, cliDirA!, "settings.json")),
+        ) as Record<string, unknown>;
+        expect(settingsA).toEqual({
+          allowNonWorkspaceAccess: true,
+          verbosity: "high",
+          permissions: { allow: ["command(git)", "command(gh)"] },
+          auth: { type: "oauth-personal" },
+        });
+        yield* Scope.close(scopeA, { _tag: "Success", value: undefined } as never);
+
+        // Removing a rule from ~/.gemini/antigravity-cli/settings.json takes effect on the next launch.
+        yield* fs.writeFileString(
+          userCliSettingsPath,
+          JSON.stringify({
+            permissions: { allow: ["command(git)"] },
+          }),
+        );
+        const scopeB = yield* Scope.make();
+        const cliDirB = yield* prepareAntigravitySessionCliDir({
+          acpDirectory: acpDirB,
+          platform: "linux",
+          auth: enterpriseAuth,
+          cwd: plainWorkspace,
+          userHome,
+        }).pipe(Effect.provideService(Scope.Scope, scopeB));
+        expect(cliDirB).toBeDefined();
+        const settingsB = JSON.parse(
+          yield* fs.readFileString(path.join(acpDirB, cliDirB!, "settings.json")),
+        ) as Record<string, unknown>;
+        expect(settingsB).toEqual({
+          permissions: { allow: ["command(git)"] },
+          auth: { type: "oauth-business" },
+          gcp: { project: "my-gcp-project", location: "us-central1" },
+        });
+        yield* Scope.close(scopeB, { _tag: "Success", value: undefined } as never);
+
+        // If only excluded keys remain and there are no sandbox rules, no temp CLI dir is created.
+        yield* fs.writeFileString(
+          userCliSettingsPath,
+          JSON.stringify({ model: "Gemini 4 Neon", toolPermission: "proceed-in-sandbox" }),
+        );
+        const scopeC = yield* Scope.make();
+        const cliDirC = yield* prepareAntigravitySessionCliDir({
+          acpDirectory: acpDirA,
+          platform: "linux",
+          auth: personalAuth,
+          cwd: plainWorkspace,
+          userHome,
+        }).pipe(Effect.provideService(Scope.Scope, scopeC));
+        expect(cliDirC).toBeUndefined();
+        yield* Scope.close(scopeC, { _tag: "Success", value: undefined } as never);
       }).pipe(Effect.provide(testLayer)),
   );
 });

@@ -14,6 +14,19 @@ const GITDIR_LINE = /^gitdir:\s*(.+)$/m;
 const DARWIN_USER_TEMP_DIR_PATTERN = /^(\/(?:private\/)?var\/folders\/[^/]+\/[^/]+)\/T\/?$/;
 const MAX_ANCESTOR_STEPS = 64;
 
+/**
+ * Keys in `~/.gemini/antigravity-cli/settings.json` that belong to t13z Code's per-instance or
+ * per-thread ACP state rather than shared user agent settings.
+ */
+const EXCLUDED_USER_CLI_SETTINGS_KEYS: ReadonlySet<string> = new Set([
+  "auth",
+  "gcp",
+  "model",
+  "toolPermission",
+]);
+
+const PERMISSION_RULE_KEYS = ["allow", "deny", "ask"] as const;
+
 const SENSITIVE_HOME_SEGMENTS: ReadonlyArray<ReadonlyArray<string>> = [
   [".ssh"],
   [".aws"],
@@ -79,14 +92,101 @@ function isSafePermissionPath(target: string, path: Path.Path): boolean {
   return !UNSAFE_PERMISSION_PATH.test(resolved);
 }
 
-function parseJsonRecord(text: string | undefined): Record<string, unknown> {
-  if (text === undefined || text.trim() === "") return {};
+function parseJsonRecordOrUndefined(text: string | undefined): Record<string, unknown> | undefined {
+  if (text === undefined || text.trim() === "") return undefined;
   try {
     const parsed: unknown = JSON.parse(text);
-    return isPlainRecord(parsed) ? { ...parsed } : {};
+    return isPlainRecord(parsed) ? { ...parsed } : undefined;
   } catch {
-    return {};
+    return undefined;
   }
+}
+
+function parseJsonRecord(text: string | undefined): Record<string, unknown> {
+  return parseJsonRecordOrUndefined(text) ?? {};
+}
+
+function dedupeStrings(lists: ReadonlyArray<ReadonlyArray<string>>): Array<string> {
+  const seen = new Set<string>();
+  const merged: Array<string> = [];
+  for (const list of lists) {
+    for (const entry of list) {
+      if (!seen.has(entry)) {
+        seen.add(entry);
+        merged.push(entry);
+      }
+    }
+  }
+  return merged;
+}
+
+function extractStringArray(value: unknown): ReadonlyArray<string> | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((entry): entry is string => typeof entry === "string");
+}
+
+/**
+ * Extracts general agent settings from `~/.gemini/antigravity-cli/settings.json`, omitting
+ * instance-owned (`auth`, `gcp`) and ACP-managed (`model`, `toolPermission`) keys.
+ */
+export function extractSharedAntigravityUserSettings(
+  text: string | undefined,
+): Record<string, unknown> {
+  const parsed = parseJsonRecord(text);
+  for (const key of EXCLUDED_USER_CLI_SETTINGS_KEYS) {
+    delete parsed[key];
+  }
+  return parsed;
+}
+
+/**
+ * Layers shared `~/.gemini/antigravity-cli/settings.json` (minus instance/ACP keys),
+ * profile settings, instance `auth`/`gcp`, and deduplicated sandbox `permissions.allow` rules.
+ */
+export function mergeAntigravitySessionSettings(input: {
+  readonly userCliText?: string | undefined;
+  readonly profileText?: string | undefined;
+  readonly auth: AntigravityAuthConfig;
+  readonly extraAllowRules?: ReadonlyArray<string>;
+}): string {
+  const sharedUser = extractSharedAntigravityUserSettings(input.userCliText);
+  const profile = parseJsonRecord(input.profileText);
+  const extraAllowRules = input.extraAllowRules ?? [];
+  const next: Record<string, unknown> = { ...sharedUser, ...profile };
+
+  next.auth = { type: input.auth.authMethod };
+  const gcp = {
+    ...(input.auth.gcpProject ? { project: input.auth.gcpProject } : {}),
+    ...(input.auth.gcpLocation ? { location: input.auth.gcpLocation } : {}),
+  };
+  if (Object.keys(gcp).length > 0) {
+    next.gcp = gcp;
+  } else {
+    delete next.gcp;
+  }
+
+  const sharedPermissions = isPlainRecord(sharedUser.permissions)
+    ? sharedUser.permissions
+    : undefined;
+  const profilePermissions = isPlainRecord(profile.permissions) ? profile.permissions : undefined;
+
+  if (sharedPermissions !== undefined || extraAllowRules.length > 0) {
+    const mergedPermissions: Record<string, unknown> = {
+      ...sharedPermissions,
+      ...profilePermissions,
+    };
+    for (const key of PERMISSION_RULE_KEYS) {
+      const sharedRules = extractStringArray(sharedPermissions?.[key]);
+      const profileRules = extractStringArray(profilePermissions?.[key]);
+      const extraRules = key === "allow" ? extraAllowRules : [];
+      if (sharedRules !== undefined || profileRules !== undefined || extraRules.length > 0) {
+        mergedPermissions[key] = dedupeStrings([sharedRules ?? [], profileRules ?? [], extraRules]);
+      }
+    }
+    next.permissions = mergedPermissions;
+  }
+
+  return `${JSON.stringify(next)}\n`;
 }
 
 /**
@@ -98,38 +198,11 @@ export function mergeAntigravityProfileSettings(
   auth: AntigravityAuthConfig,
   extraAllowRules: ReadonlyArray<string> = [],
 ): string {
-  const next = parseJsonRecord(existingText);
-  next.auth = { type: auth.authMethod };
-  const gcp = {
-    ...(auth.gcpProject ? { project: auth.gcpProject } : {}),
-    ...(auth.gcpLocation ? { location: auth.gcpLocation } : {}),
-  };
-  if (Object.keys(gcp).length > 0) {
-    next.gcp = gcp;
-  } else {
-    delete next.gcp;
-  }
-
-  if (extraAllowRules.length > 0) {
-    const existingPermissions = isPlainRecord(next.permissions) ? { ...next.permissions } : {};
-    const existingAllow = Array.isArray(existingPermissions.allow)
-      ? existingPermissions.allow.filter((entry): entry is string => typeof entry === "string")
-      : [];
-    const seen = new Set(existingAllow);
-    const mergedAllow = [...existingAllow];
-    for (const rule of extraAllowRules) {
-      if (!seen.has(rule)) {
-        seen.add(rule);
-        mergedAllow.push(rule);
-      }
-    }
-    next.permissions = {
-      ...existingPermissions,
-      allow: mergedAllow,
-    };
-  }
-
-  return `${JSON.stringify(next)}\n`;
+  return mergeAntigravitySessionSettings({
+    profileText: existingText,
+    auth,
+    extraAllowRules,
+  });
 }
 
 interface GitDirectoryTopology {
@@ -561,8 +634,9 @@ export const resolveAntigravitySandboxAllowRules = Effect.fn(
 
 /**
  * Creates a scoped per-process `--cli_dir_name` under `<acpDirectory>/tmp/` holding a merged
- * `settings.json` with this session's sandbox `permissions.allow` rules so concurrent sessions
- * never clobber or leak each other's repository permissions.
+ * `settings.json` combining shared `~/.gemini/antigravity-cli/settings.json` settings,
+ * profile-local settings, instance auth/gcp, and this session's sandbox `permissions.allow` rules
+ * so every Antigravity instance stays in sync without clobbering or leaking repository permissions.
  */
 export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.prepareSessionCliDir")(
   function* (input: {
@@ -603,12 +677,43 @@ export const prepareAntigravitySessionCliDir = Effect.fn("antigravitySandbox.pre
       ...(input.userHome === undefined ? {} : { userHome: input.userHome }),
       ...(input.env === undefined ? {} : { env: input.env }),
     });
-    if (allowRules.length === 0) return undefined;
+    const userCliSettingsPath =
+      input.userHome === undefined
+        ? undefined
+        : path.join(input.userHome, ".gemini", "antigravity-cli", "settings.json");
+    const userCliText =
+      userCliSettingsPath === undefined
+        ? undefined
+        : yield* fs.readFileString(userCliSettingsPath).pipe(
+            Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined),
+            Effect.catch((error) =>
+              Effect.logWarning("Could not read Antigravity user CLI settings.", {
+                userCliSettingsPath,
+                error,
+              }).pipe(Effect.as(undefined)),
+            ),
+          );
+    if (
+      userCliText !== undefined &&
+      userCliText.trim() !== "" &&
+      parseJsonRecordOrUndefined(userCliText) === undefined
+    ) {
+      yield* Effect.logWarning("Could not parse Antigravity user CLI settings.", {
+        userCliSettingsPath,
+      });
+    }
+    const sharedUserSettings = extractSharedAntigravityUserSettings(userCliText);
+    if (allowRules.length === 0 && Object.keys(sharedUserSettings).length === 0) return undefined;
 
     const baseSettings = yield* fs
       .readFileString(path.join(input.acpDirectory, "settings.json"))
       .pipe(Effect.orElseSucceed(() => undefined));
-    const mergedSettings = mergeAntigravityProfileSettings(baseSettings, input.auth, allowRules);
+    const mergedSettings = mergeAntigravitySessionSettings({
+      userCliText,
+      profileText: baseSettings,
+      auth: input.auth,
+      extraAllowRules: allowRules,
+    });
 
     const cliDirName = path.join("tmp", `cli-${yield* random.uuidV4()}`);
     const cliDirectory = path.join(input.acpDirectory, cliDirName);
