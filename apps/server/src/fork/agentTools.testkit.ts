@@ -25,6 +25,7 @@ import { GitManager } from "../git/GitManager.ts";
 import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import { HomeWidgetService } from "../homeWidgets.ts";
 import { IssueService } from "../issue/IssueService.ts";
+import { LaunchNotices } from "../mcp/LaunchNotices.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import { PreviewAutomationBroker } from "../mcp/PreviewAutomationBroker.ts";
 import { McpSignIn } from "../mcpApps/McpSignIn.ts";
@@ -83,6 +84,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(TaskFolders)({}),
   Layer.mock(WorkspaceFolders)({}),
   Layer.mock(IssueService)({}),
+  Layer.mock(LaunchNotices)({}),
   Layer.mock(ManagedProjectFolders)({ namedProjectsRoot: "" }),
   Layer.mock(McpProviderSessions)({}),
   Layer.mock(McpSignIn)({}),

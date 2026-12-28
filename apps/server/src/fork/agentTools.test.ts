@@ -107,13 +107,14 @@ it.effect("describes no removed tool in tool descriptions or injected instructio
   }),
 );
 
-it("inserts the worktree bullet once directly after the anchor in injected orchestration sections", () => {
-  const anchor = "Shell worktrees don't bind it";
+it("replaces upstream's worktree bullet once directly after the launch bullet in injected orchestration sections", () => {
+  const anchor = "No setup in its prompt.";
   const bulletPrefix = "- Your own worktree:";
   const entriesWithAnchor = injectedInstructions().filter((text) => text.includes(anchor));
   expect(entriesWithAnchor.length).toBeGreaterThan(0);
 
   for (const text of entriesWithAnchor) {
+    expect(text).not.toContain('"Create a new worktree and do X there" moves this thread:');
     const matches = text.match(/- Your own worktree:/g) ?? [];
     expect(matches).toHaveLength(1);
     const lines = text.split("\n");

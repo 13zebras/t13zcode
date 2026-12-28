@@ -19,18 +19,18 @@ describe("forkAppName", () => {
 describe("forkOrchestrationSections", () => {
   const sampleSections = [
     "## T3 Code orchestration\n\n- Ordinary task.",
-    "- `t3_thread_launch` makes a thread. Shell worktrees don't bind it.\n- Given a thread id, read it.\n- T3 tools may load late.",
+    '- `t3_thread_launch` makes a thread. No setup in its prompt.\n- "Create a new worktree and do X there" moves this thread: `t3_worktree_handoff`, not `git worktree add`.\n- Given a thread id, read it.\n- T3 tools may load late.',
     "### Visuals\n\n- Use html_render.",
   ];
 
-  it("inserts the worktree bullet once directly after the anchor line and preserves later lines", () => {
+  it("replaces upstream's worktree bullet once and preserves later lines", () => {
     const result = forkOrchestrationSections(sampleSections);
     expect(result[0]).toBe(forkAgentText(sampleSections[0]!));
     expect(result[2]).toBe(forkAgentText(sampleSections[2]!));
 
     const lines = result[1]!.split("\n");
     expect(lines).toHaveLength(4);
-    expect(lines[0]).toBe("- `t3_thread_launch` makes a thread. Shell worktrees don't bind it.");
+    expect(lines[0]).toBe("- `t3_thread_launch` makes a thread. No setup in its prompt.");
     expect(lines[1]).toBe(
       '- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: t13z Code neither sets up nor cleans up such a worktree, and it leaves the thread unbound.',
     );

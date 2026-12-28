@@ -32,7 +32,7 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
 const UPSTREAM_APP_NAME = /\bT3 Code\b/g;
 const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;
 
-const WORKTREE_ANCHOR = "Shell worktrees don't bind it";
+const WORKTREE_ANCHOR = '"Create a new worktree and do X there" moves this thread:';
 const WORKTREE_BULLET =
   '- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: t13z Code neither sets up nor cleans up such a worktree, and it leaves the thread unbound.';
 
@@ -69,11 +69,9 @@ export const forkOrchestrationSections = (
     const anchorIndex = lines.findIndex((line) => line.includes(WORKTREE_ANCHOR));
     if (anchorIndex === -1) return section;
     inserted = true;
-    return [
-      ...lines.slice(0, anchorIndex + 1),
-      WORKTREE_BULLET,
-      ...lines.slice(anchorIndex + 1),
-    ].join("\n");
+    return [...lines.slice(0, anchorIndex), WORKTREE_BULLET, ...lines.slice(anchorIndex + 1)].join(
+      "\n",
+    );
   });
   return [...withBullet, WORKTREE_REPORT_SECTION];
 };
