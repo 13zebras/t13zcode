@@ -61,8 +61,10 @@ describe("region font search", () => {
 
   it("puts the rows on the Appearance page behind Separate fonts", () => {
     const ids = SETTINGS_SEARCH_ITEMS.map((item) => item.id);
+    const typographyIds = searchSettings("Typography").map((item) => item.id);
     for (const id of REGION_FONT_SEARCH_IDS) {
       expect(ids).toContain(id);
+      expect(typographyIds).toContain(id);
       expect(SETTINGS_SEARCH_ITEMS.find((item) => item.id === id)?.to).toBe("/settings/appearance");
       expect(isAdvancedTypographyTarget(id)).toBe(true);
     }

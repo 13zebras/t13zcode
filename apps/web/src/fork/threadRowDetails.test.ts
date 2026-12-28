@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { searchSettings } from "~/components/settings/settingsSearch";
+
 import {
   isDefaultThreadRowDetails,
   resolveThreadRowDetails,
@@ -155,5 +157,9 @@ describe("thread row details", () => {
   it("keeps the second line for the model alone", () => {
     const visibility = resolveThreadRowDetailsVisibility({ threadRowDetailsItems: {} }, false);
     expect(resolveThreadRowDetails(visibility, noData).empty).toBe(false);
+  });
+
+  it("finds Thread row details under the Interface subsection heading", () => {
+    expect(searchSettings("Interface").map((item) => item.id)).toContain("thread-row-details");
   });
 });

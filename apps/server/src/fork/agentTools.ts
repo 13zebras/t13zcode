@@ -45,11 +45,23 @@ const removedAgentTools: ReadonlySet<string> = new Set(
   SWITCHED_AGENT_TOOLS.flatMap(([feature, tools]) => (forkPolicy[feature] ? [] : tools)),
 );
 
+const WORKTREE_HANDOFF_UPSTREAM_SENTENCE = "Already in a worktree: use `git worktree add`.";
+const WORKTREE_HANDOFF_FORK_SENTENCE =
+  'Fails if already in a worktree; use `delegate_task` with `isolation:"worktree"` instead of `git worktree add`.';
+
+const forkToolDescription = (name: string, description: string) => {
+  const renamed = forkAppName(description);
+  return name === "t3_worktree_handoff"
+    ? renamed.replaceAll(WORKTREE_HANDOFF_UPSTREAM_SENTENCE, WORKTREE_HANDOFF_FORK_SENTENCE)
+    : renamed;
+};
+
 /** A tool whose description and argument descriptions call the app by the fork's name. */
 const withForkAppName = (tool: McpSchema.Tool) =>
   new McpSchema.Tool({
     ...tool,
-    description: tool.description === undefined ? undefined : forkAppName(tool.description),
+    description:
+      tool.description === undefined ? undefined : forkToolDescription(tool.name, tool.description),
     inputSchema: JSON.parse(forkAppName(JSON.stringify(tool.inputSchema))),
   });
 
