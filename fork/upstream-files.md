@@ -413,3 +413,4 @@ git diff --name-only --diff-filter=MDR upstream/main...main -- . ':!fork/*' ':!*
 - `apps/web/src/shortcuts/chatRouteCommands.ts`: Escape exits `selectionMode` even when no thread is checked yet (2026-12-25)
 - `apps/web/src/components/sidebar/SidebarListMarkers.tsx`: `SidebarSectionHeader` accepts `trailingAction` and `onContextMenu` for the Settled shelf actions menu (2026-12-25)
 - `apps/web/src/components/Sidebar.tsx`: Adds `Archive (N)` to the multi-select context menu, checkbox selection mode with `fork/SidebarSelectionBar.tsx`, and Settled shelf menu actions (`fork/SettledShelfMenu.tsx`, `fork/archiveSettled.ts`) (2026-12-25)
+- `apps/desktop/src/settings/DesktopClientSettings.test.ts`: Uses `MAX_CODE_FONT_SIZE + 1` instead of upstream's literal `19` so the out-of-range test stays above `FORK_MAX_FONT_SIZE` (nightly merge 20261228.6924)

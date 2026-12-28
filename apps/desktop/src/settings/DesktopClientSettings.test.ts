@@ -1,7 +1,11 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  MAX_CODE_FONT_SIZE,
+  type ClientSettings,
+} from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -218,7 +222,7 @@ describe("DesktopClientSettings", () => {
         yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
         yield* fileSystem.writeFileString(
           environment.clientSettingsPath,
-          `{ "fontSizeCode": 19, "fontSizeInterface": 17 }\n`,
+          `{ "fontSizeCode": ${MAX_CODE_FONT_SIZE + 1}, "fontSizeInterface": 17 }\n`,
         );
 
         assert.deepEqual(
