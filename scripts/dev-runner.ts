@@ -344,8 +344,9 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
   // The server stores an explicit home's state in userdata, which for the fork's home and the
   // official app's ~/.t3 is a live install. Left implicit, dev state goes to <fork home>/dev.
   const homeDirectory = yield* HostProcess.HomeDirectory;
+  const resolved = path.resolve(resolvedBaseDir);
   const isLiveHome = [forkIdentity.stateDirName, ".t3"].some(
-    (name) => resolvedBaseDir === path.join(homeDirectory, name),
+    (name) => resolved === path.resolve(homeDirectory, name),
   );
   if (configuredBaseDir !== undefined && !isLiveHome) {
     output.T3CODE_HOME = resolvedBaseDir;

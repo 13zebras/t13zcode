@@ -1168,6 +1168,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               endpointUrl: desktopServerExposureState?.endpointUrl,
               endpoints: pairingEndpoints,
               defaultEndpointKey: defaultDesktopAdvertisedEndpointKey,
+              canEnableNetworkAccess:
+                forkPolicy.networkAccess &&
+                desktopServerExposureState?.mode === "local-only" &&
+                remoteClientsDenial === undefined,
             },
           })}
           {canReadAccess && connectDeviceRequests.length > 0 ? (

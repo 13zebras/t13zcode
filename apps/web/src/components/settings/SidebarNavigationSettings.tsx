@@ -2,7 +2,7 @@ import {
   NAVIGATION_ENTRY_LABELS,
   OPTIONAL_NAVIGATION_ENTRIES,
 } from "@t3tools/client-runtime/navigation-entries";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
 import { ChartNoAxesColumnIcon, ChevronDownIcon } from "lucide-react";
 import { forkNavigationEntries } from "../../fork/featureGates";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
@@ -22,10 +22,17 @@ const NAVIGATION_ENTRY_ICONS = {
 export function SidebarNavigationSettings() {
   const gt = useGT();
   const m = useMessages();
+  const locale = useLocale();
   const setting = useSearchableSetting();
   const [hidden, setHidden] = useHiddenNavigationEntries();
   const entries = forkNavigationEntries(OPTIONAL_NAVIGATION_ENTRIES);
-  const visibleCount = entries.filter((entry) => !hidden.includes(entry)).length;
+  const visible = entries.filter((entry) => !hidden.includes(entry));
+  const summary =
+    visible.length > 0
+      ? new Intl.ListFormat(locale, { type: "conjunction", style: "narrow" }).format(
+          visible.map((entry) => m(NAVIGATION_ENTRY_LABELS[entry])),
+        )
+      : gt`None`;
   return (
     <SettingsRow
       {...setting("navigation-entries")}
@@ -51,14 +58,12 @@ export function SidebarNavigationSettings() {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full justify-between sm:w-44"
-                aria-label={gt`Navigation entries: ${{ enabled: visibleCount }} of ${{ total: entries.length }} on`}
+                className="w-full justify-between sm:w-auto sm:max-w-80"
+                aria-label={gt`Navigation entries: ${{ views: summary }}`}
               />
             }
           >
-            <T>
-              <Var>{visibleCount}</Var> of <Var>{entries.length}</Var> on
-            </T>
+            <span className="truncate">{summary}</span>
             <ChevronDownIcon aria-hidden />
           </MenuTrigger>
           <MenuPopup align="end">
