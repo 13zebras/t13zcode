@@ -32,7 +32,7 @@ describe("forkOrchestrationSections", () => {
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe("- `t3_thread_launch` makes a thread. No setup in its prompt.");
     expect(lines[1]).toBe(
-      '- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: t13z Code neither sets up nor cleans up such a worktree, and it leaves the thread unbound.',
+      "- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks, not `git worktree add`. Only run `git worktree add` if already in a worktree or for a temporary extra checkout (for read-only inspection, use `git show` or `git diff`); remove any worktree you create with `~/.local/bin/git-wtrm <path>` when done.",
     );
     expect(lines[2]).toBe("- Given a thread id, read it.");
     expect(lines[3]).toBe("- t13z tools may load late.");

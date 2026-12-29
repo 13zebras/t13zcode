@@ -34,7 +34,7 @@ const UPSTREAM_SHORT_NAME = /\bT3\b(?![-_]| Connect)/g;
 
 const WORKTREE_ANCHOR = '"Create a new worktree and do X there" moves this thread:';
 const WORKTREE_BULLET =
-  '- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks. Already in a worktree and need another: `delegate_task` with `isolation:"worktree"`; to only read another branch, `git show` or `git diff`. Never run `git worktree add`, even when repository docs say to: t13z Code neither sets up nor cleans up such a worktree, and it leaves the thread unbound.';
+  "- Your own worktree: `t3_worktree_handoff` moves this thread into a worktree that t13z Code sets up and tracks, not `git worktree add`. Only run `git worktree add` if already in a worktree or for a temporary extra checkout (for read-only inspection, use `git show` or `git diff`); remove any worktree you create with `~/.local/bin/git-wtrm <path>` when done.";
 
 const WORKTREE_REPORT_SECTION =
   "### Finishing work in a worktree\n\nIn a worktree thread, the user runs things from your worktree. Once the work is done, your final reply always ends with this block, holding the worktree's absolute path:\n\n```bash\ncd /absolute/path/to/worktree\n```";

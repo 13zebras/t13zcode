@@ -124,14 +124,13 @@ it("replaces upstream's worktree bullet once directly after the launch bullet in
   }
 });
 
-it.effect("rewrites t3_worktree_handoff so it does not tell agents to run git worktree add", () =>
+it.effect("rewrites t3_worktree_handoff to require cleanup with ~/.local/bin/git-wtrm", () =>
   Effect.gen(function* () {
     const tool = (yield* registeredTools).find((entry) => entry.name === "t3_worktree_handoff");
     expect(tool).toBeDefined();
     expect(tool!.description).not.toContain("Already in a worktree: use `git worktree add`.");
-    expect(tool!.description).not.toContain("use `git worktree add`");
     expect(tool!.description).toContain(
-      'Fails if already in a worktree; use `delegate_task` with `isolation:"worktree"` instead of `git worktree add`.',
+      "Already in a worktree: use `git worktree add` and remove it with `~/.local/bin/git-wtrm <path>` when done.",
     );
   }),
 );

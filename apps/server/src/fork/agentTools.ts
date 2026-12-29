@@ -47,7 +47,7 @@ const removedAgentTools: ReadonlySet<string> = new Set(
 
 const WORKTREE_HANDOFF_UPSTREAM_SENTENCE = "Already in a worktree: use `git worktree add`.";
 const WORKTREE_HANDOFF_FORK_SENTENCE =
-  'Fails if already in a worktree; use `delegate_task` with `isolation:"worktree"` instead of `git worktree add`.';
+  "Already in a worktree: use `git worktree add` and remove it with `~/.local/bin/git-wtrm <path>` when done.";
 
 const forkToolDescription = (name: string, description: string) => {
   const renamed = forkAppName(description);
