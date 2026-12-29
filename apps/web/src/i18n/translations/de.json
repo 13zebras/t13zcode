@@ -10864,6 +10864,7 @@
   "b3c6ab2fa61bd270": ["Navigationseinträge: ", ["views"]],
   "951641cc8515a07a": [["enabled"], " von ", ["total"], " an"],
   "e164e8883d084536": "Wähle die Links für die Seitenleiste. Einstellungen bleibt immer sichtbar. Auf diesem Gerät gespeichert.",
+  "7d79f3ae32610465": [{ "i": 1, "v": "v" }, " von ", { "i": 2, "v": "v" }, " an"],
   "5e08262f8d51a7e5": "Show on the second line",
   "f9f538bd9cc68303": "Lege fest, was Thread-Karten in der Seitenleiste zeigen und wo.",
   "333f3ccf5decfe2b": "Thread-Zeilen der Seitenleiste auf Standard zurücksetzen",

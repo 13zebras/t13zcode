@@ -10086,6 +10086,7 @@
   "b3c6ab2fa61bd270": ["Navigation entries: ", ["views"]],
   "951641cc8515a07a": [["enabled"], " of ", ["total"], " on"],
   "e164e8883d084536": "Choose which links appear in the sidebar. Settings always stays visible. Saved on this device.",
+  "7d79f3ae32610465": [{ "i": 1, "v": "v" }, " of ", { "i": 2, "v": "v" }, " on"],
   "5e08262f8d51a7e5": "Show on the second line",
   "f9f538bd9cc68303": "Choose what sidebar thread cards show, and where.",
   "333f3ccf5decfe2b": "Reset sidebar thread rows to default",

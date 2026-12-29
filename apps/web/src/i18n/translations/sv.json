@@ -10358,6 +10358,7 @@
   "b3c6ab2fa61bd270": ["Navigeringsposter: ", ["views"]],
   "951641cc8515a07a": [["enabled"], " av ", ["total"], " på"],
   "e164e8883d084536": "Välj länkarna i sidofältet. Inställningar visas alltid. Sparas på den här enheten.",
+  "7d79f3ae32610465": [{ "i": 1, "v": "v" }, " av ", { "i": 2, "v": "v" }, " på"],
   "5e08262f8d51a7e5": "Show on the second line",
   "f9f538bd9cc68303": "Välj vad sidofältets trådkort visar och var.",
   "333f3ccf5decfe2b": "Återställ sidofältets trådrader till standard",

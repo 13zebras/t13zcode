@@ -10673,6 +10673,7 @@
   "b3c6ab2fa61bd270": ["Éléments de navigation : ", ["views"]],
   "951641cc8515a07a": [["enabled"], " sur ", ["total"], ["enabled", "plural", { "one": " activé", "other": " activés" }]],
   "e164e8883d084536": "Choisissez les liens de la barre latérale. Les paramètres restent toujours visibles. Enregistré sur cet appareil.",
+  "7d79f3ae32610465": [{ "i": 1, "v": "v" }, " sur ", { "i": 2, "v": "v" }, " activés"],
   "5e08262f8d51a7e5": "Show on the second line",
   "f9f538bd9cc68303": "Choisissez ce qu’affichent les cartes de fil de la barre latérale, et où.",
   "333f3ccf5decfe2b": "Réinitialiser les lignes de fil de la barre latérale",
