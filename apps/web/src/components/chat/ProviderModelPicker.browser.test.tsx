@@ -142,7 +142,6 @@ it("keeps a docked picker open after a pick and hands focus to that model's effo
         lockedProvider={null}
         instanceEntries={entries}
         modelOptionsByInstance={options}
-        triggerAriaLabel="Choose model"
         onInstanceModelChange={(_, selected) => setModel(selected)}
         effortColumn={(levels[model] ?? []).map((level, index, all) => (
           <button
@@ -161,7 +160,7 @@ it("keeps a docked picker open after a pick and hands focus to that model's effo
   }
 
   await using screen = await render(<Picker />);
-  await screen.getByRole("button", { name: "Choose model" }).click();
+  await screen.getByRole("button", { name: "Original model" }).click();
   const search = page.getByPlaceholder("Search models...");
   await expect.element(search).toHaveFocus();
   await userEvent.keyboard("{ArrowRight}");
@@ -222,11 +221,10 @@ it("lists a model reported twice by one provider once, with contiguous jump shor
       instanceEntries={entries}
       modelOptionsByInstance={options}
       keybindings={keybindings}
-      triggerAriaLabel="Choose model"
       onInstanceModelChange={() => {}}
     />,
   );
-  await screen.getByRole("button", { name: "Choose model" }).click();
+  await screen.getByRole("button", { name: "Model A" }).click();
   await expect.element(page.getByRole("option", { name: /Model A/ })).toBeVisible();
   await vi.waitFor(() =>
     expect(
@@ -281,11 +279,10 @@ it("opens on the active provider when every favorite belongs to a disabled provi
       lockedProvider={null}
       instanceEntries={entries}
       modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
-      triggerAriaLabel="Choose model"
       onInstanceModelChange={() => {}}
     />,
   );
-  await screen.getByRole("button", { name: "Choose model" }).click();
+  await screen.getByRole("button", { name: "Codex model" }).click();
   await expect.element(page.getByRole("option", { name: /Codex model/ })).toBeVisible();
 });
 
@@ -332,11 +329,10 @@ it("keeps the touch keyboard down while choosing a provider", async () => {
       lockedProvider={null}
       instanceEntries={entries}
       modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
-      triggerAriaLabel="Choose model"
       onInstanceModelChange={() => {}}
     />,
   );
-  await screen.getByRole("button", { name: "Choose model" }).click();
+  await screen.getByRole("button", { name: "Codex model" }).click();
   const search = page.getByPlaceholder("Search models...");
   const popup = search.element().closest('[data-slot="popover-popup"]');
   await vi.waitFor(() => expect(document.activeElement).toBe(popup));
@@ -373,11 +369,10 @@ it("opens the next provider's tooltip at once while moving down the picker sideb
       lockedProvider={null}
       instanceEntries={entries}
       modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
-      triggerAriaLabel="Choose model"
       onInstanceModelChange={() => {}}
     />,
   );
-  await screen.getByRole("button", { name: "Choose model" }).click();
+  await screen.getByRole("button", { name: "Codex model" }).click();
   const first = page.getByRole("button", { name: "Codex", exact: true });
   const second = page.getByRole("button", { name: "Claude", exact: true });
   await expect.element(second).toBeVisible();
