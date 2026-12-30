@@ -17,6 +17,7 @@ vi.mock("../ipc/methods/window.ts", async (importOriginal) => ({
   installRelayTelemetryEnabled: () => Effect.void,
 }));
 
+import * as DesktopThreadNotifications from "../app/DesktopThreadNotifications.ts";
 import * as DesktopIpc from "../ipc/DesktopIpc.ts";
 import { installDesktopIpcHandlers } from "../ipc/DesktopIpcHandlers.ts";
 import * as AppleSpeechIpc from "../ipc/methods/appleSpeech.ts";
@@ -42,7 +43,14 @@ it.effect("registers Snap Shot and voice handlers only while their switches are 
       DesktopIpc.DesktopIpc
     >;
     yield* install.pipe(
-      Effect.provide(Layer.mock(DesktopIpc.DesktopIpc)({ handle: record, handleSync: record })),
+      Effect.provide(
+        Layer.mergeAll(
+          Layer.mock(DesktopIpc.DesktopIpc)({ handle: record, handleSync: record }),
+          Layer.mock(DesktopThreadNotifications.DesktopThreadNotifications)({
+            register: Effect.void,
+          }),
+        ),
+      ),
     );
 
     const snapShot = channelsOf(SnapShotIpc);
