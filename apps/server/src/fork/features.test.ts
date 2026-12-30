@@ -71,6 +71,7 @@ it.effect("turns the capabilities of switched-off features off", () =>
     yield* storeConnectLink;
     const { capabilities } = yield* environment.getDescriptor;
 
+    assert.equal(capabilities.connectSessionRenewal === true, forkPolicy.cloudSignIn);
     assert.equal(capabilities.previewTunnelSetting === true, forkPolicy.previewTunnel);
     assert.equal(capabilities.npmReleaseLookup === true, forkPolicy.updateTrackSwitch);
     assert.equal(capabilities.peerLinks === true, forkPolicy.remoteEnvironments);
