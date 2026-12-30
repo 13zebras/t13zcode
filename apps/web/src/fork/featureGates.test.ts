@@ -120,7 +120,6 @@ describe("fork feature gates", () => {
 describe("fork product area gates", () => {
   it("hides the settings of issues, pull request pages and workflows while they are off", () => {
     expect(forkShowsSetting("workflows-beta")).toBe(forkPolicy.workflows);
-    expect(forkShowsSetting("workflow-skipped-runs")).toBe(forkPolicy.workflows);
     expect(forkShowsSetting("review-guides")).toBe(forkPolicy.pullRequestPages);
     expect(forkShowsSetting("pull-request-links-open-in-app")).toBe(forkPolicy.pullRequestPages);
     expect(forkShowsSettingsSection("issue-trackers")).toBe(forkPolicy.issues);

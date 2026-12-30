@@ -41,7 +41,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
       "pull-request-links-open-in-app",
     ],
   ],
-  [forkPolicy.workflows, ["workflows-beta", "workflow-skipped-runs"]],
+  [forkPolicy.workflows, ["workflows-beta"]],
   [forkPolicy.threadRowDetails, ["thread-row-details"]],
 ];
 
