@@ -76,10 +76,10 @@ With no profile set, the signing library embeds the first distribution `*.provis
 
 The first signed build is installed by hand from the DMG. On macOS the updater checks an update against the installed app's code signature, so an app installed from an unsigned local build probably cannot update to a signed one. That is the expected behaviour, but nobody has tested it yet.
 
-**On this Mac.** The nightly is built here, by `scripts/fork/nightlyBuild.ts` ([Nightly build](#nightly-build)). It signs with the Developer ID Application certificate in the login keychain, which electron-builder finds on its own, and notarises through a notarytool keychain profile named `t13zcode-notary`, so no key file or password is read from disk. Store the profile once, with the API key's `.p8` file, Key ID and Issuer ID; the `.p8` file is not needed after that:
+**On this Mac.** The nightly is built here, by `scripts/fork/nightlyBuild.ts` ([Nightly build](#nightly-build)). It signs with the Developer ID Application certificate in the login keychain, which electron-builder finds on its own, and notarises through a notarytool keychain profile named `t13zcode-notary`, so no key file or password is read from disk. Store the profile once in `login.keychain-db` (not the default Data Protection keychain, which locks while the screen is locked overnight), with the API key's `.p8` file, Key ID and Issuer ID; the `.p8` file is not needed after that:
 
 ```sh
-xcrun notarytool store-credentials t13zcode-notary --key <path to AuthKey_XXXXXXXXXX.p8> --key-id <Key ID> --issuer <Issuer ID>
+xcrun notarytool store-credentials t13zcode-notary --keychain ~/Library/Keychains/login.keychain-db --key <path to AuthKey_XXXXXXXXXX.p8> --key-id <Key ID> --issuer <Issuer ID>
 ```
 
 The first time `codesign` uses the certificate's private key, macOS may ask to allow it. Choose **Always Allow**, or an unattended build waits on the dialog until the agent gives up on it.

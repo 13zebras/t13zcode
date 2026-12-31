@@ -30,6 +30,16 @@ const EXIT = { ok: 0, stop: 20, error: 1 } as const;
 
 /** The notarytool keychain profile the build notarises with (fork/FORK.md, "Signed builds"). */
 export const NOTARY_PROFILE = "t13zcode-notary";
+/**
+ * The file-based login keychain, which stays unlocked overnight (`no-timeout`), unlike macOS's
+ * Data Protection keychain (Local Items / iCloud Keychain) that locks with the screen.
+ */
+export const NOTARY_KEYCHAIN = NodePath.join(
+  NodeOS.homedir(),
+  "Library",
+  "Keychains",
+  "login.keychain-db",
+);
 const REPO = forkIdentity.updateRepository;
 const UPSTREAM_NIGHTLY = /^v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+$/;
 const GENERATED_FILE = "apps/desktop/src/preview/AnnotationStyles.generated.ts";
@@ -87,22 +97,69 @@ function must(command: string, args: ReadonlyArray<string>, options: RunOptions)
 /** Waits before each retry of the notary check: a locked keychain or a slow Apple often clears. */
 const NOTARY_RETRY_WAITS_MS = [60_000, 5 * 60_000];
 
-function checkNotaryProfile(repo: string): void {
-  const args = ["notarytool", "history", "--keychain-profile", NOTARY_PROFILE];
+export function notaryHistoryArgs(profile: string, keychain?: string): ReadonlyArray<string> {
+  return [
+    "notarytool",
+    "history",
+    "--keychain-profile",
+    profile,
+    ...(keychain ? ["--keychain", keychain] : []),
+  ];
+}
+
+export function resolveNotaryKeychain(
+  probe: (args: ReadonlyArray<string>) => {
+    readonly status: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  },
+  options: {
+    readonly profile?: string;
+    readonly keychain?: string;
+    readonly retryWaitsMs?: ReadonlyArray<number>;
+    readonly sleep?: (waitMs: number) => void;
+    readonly log?: (message: string) => void;
+  } = {},
+): string | undefined {
+  const profile = options.profile ?? NOTARY_PROFILE;
+  const keychain = options.keychain ?? NOTARY_KEYCHAIN;
+  const retryWaitsMs = options.retryWaitsMs ?? NOTARY_RETRY_WAITS_MS;
+  const sleep =
+    options.sleep ??
+    ((waitMs: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs));
+  const log = options.log ?? ((message: string) => console.log(message));
+
+  const primaryArgs = notaryHistoryArgs(profile, keychain);
+  const fallbackArgs = notaryHistoryArgs(profile);
+  let lastArgs = primaryArgs;
   let output = "";
-  for (let attempt = 0; attempt <= NOTARY_RETRY_WAITS_MS.length; attempt++) {
+
+  for (let attempt = 0; attempt <= retryWaitsMs.length; attempt++) {
     if (attempt > 0) {
-      const waitMs = NOTARY_RETRY_WAITS_MS[attempt - 1] ?? 0;
-      console.log(`notarytool check failed; retrying in ${waitMs / 60_000} min.`);
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+      const waitMs = retryWaitsMs[attempt - 1] ?? 0;
+      log(`notarytool check failed; retrying in ${waitMs / 60_000} min.`);
+      sleep(waitMs);
     }
-    const result = run("xcrun", args, { cwd: repo, timeoutMs: 2 * 60_000 });
-    if (result.status === 0) return;
-    output = `${result.stderr}\n${result.stdout}`.trim().split("\n").slice(-10).join("\n");
+    const primary = probe(primaryArgs);
+    if (primary.status === 0) return keychain;
+    lastArgs = primaryArgs;
+    output = `${primary.stderr}\n${primary.stdout}`.trim().split("\n").slice(-10).join("\n");
+
+    // Fall back to the default Data Protection keychain if the profile is not yet in login.keychain-db.
+    if (output.includes("No Keychain password item found")) {
+      const fallback = probe(fallbackArgs);
+      if (fallback.status === 0) return undefined;
+      lastArgs = fallbackArgs;
+      output = `${fallback.stderr}\n${fallback.stdout}`.trim().split("\n").slice(-10).join("\n");
+    }
   }
   throw new Stop(
-    `xcrun ${args.join(" ")} failed ${NOTARY_RETRY_WAITS_MS.length + 1} times. Its last output:\n${output || "(none)"}\nIf the profile is missing, store it once with: xcrun notarytool store-credentials ${NOTARY_PROFILE} --key <AuthKey .p8 path> --key-id <Key ID> --issuer <Issuer ID>`,
+    `xcrun ${lastArgs.join(" ")} failed ${retryWaitsMs.length + 1} times. Its last output:\n${output || "(none)"}\nIf the profile is missing, store it once in the login keychain with: xcrun notarytool store-credentials ${profile} --keychain ${keychain} --key <AuthKey .p8 path> --key-id <Key ID> --issuer <Issuer ID>`,
   );
+}
+
+function checkNotaryProfile(repo: string): string | undefined {
+  return resolveNotaryKeychain((args) => run("xcrun", args, { cwd: repo, timeoutMs: 2 * 60_000 }));
 }
 
 function utcDate(now: Date): string {
@@ -157,7 +214,7 @@ function main(argv: ReadonlyArray<string>): number {
     console.log(`Committed and pushed a regenerated ${GENERATED_FILE}.`);
   }
   const sha = git("rev-parse", "HEAD");
-  checkNotaryProfile(repo);
+  const notaryKeychain = checkNotaryProfile(repo);
 
   // 2. The version: upstream's resolver, with a run number that sorts after today's releases.
   const tags = ghRead(
@@ -198,6 +255,7 @@ function main(argv: ReadonlyArray<string>): number {
     PATH: `${bin}${NodePath.delimiter}${process.env.PATH ?? ""}`,
     GITHUB_REPOSITORY: REPO,
     APPLE_KEYCHAIN_PROFILE: NOTARY_PROFILE,
+    ...(notaryKeychain ? { APPLE_KEYCHAIN: notaryKeychain } : {}),
   };
   for (const name of [
     "CSC_LINK",
