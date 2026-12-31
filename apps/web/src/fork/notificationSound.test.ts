@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
   update: vi.fn(async (_patch: Record<string, unknown>): Promise<void> => undefined),
   unlock: vi.fn(),
   audio: undefined as AudioContext | undefined,
-  load: vi.fn(async (_context: AudioContext, _url: string) => ({ duration: 0.6 }) as AudioBuffer),
+  load: vi.fn(async (_url: string) => ({ duration: 0.6 }) as AudioBuffer),
 }));
 vi.mock("../hooks/useSettings", () => ({
   getClientSettings: () => state.settings,

@@ -149,5 +149,7 @@ export async function playNotificationSound(
 
 /** Fork (13Z-912): the volume preview plays on the alerts' own context, from their decoded sounds. */
 export function forkNotificationAudio() {
+  // Desktop defers AudioContext in unlockNotificationAudio until the first alert or preview.
+  if (typeof AudioContext !== "undefined") audioContext ??= new AudioContext();
   return { context: audioContext, load: loadNotificationBuffer };
 }

@@ -114,7 +114,7 @@ async function previewNotificationSound(): Promise<void> {
   previewRequest += 1;
   const request = previewRequest;
   try {
-    const [buffer] = await Promise.all([load(context, completionUrl), context.resume()]);
+    const [buffer] = await Promise.all([load(completionUrl), context.resume()]);
     if (request !== previewRequest || context.state !== "running") return;
     previewSource?.stop();
     previewSource = context.createBufferSource();
