@@ -72,6 +72,26 @@ it.layer(NodeServices.layer)("fork desktop identity", (it) => {
         resolveDesktopBuildIconAssets(version).macIconPng,
         FORK_BRAND_ASSET_PATHS.macIconPng,
       );
+      const config = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        version,
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      const mac = config.mac as {
+        extraResources?: ReadonlyArray<{ from: string; to: string }>;
+        extendInfo?: { CFBundleIconName?: string };
+      };
+      assert.deepEqual(mac.extraResources, [
+        {
+          from: NodePath.join(repoRoot, FORK_BRAND_ASSET_PATHS.macIconAssetCatalog),
+          to: "Assets.car",
+        },
+      ]);
+      assert.equal(mac.extendInfo?.CFBundleIconName, "app-icon");
 
       const target = yield* fs.makeTempDirectoryScoped({ prefix: "fork-web-icons-" });
       yield* applyWebBrandAssets(resolveDesktopWebAssetBrand(version), target);
@@ -105,6 +125,7 @@ it("commits every fork icon at its size", async () => {
   for (const path of [
     FORK_BRAND_ASSET_PATHS.iconSvg,
     FORK_BRAND_ASSET_PATHS.dmgBackgroundSvg,
+    FORK_BRAND_ASSET_PATHS.macIconAssetCatalog,
     FORK_BRAND_ASSET_PATHS.webFaviconIco,
   ]) {
     assert.isTrue((await NodeFSP.stat(NodePath.join(repoRoot, path))).size > 0, path);

@@ -10,8 +10,10 @@ import {
  */
 export const FORK_BRAND_ASSET_PATHS = {
   iconSvg: "assets/fork/icon.svg",
+  iconComposerProject: "assets/fork/app-icon.icon",
   dmgBackgroundSvg: "assets/fork/dmg-background.svg",
   macIconPng: "assets/fork/t13z-macos-1024.png",
+  macIconAssetCatalog: "assets/fork/Assets.car",
   webFaviconIco: "assets/fork/t13z-web-favicon.ico",
   webFavicon16Png: "assets/fork/t13z-web-favicon-16x16.png",
   webFavicon32Png: "assets/fork/t13z-web-favicon-32x32.png",

@@ -3076,9 +3076,16 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
       icon: "icon.icns",
-      // Fork: assets/fork has no Assets.car yet; omitting upstream's prevents shipping its icon.
+      // Without an asset catalog, macOS 26 and newer draw some sizes of our .icns on a grey tile.
+      extraResources: [
+        {
+          from: path.join(repoRoot, FORK_BRAND_ASSET_PATHS.macIconAssetCatalog),
+          to: "Assets.car",
+        },
+      ],
       category: "public.app-category.developer-tools",
       extendInfo: {
+        CFBundleIconName: "app-icon",
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:

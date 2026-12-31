@@ -4,7 +4,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 
 - `packages/shared/package.json`: Subpath exports for `./fork/identity`, `./fork/policy`, `./fork/features`, `./fork/testing`, `./fork/providerTelemetry`, `./fork/agentText`, `./fork/palette`, `./fork/colorFile`, `./fork/usageLimitLedger`, `./fork/usageLimitsByAccount` and `./fork/usageLimitsByAccountCopy` (13Z-860, 13Z-872, 13Z-874, 13Z-878, 13Z-891)
 - `apps/web/src/index.css`: Imports `./fork/fork.css` (13Z-860)
-- `scripts/build-desktop-artifact.ts`: Bundle id, product name, link schemes and package name from identity; file names, macOS icon and DMG background from the fork; omits upstream's macOS `Assets.car` / `CFBundleIconName` because `assets/fork` has no asset catalog; signed macOS builds skip passkey setup behind `forkPolicy.cloudSignIn` (13Z-861, 13Z-862, 13Z-866, nightly merge 20261230.7019)
+- `scripts/build-desktop-artifact.ts`: Bundle id, product name, link schemes and package name from identity; file names, macOS icon, macOS `Assets.car` and DMG background from the fork; signed macOS builds skip passkey setup behind `forkPolicy.cloudSignIn` (13Z-861, 13Z-862, 13Z-866)
 - `apps/desktop/scripts/electron-launcher.mjs`: Dev launcher bundle id, link scheme and app name from identity; non-dev launcher icon from `assets/fork` (13Z-861, 13Z-862)
 - `apps/desktop/src/app/DesktopEnvironment.ts`: Display name and app user model id from identity (13Z-861)
 - `apps/desktop/src/app/DesktopUserData.ts`: Profile folder names from identity; legacy profile adoption behind `forkPolicy.importLegacyProfiles` (13Z-861)
