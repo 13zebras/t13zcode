@@ -332,6 +332,7 @@ Every upstream file the fork edits, deletes or renames, one line each: the hook 
 - `apps/server/src/storageCleanup.test.ts`: Covers worktrees shared by one root thread's subagents
 - `apps/server/tsconfig.json`: Type-checks `scripts/fork/removeWorktrees*.ts`, which import server code (13Z-890)
 - `scripts/tsconfig.json`: Leaves `fork/removeWorktrees*.ts` to the server project: a composite project cannot check files outside it (13Z-890)
+- `scripts/check-changed.ts`: When `FORK_SKIP_HIDDEN_TESTS=1` is set (used by `scripts/fork/merge-upstream.ts check-changed`), filters hidden-feature/provider/host tests via `scripts/fork/hiddenTests.ts` (`forkPolicy`, `forkProviderDrivers`, `forkSourceControlHosts`) and includes the flag in the cache key (2026-12-31)
 - `apps/server/src/serverRuntimeStartup.ts`: The automatic pull loop asks `mayRunAutomaticPull` (`fork/automaticPull.ts`), which needs a client lease while `forkPolicy.automaticPullWithoutWindow` is off (13Z-892)
 - `apps/server/src/scheduledTasks/ScheduledTaskService.ts`: The due-task loop asks `skipsMissedScheduledRun` (`fork/scheduledTasks.ts`); while `forkPolicy.skipMissedScheduledRuns` is off the task runs once at its original slot, and otherwise upstream's `currentFixedTimeSlot` picks the slot (Local nightly build)
 - `apps/server/src/scheduledTasks/ScheduledTaskService.schedule.test.ts`: Upstream feature tests run with every fork switch on (`withUpstreamPolicy`) (Local nightly build)

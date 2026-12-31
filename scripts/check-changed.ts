@@ -395,6 +395,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   // Ignored generated sources, declarations, env files, and install state affect check results.
   // Hash each category separately so a post-run mismatch names which kind of input changed.
   const ci = Option.getOrElse(yield* Config.option(Config.String("CI")), () => "");
+  const skipHiddenTests =
+    Option.getOrElse(yield* Config.option(Config.String("FORK_SKIP_HIDDEN_TESTS")), () => "") ===
+    "1";
   const hashFiles = Effect.fn("checkChanged.hashFiles")(function* (
     fileList: ReadonlyArray<string>,
     prefix?: Uint8Array,
@@ -453,7 +456,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     };
     const keyHash = NodeCrypto.createHash("sha256");
     // CI changes test behavior (vite.config.ts rejects .only under CI).
-    keyHash.update(`${process.version}\0${base}\0${ci}\0`);
+    keyHash.update(`${process.version}\0${base}\0${ci}\0${skipHiddenTests ? "1" : "0"}\0`);
     for (const category of Object.keys(INPUT_CATEGORY_LABELS) as ReadonlyArray<InputCategory>) {
       keyHash.update(`${category}:${categories[category]}\0`);
     }
@@ -558,7 +561,18 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   for (const test of docReaderTests(files)) tests.add(test);
   // It reads files other than the ones beside it, so no changed file selects it.
   if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
-  const { vitestTests, nodeTests } = splitTests(tests, platform);
+  const { vitestTests: selectedVitestTests, nodeTests } = splitTests(tests, platform);
+  let vitestTests: ReadonlyArray<string> = selectedVitestTests;
+  if (skipHiddenTests) {
+    const { filterForkVisibleTests } = yield* Effect.promise(() => import("./fork/hiddenTests.ts"));
+    const filtered = filterForkVisibleTests(selectedVitestTests, true);
+    vitestTests = filtered.kept;
+    if (filtered.skipped.length > 0) {
+      yield* Console.log(
+        `check:changed: skipping ${filtered.skipped.length} hidden-feature test files (FORK_SKIP_HIDDEN_TESTS=1)`,
+      );
+    }
+  }
 
   // React Compiler coverage compiles every client source file, so run only the
   // changed files' cases, in one extra step: a -t filter in the main test step

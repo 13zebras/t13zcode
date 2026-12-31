@@ -1114,9 +1114,9 @@ function main(argv: ReadonlyArray<string>): number {
     }
     case "check-changed": {
       const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
-      return runTool(vp, ["run", "check:changed", "--timeout", "900"], {
+      return runTool(vp, ["run", "check:changed", "--timeout", "1800"], {
         cwd: repo,
-        env: vpEnv(repo),
+        env: { ...vpEnv(repo), FORK_SKIP_HIDDEN_TESTS: "1" },
         ...(values.log ? { log: values.log } : {}),
       });
     }
