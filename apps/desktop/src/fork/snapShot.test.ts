@@ -68,6 +68,8 @@ const layer = MacPermissions.layer.pipe(
           displayName: "t13z Code",
           stateDir: "/state",
           appRoot: "/repo",
+          rootDir: "/repo",
+          processArch: "arm64",
           linuxDesktopEntryName: "t13zcode.desktop",
           linuxApplicationsDir: "/test-data/applications",
         } as DesktopEnvironment.DesktopEnvironment["Service"]),

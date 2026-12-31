@@ -257,8 +257,8 @@ const repliesAndBoxesExpectations: Record<string, ReadonlyArray<string>> = {
     '<div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">',
     'data-user-message-attribution={folded ? "agent" : undefined}',
     'data-user-message-bubble=""',
-    '"min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground"',
-    ': !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message"',
+    '"min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground [--code-block-backdrop:var(--message-surface)]"',
+    '"bg-message [--code-block-backdrop:var(--message-surface)]"',
     // FoldedMessageHeader: a button whose first child is the icon and second the label.
     '<Icon className="size-4 shrink-0 stroke-2 text-muted-foreground" />',
   ],
