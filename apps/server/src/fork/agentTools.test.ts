@@ -38,6 +38,7 @@ const REMOVED = [
   "t3_environment_unlink",
   "t3_thread_handoff",
   "t3_thread_import",
+  "t3_thread_delegation_claims",
   "t3_workflow",
   "t3_feedback",
 ];

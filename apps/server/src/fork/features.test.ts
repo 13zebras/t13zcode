@@ -15,6 +15,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import { vi } from "vite-plus/test";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as EnvironmentKeys from "../cloud/environmentKeys.ts";
 import * as NpmRelease from "../cloud/npmRelease.ts";
 import { CLOUD_CLI_DESIRED_LINK_SECRET } from "../cloud/CliState.ts";
@@ -72,11 +73,14 @@ it.effect("turns the capabilities of switched-off features off", () =>
     const { capabilities } = yield* environment.getDescriptor;
 
     assert.equal(capabilities.connectSessionRenewal === true, forkPolicy.cloudSignIn);
+    assert.equal(capabilities.phoneAlertHold === true, forkPolicy.cloudSignIn);
     assert.equal(capabilities.previewTunnelSetting === true, forkPolicy.previewTunnel);
     assert.equal(capabilities.npmReleaseLookup === true, forkPolicy.updateTrackSwitch);
     assert.equal(capabilities.peerLinks === true, forkPolicy.remoteEnvironments);
     assert.equal(capabilities.linkClientPairing === true, forkPolicy.remoteEnvironments);
     assert.equal(capabilities.threadImport === true, forkPolicy.remoteEnvironments);
+    assert.equal(capabilities.scratchHandoffGzip === true, forkPolicy.remoteEnvironments);
+    assert.equal(capabilities.delegationClaims === true, forkPolicy.remoteEnvironments);
     assert.equal(capabilities.mcpApprovalCodes === true, forkPolicy.mcpForOtherApps);
     assert.equal(capabilities.mcpHostedApproval === true, forkPolicy.mcpForOtherApps);
     assert.equal(capabilities.agentActivityPublishing === true, !forkKeepsConnectOff);
@@ -149,6 +153,14 @@ it.effect.skipIf(!forkKeepsConnectOff)(
           ProjectService.ProjectService,
           untouched<ProjectService.ProjectService["Service"]>("projects"),
         ),
+        Effect.provideService(BackgroundPolicy.BackgroundPolicy, {
+          ...untouched<BackgroundPolicy.BackgroundPolicy["Service"]>("background"),
+          snapshot: Effect.die("background.snapshot must not run"),
+        }),
+        Effect.provideService(ServerSettings.ServerSettingsService, {
+          ...untouched<ServerSettings.ServerSettingsService["Service"]>("settings"),
+          getSettings: Effect.die("settings.getSettings must not run"),
+        }),
         Effect.provideService(ServerEnvironment.ServerEnvironment, {
           getEnvironmentId: Effect.succeed(EnvironmentId.make("fork-relay-environment")),
           getDescriptor: Effect.die("the descriptor must not be read"),

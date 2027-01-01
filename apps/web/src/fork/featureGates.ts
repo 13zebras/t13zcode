@@ -18,6 +18,7 @@ export const HIDDEN_SETTINGS: ReadonlyArray<
       "connect-device-approval",
       "hold-webhooks-while-offline",
       "publish-agent-activity",
+      "phone-alert-hold",
       "host-request-notifications",
     ],
   ],

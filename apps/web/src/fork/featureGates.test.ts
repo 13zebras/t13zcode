@@ -34,6 +34,7 @@ describe("fork feature gates", () => {
     expect(forkShowsSetting("mcp-url")).toBe(forkPolicy.mcpForOtherApps);
     expect(forkShowsSetting("agent-feedback")).toBe(forkPolicy.productAnalytics);
     expect(forkShowsSetting("telemetry")).toBe(forkPolicy.productAnalytics);
+    expect(forkShowsSetting("phone-alert-hold")).toBe(forkPolicy.cloudSignIn);
     expect(forkShowsSetting("host-request-notifications")).toBe(forkPolicy.cloudSignIn);
     expect(forkShowsSetting("theme")).toBe(true);
     expect(forkShowsSetting(undefined)).toBe(true);
