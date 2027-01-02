@@ -2334,7 +2334,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // section only, and captains list above the groups in Active.
     const sorts =
       groupSection === undefined
-        ? projectFolders === null && sectionByThreadKeyRef.current.get(dragKey) !== "working"
+        ? // Read the boolean setting, not projectFolders, or boring mode rebuilds DndContext every render.
+          !boringSidebarEnabled && sectionByThreadKeyRef.current.get(dragKey) !== "working"
         : groupSection === "pinned" ||
           (groupSection === "active" && dragged.some((thread) => thread.captain));
     const restingRow = (key: string) => {

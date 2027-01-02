@@ -6,6 +6,7 @@ import { cdp, page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import * as primaryAuth from "~/environments/primary/auth";
+import { __setClientSettingsForTests, getClientSettings } from "~/hooks/useSettings";
 import { useSearchQueryHistoryStore } from "~/searchQueryHistoryStore";
 import {
   ENVIRONMENT_ID,
@@ -48,7 +49,18 @@ async function openSearchApp(
       .mockResolvedValue({ status: "authenticated" }),
   );
   await page.viewport(1400, 900);
-  const screen = stack.use(await openApp(`/${ENVIRONMENT_ID}/${second.id}`));
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  // Upstream's test expects upstream's card rows, not the fork's boring sidebar folders.
+  const screen = stack.use(
+    await openApp(`/${ENVIRONMENT_ID}/${second.id}`, () => {
+      __setClientSettingsForTests({
+        ...getClientSettings(),
+        boringSidebarEnabled: false,
+        boringSidebarMultilineRows: false,
+      });
+    }),
+  );
   await vi.waitFor(() => {
     expect(screen.router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`);
   });
