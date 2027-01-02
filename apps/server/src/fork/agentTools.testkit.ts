@@ -1,5 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { IsoDateTime } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { McpProviderSessions } from "@t3tools/provider-core/server/McpProviderSessions";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 // oxlint-disable-next-line t3code/no-raw-mcp-registration -- reads the tools McpHttpServer registered and registers none.
@@ -33,6 +35,7 @@ import {
   CLAUDE_PROVIDER,
   makeClaudeQueryOptions,
 } from "../orchestration-v2/Adapters/ClaudeAdapter.ts";
+import { captainBrief } from "../orchestration-v2/captain.ts";
 import { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";
 import { PullRequestSyncReactor } from "../orchestration-v2/PullRequestSyncReactor.ts";
 import { ProviderAdapterRegistryV2 } from "../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -171,6 +174,13 @@ export const injectedInstructions = () => [
     },
   }),
   claudeSystemAppend(),
+  captainBrief(
+    { captain: { promotedAt: IsoDateTime.make("2026-01-01T00:00:00.000Z") }, captainEndedAt: null },
+    [],
+    null,
+    DateTime.makeUnsafe("2026-01-02T00:00:00.000Z"),
+    null,
+  ),
   ...Object.values(buildCodexAdditionalContext({ model: "gpt-6.1-sol" })).map(
     (entry) => entry.value,
   ),

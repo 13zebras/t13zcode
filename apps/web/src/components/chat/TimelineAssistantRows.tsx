@@ -223,6 +223,7 @@ export function SentMessageTimelineRow({
           }}
           showCopyButton
           copyStreaming={false}
+          alwaysVisible
         />
       ) : null}
     </div>

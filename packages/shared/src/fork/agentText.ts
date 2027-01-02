@@ -22,6 +22,10 @@ export const FORK_AGENT_TEXT_CUTS: ReadonlyArray<
     "remoteEnvironments",
     '\n- Unlinked ("delegate this to my vps"): `t3_environment_link` with a `hint` from the user\'s words, never a pairing code in chat.',
   ],
+  [
+    "remoteEnvironments",
+    " For another machine, pass `target.environmentId` from `t3_environment_links` (with `target.projectId` from `t3_project_list` using that `environmentId`), or link a missing one with `t3_environment_link`.",
+  ],
   ["remoteEnvironments", ", environment links"],
   ["devices", "`device_*`, "],
   ["devices", " device_*,"],

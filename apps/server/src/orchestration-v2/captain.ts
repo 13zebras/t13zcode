@@ -16,6 +16,7 @@ import {
   awaitsCaptainReply,
   isListedThreadLineage,
 } from "@t3tools/contracts/orchestrationV2";
+import { forkAgentText } from "@t3tools/shared/fork/agentText";
 import {
   CAPTAIN_ROLE_ITEM_PREFIX,
   MESSAGE_USER_TOOL_NAME,
@@ -322,7 +323,7 @@ export function captainBrief(
       !heard.some(({ sameConversation }) => sameConversation));
   return told
     ? ""
-    : `[T3 Code: ${thread.captain ? custom?.text || PROMOTED_PROMPT : DEMOTED_PROMPT}]`;
+    : `[T3 Code: ${thread.captain ? custom?.text || forkAgentText(PROMOTED_PROMPT) : DEMOTED_PROMPT}]`;
 }
 
 const captainNotification = (

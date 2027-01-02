@@ -210,6 +210,13 @@
     min-height: calc(var(--fork-size, 1rem) * 2.5);
   }
 
+  /* Captain status line under the title in folder and card rows, h-4 with text-xs leading-4. */
+  & :is([data-testid="sidebar-row-folder"] > .h-4, [data-testid="sidebar-row-card"] > div > .h-4) {
+    height: auto;
+    min-height: max(var(--spacing) * 4, var(--fork-size, 1rem));
+    line-height: max(var(--spacing) * 4, var(--fork-size, 1rem));
+  }
+
   /* Size hints for rows not drawn yet (content-visibility), kept equal to the heights above so
      revealing the open thread still lands on it. The one-line and two-line rows carry hint
      classes; each has its own rule, floored at its upstream value. A card's hint is an inline
@@ -230,6 +237,17 @@
         var(--spacing) * 3.5 +
           max(var(--spacing) * 6, var(--spacing) + var(--fork-size, 1rem) * 1.25) +
           max(var(--spacing) * 4, var(--fork-size, 1rem))
+      );
+  }
+
+  /* Two-line rows with a captain status line: py-1.5 twice and mt-0.5 twice (4 units),
+     the first line, then two text-xs lines (captain status and details). */
+  & [data-thread-item][class*="contain-intrinsic-size:auto_--spacing(18)"] {
+    contain-intrinsic-size: auto
+      calc(
+        var(--spacing) * 4 +
+          max(var(--spacing) * 6, var(--spacing) + var(--fork-size, 1rem) * 1.25) +
+          max(var(--spacing) * 4, var(--fork-size, 1rem)) * 2
       );
   }
 }

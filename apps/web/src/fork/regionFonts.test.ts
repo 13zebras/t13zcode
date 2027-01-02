@@ -23,8 +23,10 @@ const expectations: Record<string, ReadonlyArray<string>> = {
     "h-(--sidebar-card-height)",
     '"h-10 items-start" : "h-5 items-center"',
     "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0",
+    "mt-0.5 h-4 truncate text-sidebar-foreground/75 text-xs leading-4",
     "[contain-intrinsic-size:auto_--spacing(9)]",
     "[contain-intrinsic-size:auto_--spacing(13.5)]",
+    "[contain-intrinsic-size:auto_--spacing(18)]",
   ],
   "components/sidebar/SidebarDraftBlock.tsx": [
     'data-testid="sidebar-draft-row"',
