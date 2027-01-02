@@ -434,8 +434,14 @@ describe("DesktopLinuxUrlHandler", () => {
       assert.deepEqual(nonLinux.files, []);
       assert.equal(
         unpackaged.files[0]?.path,
-        "/home/alice/.local/share/applications/com.t3tools.T3Code.Development.desktop",
+        `/home/alice/.local/share/applications/com.t3tools.T3Code.Development.desktop.${process.pid}.tmp`,
       );
+      assert.deepEqual(unpackaged.renames, [
+        {
+          from: unpackaged.files[0]?.path,
+          to: "/home/alice/.local/share/applications/com.t3tools.T3Code.Development.desktop",
+        },
+      ]);
       assert.deepEqual(unpackaged.commands, []);
     });
   });
