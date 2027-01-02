@@ -180,6 +180,7 @@ describe("fork product areas", () => {
       WS_METHODS.threadHandoffStart,
       WS_METHODS.threadHandoffCancel,
       WS_METHODS.threadHandoffAdopt,
+      WS_METHODS.captainsMoveLinkedThread,
     ])
       expect(forkRefusedRpcMethod(method) !== undefined, method).toBe(
         !forkPolicy.remoteEnvironments,
@@ -203,7 +204,7 @@ describe("fork product areas", () => {
     const expected =
       (forkPolicy.issues ? 0 : 16) +
       (forkPolicy.pullRequestPages ? 0 : PULL_REQUEST_PAGE_METHODS.length) +
-      (forkPolicy.remoteEnvironments ? 0 : 4) +
+      (forkPolicy.remoteEnvironments ? 0 : 5) +
       (forkPolicy.mobileApp ? 0 : 3) +
       (forkPolicy.productAnalytics ? 0 : 2) +
       (forkPolicy.workflows ? 0 : 10) +

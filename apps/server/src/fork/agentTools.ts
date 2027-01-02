@@ -36,6 +36,7 @@ const SWITCHED_AGENT_TOOLS: ReadonlyArray<
       "t3_thread_handoff",
       "t3_thread_import",
       "t3_thread_delegation_claims",
+      "t3_thread_captain_claim",
     ],
   ],
   ["workflows", ["t3_workflow"]],

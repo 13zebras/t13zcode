@@ -112,6 +112,7 @@ const REFUSED_RPC_METHODS: ReadonlyArray<readonly [boolean, string, ReadonlyArra
     "Moving threads to other machines is",
     ["threadHandoff.options", "threadHandoff.start", "threadHandoff.cancel", "threadHandoff.adopt"],
   ],
+  [forkPolicy.remoteEnvironments, "Linked environments are", ["captains.moveLinkedThread"]],
   [
     forkPolicy.mobileApp,
     "Home Screen widgets are",

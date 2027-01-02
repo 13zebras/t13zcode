@@ -44,6 +44,7 @@ import { ThreadSearch } from "../orchestration-v2/ThreadSearch.ts";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as HandoffImport from "../peer/handoff/HandoffImport.ts";
 import * as ThreadHandoff from "../peer/handoff/ThreadHandoff.ts";
+import * as CaptainClaims from "../peer/CaptainClaims.ts";
 import { PeerForwarding } from "../peer/PeerForwarding.ts";
 import { PeerLinkRequests } from "../peer/PeerLinkRequests.ts";
 import { PeerLinks } from "../peer/PeerLinks.ts";
@@ -125,6 +126,7 @@ const toolHandlerServices = Layer.mergeAll(
   ThreadViewers.layer,
   Layer.mock(ThreadHandoff.ThreadHandoff)({}),
   Layer.mock(HandoffImport.HandoffImport)({}),
+  Layer.mock(CaptainClaims.CaptainClaims)({}),
 ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 /** Every tool the T3 MCP server registers for agent sessions, `tool_search` included. */
