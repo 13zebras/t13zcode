@@ -467,7 +467,7 @@ function QuestionBoxAnswerHistory({
               </p>
             ) : null}
             {entry.attachments.length > 0 ? (
-              <div className="ms-2.5 flex flex-wrap gap-2 pt-0.5">
+              <div className="ms-2.5 flex flex-wrap gap-2 pt-0.5" data-thread-find-ignore>
                 {entry.attachments.map((attachment) => {
                   const url = urls[attachments.indexOf(attachment)];
                   return (

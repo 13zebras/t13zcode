@@ -340,6 +340,7 @@ export const make = Effect.gen(function* () {
       scratchHandoffGzip: forkPolicy.remoteEnvironments,
       runScopedThreadWait: true,
       delegationClaims: forkPolicy.remoteEnvironments,
+      captainClaims: forkPolicy.remoteEnvironments,
       mcpApprovalCodes: forkPolicy.mcpForOtherApps,
       peerLinkPairingCodes: forkPolicy.remoteEnvironments,
       mcpHostedApproval: forkPolicy.mcpForOtherApps,
