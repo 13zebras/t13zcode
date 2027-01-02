@@ -965,13 +965,10 @@ function realTmpDir(env: NodeJS.ProcessEnv = process.env): string {
   }
 }
 
-function vpEnv(repo: string, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  const bin = NodePath.join(repo, "node_modules", ".bin");
-  const currentPath = env.PATH ?? "";
+function vpEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   return {
     ...env,
     TMPDIR: realTmpDir(env),
-    PATH: currentPath ? `${bin}${NodePath.delimiter}${currentPath}` : bin,
   };
 }
 
@@ -1113,10 +1110,9 @@ function main(argv: ReadonlyArray<string>): number {
       return result.status === "landed" ? EXIT.ok : EXIT.stop;
     }
     case "check-changed": {
-      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
-      return runTool(vp, ["run", "check:changed", "--timeout", "1800"], {
+      return runTool("vp", ["run", "check:changed", "--timeout", "1800"], {
         cwd: repo,
-        env: { ...vpEnv(repo), FORK_SKIP_HIDDEN_TESTS: "1" },
+        env: { ...vpEnv(), FORK_SKIP_HIDDEN_TESTS: "1" },
         ...(values.log ? { log: values.log } : {}),
       });
     }
@@ -1124,29 +1120,26 @@ function main(argv: ReadonlyArray<string>): number {
       const files = positionals.slice(1);
       if (files.length === 0)
         throw new Error("browser-tests needs one or more test file paths relative to apps/web");
-      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
-      return runTool(vp, ["test", "run", ...files], {
+      return runTool("vp", ["test", "run", ...files], {
         cwd: NodePath.join(repo, "apps", "web"),
-        env: vpEnv(repo),
+        env: vpEnv(),
         ...(values.log ? { log: values.log } : {}),
       });
     }
     case "test-file": {
       const files = positionals.slice(1);
       if (files.length === 0) throw new Error("test-file needs one or more test file paths");
-      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
-      return runTool(vp, ["test", "run", ...files], {
+      return runTool("vp", ["test", "run", ...files], {
         cwd: resolvePackageDir(repo, values.pkg ?? "."),
-        env: vpEnv(repo),
+        env: vpEnv(),
         ...(values.log ? { log: values.log } : {}),
       });
     }
     case "vp-check": {
       const paths = positionals.slice(1);
-      const vp = NodePath.join(repo, "node_modules", ".bin", "vp");
-      return runTool(vp, ["run", "check", ...paths], {
+      return runTool("vp", ["run", "check", ...paths], {
         cwd: repo,
-        env: vpEnv(repo),
+        env: vpEnv(),
         ...(values.log ? { log: values.log } : {}),
       });
     }
@@ -1154,14 +1147,14 @@ function main(argv: ReadonlyArray<string>): number {
       const playwright = NodePath.join(repo, "apps", "web", "node_modules", ".bin", "playwright");
       return runTool(playwright, ["install", "chromium"], {
         cwd: NodePath.join(repo, "apps", "web"),
-        env: vpEnv(repo),
+        env: vpEnv(),
         ...(values.log ? { log: values.log } : {}),
       });
     }
     case "commit": {
       const messageFile = values["message-file"];
       if (!messageFile) throw new Error("commit needs --message-file");
-      const env = { ...vpEnv(repo), NODE_ENV: "production" };
+      const env = { ...vpEnv(), NODE_ENV: "production" };
       const files = positionals.slice(1);
       if (files.length > 0) {
         const staged = runTool("git", ["-C", repo, "add", "--", ...files], { cwd: repo, env });

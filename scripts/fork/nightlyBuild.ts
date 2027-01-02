@@ -193,8 +193,7 @@ function main(argv: ReadonlyArray<string>): number {
       `HEAD (${head}) must equal main (${main}) and origin/main (${remoteMain}). Push main first.`,
     );
   }
-  const bin = NodePath.join(repo, "node_modules", ".bin");
-  if (!NodeFS.existsSync(NodePath.join(bin, "vp"))) {
+  if (!NodeFS.existsSync(NodePath.join(repo, "node_modules"))) {
     throw new Stop(`${repo} has no node_modules. Run vp i there first.`);
   }
   // The desktop build rewrites this tracked file; upstream sometimes leaves it stale. Commit the
@@ -251,8 +250,6 @@ function main(argv: ReadonlyArray<string>): number {
   NodeFS.rmSync(release, { recursive: true, force: true });
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    // build-desktop-artifact.ts starts `vp` by name; outside `vp run` it is not on PATH.
-    PATH: `${bin}${NodePath.delimiter}${process.env.PATH ?? ""}`,
     GITHUB_REPOSITORY: REPO,
     APPLE_KEYCHAIN_PROFILE: NOTARY_PROFILE,
     ...(notaryKeychain ? { APPLE_KEYCHAIN: notaryKeychain } : {}),

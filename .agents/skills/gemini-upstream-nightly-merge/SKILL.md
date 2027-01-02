@@ -23,13 +23,13 @@ The owner's second rule: **hidden code gets no testing time.** Hidden code is a 
 - Write each command exactly in the clean single-command form shown below — **no `cd &&`, no `$(...)`, no `$VAR`, no pipes, no redirects, and no `ENV=val` prefixes**. Antigravity's `permissions.allow` matches commands by prefix, and shell chaining or substitutions disable prefix matching and trigger manual approval prompts. Delete a branch with plain `git branch -d <branch>`, alone in its command and without `-C`.
 - **Antigravity sandbox differences:** Antigravity's `run_command` tool has no `allowed_domains` parameter, and its standard sandbox blocks network access, loopback TCP (`127.0.0.1`), `~/Library/Preferences/astro`, and writes under `.git/` unless explicitly allowed. Run these **outside the sandbox** (`BypassSandbox: true`):
   - Step 1: `node scripts/fork/merge-upstream.ts preflight --json`
-  - Step 2: `git -C /Users/tom/coding/t13zcode switch -c <branch>`, `git -C /Users/tom/coding/t13zcode merge --no-ff --no-commit <commit>`, `./node_modules/.bin/vp i`, and `node scripts/fork/merge-upstream.ts commit --message-file <path> -- <files...>`
+  - Step 2: `git -C /Users/tom/coding/t13zcode switch -c <branch>`, `git -C /Users/tom/coding/t13zcode merge --no-ff --no-commit <commit>`, `vp i`, and `node scripts/fork/merge-upstream.ts commit --message-file <path> -- <files...>`
   - Step 3: `node scripts/fork/merge-upstream.ts check-changed --log <path>`, `node scripts/fork/merge-upstream.ts browser-tests --log <path> -- <files...>`, `node scripts/fork/merge-upstream.ts playwright-install`, `node scripts/fork/merge-upstream.ts test-file --pkg <pkg> -- <files...>`, `node scripts/fork/merge-upstream.ts vp-check -- <paths...>`, `git -C /Users/tom/coding/t13zcode switch …`, and `node scripts/fork/merge-upstream.ts commit …`
   - Step 4: `git -C /Users/tom/coding/t13zcode show --remerge-diff <merge commit>` if you inspect it yourself (the reviewer uses `git show --cc` as its sandbox fallback)
-  - Step 5: `git -C /Users/tom/coding/t13zcode switch main`, `node scripts/fork/merge-upstream.ts land …`, `./node_modules/.bin/vp i`, `git -C /Users/tom/coding/t13zcode push origin main`, `gh workflow disable`, `gh run list`, `gh run cancel`, `node /Users/tom/coding/t13zcode/scripts/fork/nightlyBuild.ts --repo /Users/tom/coding/t13zcode`, and `git branch -d <branch>`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
+  - Step 5: `git -C /Users/tom/coding/t13zcode switch main`, `node scripts/fork/merge-upstream.ts land …`, `vp i`, `git -C /Users/tom/coding/t13zcode push origin main`, `gh workflow disable`, `gh run list`, `gh run cancel`, `node /Users/tom/coding/t13zcode/scripts/fork/nightlyBuild.ts --repo /Users/tom/coding/t13zcode`, and `git branch -d <branch>`. `nightlyBuild.ts` needs the keychain, Apple's notary service and `gh`, which the sandbox blocks.
 - When another command this skill names fails because of the sandbox ("Operation not permitted", "unable to unlink", "Could not resolve host", `EPERM`), run the same command again outside the sandbox (`BypassSandbox: true`). Run nothing outside the sandbox that this skill does not name.
 - Save command output and commit message files you need to read later in your scratchpad directory (`<appDataDir>/brain/<conversation-id>/scratch/`), by absolute path, never in `/tmp/claude-*`: a command outside the sandbox sees a different `$TMPDIR`, so never pass a `$TMPDIR` path between a sandboxed and an unsandboxed command.
-- `vp` is not on `PATH`: it is `/Users/tom/coding/t13zcode/node_modules/.bin/vp`. `export` does not carry to the next command call, so each command below is one line that sets what it needs.
+- `vp` (global Vite+) and `node` are already on `PATH`: always run global `vp` (never `./node_modules/.bin/vp`), and never overwrite `PATH` with a hardcoded literal list. `export` does not carry to the next command call, so each command below is one line that sets what it needs.
 - While the doer or a reviewer is working, never switch the checkout's branch: they work in it too.
 
 ## 0. Where you run
@@ -53,7 +53,7 @@ node scripts/fork/merge-upstream.ts preflight --json
 
 - Exit 10: upstream has nothing new.
   - With `nightly` in the result, `main` already has a published nightly: the night ends with "nothing to do", and the final message is the short one below.
-  - Without `nightly`, `main` has commits no nightly holds: build it. Run `./node_modules/.bin/vp i` outside the sandbox, then step 5's build. A failed `vp i` or build ends the night "not built": quote the output's last lines. The final message leaves out the doer, the reviewer and the checks.
+  - Without `nightly`, `main` has commits no nightly holds: build it. Run `vp i` outside the sandbox, then step 5's build. A failed `vp i` or build ends the night "not built": quote the output's last lines. The final message leaves out the doer, the reviewer and the checks.
 - Exit 20: stop, using its `reason`.
 - Exit 0: note `main` (main's commit), `tag`, `commit`, `base` (the upstream commit `main` last merged), `behind` and `branch`.
 - Any other exit: the script itself failed. Stop, quoting its stderr.
@@ -90,7 +90,7 @@ Keep its `taskId`. Do not poll; read it with `task_status` when it wakes you (or
 - **`PHASE 1 DONE: NEED INSTALL`**: install in the main checkout, outside the sandbox. The merge may have changed the lockfile, and the doer's sandbox cannot install.
 
   ```sh
-  ./node_modules/.bin/vp i
+  vp i
   ```
 
   If the doer reported that `.git/index.lock` blocked `git add` in its sandbox (normal when `.git` is read-only inside the sandbox), write the commit message to `<scratchpad>/merge-commit-msg.txt` and commit outside the sandbox right after `vp i` using:
@@ -133,7 +133,7 @@ node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch 
 node scripts/fork/merge-upstream.ts browser-tests --log <scratchpad>/browser.txt -- <every path under "Browser tests to run">
 ```
 
-`merge-upstream.ts` sets real `TMPDIR` (needed so three UsageService tests pass on macOS) and prepends `node_modules/.bin` to `PATH` automatically, avoiding shell chains and redirects that break Antigravity's prefix allowlist. The report prints browser test paths relative to `apps/web`; skip the third line when the report lists none.
+`merge-upstream.ts` sets real `TMPDIR` (needed so three UsageService tests pass on macOS) and runs global `vp` from `PATH`, avoiding shell chains and redirects that break Antigravity's prefix allowlist. The report prints browser test paths relative to `apps/web`; skip the third line when the report lists none.
 
 Also verify outside the sandbox any non-hidden loopback-HTTP server test that the doer reported as blocked by `connect EPERM 127.0.0.1` in its sandbox (such as `apps/server/src/cli/pair.fork.test.ts`, `apps/server/src/mcp/McpHttpServer.fork.test.ts`, `apps/server/src/auth/http.test.ts`) if `check:changed` did not already run it, using `node scripts/fork/merge-upstream.ts test-file --pkg apps/server -- <files...>`.
 
@@ -223,7 +223,7 @@ node scripts/fork/merge-upstream.ts land --branch <branch> --tip <sha from PASS>
 
 `land` refuses unless the branch is still at the reviewed sha, contains the upstream commit, and carries `Upstream-Nightly: <tag>`. On exit 20, fix what its reason names and run `land` again: a branch that moved since the review needs the recheck and a review round (or, past round 3, the recheck alone), on the branch again; a missing trailer goes to the doer, as in step 2. If it refuses the same way twice, stop. Any other exit but 0 means the script itself failed: stop, quoting its stderr. Exit 0 means `main` was fast-forwarded. Run its `next` steps in order, outside the sandbox (`BypassSandbox: true`), in these forms:
 
-1. `vp i`, if listed: `./node_modules/.bin/vp i`. If it fails, run it once more. If it fails again, carry on and quote the error in the final message: the install from step 2 already matches the branch.
+1. `vp i`, if listed: `vp i`. If it fails, run it once more. If it fails again, carry on and quote the error in the final message: the install from step 2 already matches the branch.
 2. `git -C /Users/tom/coding/t13zcode push origin main`. If it fails, run it once more. If it fails again, run none after it, and say so plainly: local `main` is ahead of `origin`, and the next night's preflight pushes it before it does anything else.
 3. For each new workflow file in the report: `gh workflow disable <file name> --repo 13zebras/t13zcode`. Then `gh run list --workflow <file name> --repo 13zebras/t13zcode --json databaseId,status` and `gh run cancel <databaseId> --repo 13zebras/t13zcode` for each run that is not `completed`: the push may have started one. If `gh` fails, carry on, and give the owner these commands in the final message.
 4. The build, outside the sandbox (`BypassSandbox: true`, `WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 7200`), and no redirect:
@@ -308,7 +308,8 @@ The owner's rule for hidden code (a provider outside forkProviderDrivers, such a
 
 Antigravity sandbox notes:
 - Your sandbox may block writes under `.git/` (`fatal: Unable to create '.../.git/index.lock': Operation not permitted`). If `git add` or `git commit` fails with that error, do NOT bypass the sandbox and do NOT stop early: leave your verified edits on disk and give the Orchestrator the exact file list(s) and commit message(s) (with `Model: <doer model name> (<doer model>)`, plus `Upstream-Nightly: <tag>` for the merge commit) in your final message so the Orchestrator can stage and commit them outside the sandbox.
-- `vp run check` runs `@t3tools/marketing typecheck` (`astro check`), which may fail in the sandbox with `EPERM: operation not permitted, mkdir '/Users/tom/Library/Preferences/astro'`. If it does, run `node_modules/.bin/effect-tsgo vp check` directly (and note markdown-only paths only need `node_modules/.bin/vp fmt --check`, since oxlint errors on markdown-only lists); the Orchestrator runs `astro check` outside the sandbox.
+- `vp` (global Vite+) and `node` are already on `PATH`. Always invoke global `vp` directly (never `./node_modules/.bin/vp`), and never overwrite `PATH` with a hardcoded literal list.
+- `vp run check` runs `@t3tools/marketing typecheck` (`astro check`), which may fail in the sandbox with `EPERM: operation not permitted, mkdir '/Users/tom/Library/Preferences/astro'`. If it does, run `vp exec effect-tsgo vp check` directly (and note markdown-only paths only need `vp fmt --check`, since oxlint errors on markdown-only lists); the Orchestrator runs `astro check` outside the sandbox.
 - Loopback-HTTP tests (such as `apps/server/src/cli/pair.fork.test.ts`, `apps/server/src/mcp/McpHttpServer.fork.test.ts`, `apps/server/src/auth/http.test.ts`) may fail inside the sandbox with `connect EPERM 127.0.0.1:<port>`. Report them under checks/tool failures and leave them for the Orchestrator to run outside the sandbox.
 
 Phase 1: resolve the merge, then stop for the install.
@@ -321,14 +322,14 @@ Phase 1: resolve the merge, then stop for the install.
 7. End with `PHASE 1 DONE: NEED INSTALL`, one line per conflict with how you resolved it, and the list of files you modified on disk if `.git/index.lock` blocked staging. node_modules may not match the merge until the Orchestrator installs; do not run `vp i`.
 
 Phase 2: after "Install done".
-1. Run every command from the checkout's root, and stay on <branch>: never switch branches. `export` does not carry to your next command call, so start each command line that runs vp or tests with `TMPDIR=$(cd "$TMPDIR" && pwd -P) PATH="$PWD/node_modules/.bin:$PATH"`. Without the real TMPDIR, tests that compare real paths fail on macOS.
+1. Run every command from the checkout's root, and stay on <branch>: never switch branches. `export` does not carry to your next command call, so start each command line that runs tests with `TMPDIR=$(cd "$TMPDIR" && pwd -P)` (leave `PATH` alone — global `vp` and `node` are already on it). Without the real TMPDIR, tests that compare real paths fail on macOS.
 2. If the Orchestrator has not already committed the merge for you, commit the merge with `NODE_ENV=production git commit`, title `merge(fork): upstream nightly <tag>`. The body gives one line per conflict and how it was resolved. The body's last paragraph is the two lines below, exactly: each starts in the first column, a blank line comes before them, and nothing comes after them.
 
 Model: <doer model name> (<doer model>)
 Upstream-Nightly: <tag>
 
    Then run `git log -1 --format='%(trailers:key=Upstream-Nightly,valueonly)' HEAD`. It must print exactly `<tag>`. If it does not, git did not read the line as a trailer: fix the message with `NODE_ENV=production git commit --amend` before going on. If the commit hook fails for a reason that is not yours to fix, do not use --no-verify: stop and report the exact output.
-3. Run `vp run check` (or `node_modules/.bin/effect-tsgo vp check` if `astro check` hits sandbox `EPERM`), and fix what broke. It covers format, lint and type errors; upstream removed the `typecheck` scripts.
+3. Run `vp run check` (or `vp exec effect-tsgo vp check` if `astro check` hits sandbox `EPERM`), and fix what broke. It covers format, lint and type errors; upstream removed the `typecheck` scripts.
 4. Run these tests: the fork's tests (*/fork/*.test.ts, *.fork.test.ts), every *.upstream.test.ts, the tests named in the fork/upstream-files.md entries of the files involved, and the test files next to each file you resolved or whose hook you repaired (same folder and name, such as `foo.test.ts` beside `foo.ts`). Pass them to `vp test run` by file; never run a whole package's tests or the full suite. Fix failures the fork's way: read forkPolicy or forkIdentity, and add or update the file's fork/upstream-files.md entry. Never skip or delete a test. Then run `vp run i18n:check`, which must pass.
 5. Run `node scripts/fork/merge-upstream.ts report --from <base> --to <commit> --branch HEAD --before main`. The report is an aid, a first pass. It misses hosts with no scheme or assembled from parts, hosts in config files, anything inside a new dependency, and surfaces with no route, setting, palette item, RPC method or tool. So also read upstream's diff itself, leaving out tests, catalogs, the lockfile, docs and vendored references:
    git diff --no-renames <base> <commit> -- . ':(exclude,glob)**/*.test.*' ':(exclude,glob)**/i18n/translations/**' ':(exclude)pnpm-lock.yaml' ':(exclude,glob)**/*.md' ':(exclude)docs' ':(exclude).repos'
